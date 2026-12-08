@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import '_harness.dart';
 
 const _ink = Color(0xFFE9F1EE);
@@ -201,6 +202,9 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: harnessTheme(),
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           home: Scaffold(
             body: SafeArea(
               child: Column(children: [

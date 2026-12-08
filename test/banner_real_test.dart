@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:app/api.dart';
 import 'package:app/widgets.dart';
 import 'package:app/strings.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import '_harness.dart';
 
 void main() {
@@ -37,6 +38,9 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: harnessTheme(),
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           home: Builder(builder: (context) => Scaffold(
             appBar: AppBar(title: const Text('كريم')),
             body: Directionality(

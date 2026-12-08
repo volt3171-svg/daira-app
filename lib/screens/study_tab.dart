@@ -164,7 +164,7 @@ class StudyView extends StatelessWidget {
       body: RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 24), children: [
         const SizedBox(height: 6),
-        if (rank != null) _RankCard(rank: rank!),
+        if (rank != null) RankCard(rank: rank!),
         const SizedBox(height: 14),
         InkWell(borderRadius: BorderRadius.circular(18), onTap: onRooms, child: Container(
           padding: const EdgeInsets.all(16),
@@ -338,8 +338,8 @@ class _RingPainter extends CustomPainter {
 
 
 /// ترتيب الأسبوع في منطقة المستخدم: أعلى ٣ في الكارت، والباقي في شاشة لوحده.
-class _RankCard extends StatelessWidget {
-  const _RankCard({required this.rank});
+class RankCard extends StatelessWidget {
+  const RankCard({super.key, required this.rank});
   final Map<String, dynamic> rank;
 
   @override
@@ -351,13 +351,17 @@ class _RankCard extends StatelessWidget {
     return Card(clipBehavior: Clip.antiAlias, margin: const EdgeInsets.only(bottom: 12),
       child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Column(
         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.emoji_events_rounded, size: 18, color: kPaidGold),
-          const SizedBox(width: 6),
-          Expanded(child: Text(s.t('study_rank'), maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800))),
-          if ('${rank['city'] ?? ''}'.isNotEmpty) Flexible(child: Text('${rank['city']}',
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.hintColor))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.emoji_events_rounded, size: 18, color: kPaidGold)),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(s.t('study_rank'), maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+            if ('${rank['city'] ?? ''}'.trim().isNotEmpty) Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text('${rank['city']}'.trim(), maxLines: 2, softWrap: true,
+                style: TextStyle(fontSize: 12, height: 1.35, color: t.hintColor))),
+          ])),
         ]),
         const SizedBox(height: 6),
         if (rows.isEmpty)
@@ -375,25 +379,67 @@ class _RankCard extends StatelessWidget {
   }
 }
 
-/// سطر واحد في الترتيب: رقم الترتيب في عمود ثابت، الاسم مقصوص، والوقت مختصر.
+/// سطر واحد في الترتيب: رقم الترتيب، الصورة، الاسم، «أنت»، والوقت، كل واحد في مكانه.
 Widget rankRow(BuildContext context, AppState s, int pos, Map r) {
   final t = Theme.of(context);
   final mine = r['mine'] == true;
-  return Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
-    SizedBox(width: 26, child: Text('$pos', textDirection: TextDirection.ltr, maxLines: 1,
-      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: pos == 1 ? kPaidGold : t.hintColor))),
-    Avatar(photo: r['photo'], name: '${r['name'] ?? ''}', size: 24),
-    const SizedBox(width: 8),
-    Expanded(child: Text('${r['name'] ?? ''}${mine ? ' · ${s.t('study_rank_me')}' : ''}',
-      maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.start,
-      style: TextStyle(fontSize: 13, fontWeight: mine ? FontWeight.w800 : FontWeight.w600))),
-    const SizedBox(width: 8),
-    Text(fmtStudyMinutes((r['minutes'] as num?)?.toInt() ?? 0, s), textDirection: TextDirection.ltr, maxLines: 1,
-      style: TextStyle(fontSize: 12, color: t.hintColor)),
-  ]));
+  final name = '${r['name'] ?? ''}'.trim();
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(children: [
+      SizedBox(
+        width: 22,
+        child: Text('$pos', textAlign: TextAlign.center, maxLines: 1, softWrap: false,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: pos == 1 ? kPaidGold : t.hintColor)),
+      ),
+      const SizedBox(width: 10),
+      Avatar(photo: r['photo'], name: name, size: 28),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Row(children: [
+          Flexible(
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.start,
+              style: TextStyle(fontSize: 13, fontWeight: mine ? FontWeight.w800 : FontWeight.w600)),
+          ),
+          if (mine) ...[
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
+              child: Text(s.t('study_rank_me'), maxLines: 1, softWrap: false,
+                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: kMintText)),
+            ),
+          ],
+        ]),
+      ),
+      const SizedBox(width: 10),
+      studyTime(r['minutes'] as num?, s,
+        style: TextStyle(fontSize: 12, color: t.hintColor, fontWeight: mine ? FontWeight.w700 : FontWeight.w500)),
+    ]),
+  );
 }
 
-/// «3 س 20 د» بدل سطر طويل.
+/// الوقت في خانات مرتّبة: كل جزء لوحده عشان مفيش حاجة تتلخبط،
+/// والترتيب زي ما العربي بيتقري (الساعات الأول من اليمين وبعدها الدقايق).
+Widget studyTime(num? minutes, AppState s, {TextStyle? style}) {
+  final m = (minutes ?? 0).toInt();
+  final h = m ~/ 60, r = m % 60;
+  final logical = <String>[];
+  if (h > 0) { logical.add('$h'); logical.add(s.t('u_h')); }
+  if (r > 0 || h == 0) { logical.add('$r'); logical.add(s.t('u_m')); }
+  final parts = logical.reversed.toList();
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    textDirection: TextDirection.ltr,
+    children: [
+      for (var i = 0; i < parts.length; i++) ...[
+        if (i > 0) const SizedBox(width: 4),
+        Text(parts[i], maxLines: 1, softWrap: false, style: style),
+      ],
+    ],
+  );
+}
+
 String fmtStudyMinutes(int m, AppState s) {
   if (m <= 0) return '0 ${s.t('u_m')}';
   final h = m ~/ 60, r = m % 60;
