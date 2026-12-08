@@ -61,7 +61,13 @@ android {
                     keyAlias = keyProps.getProperty("keyAlias")
                     keyPassword = keyProps.getProperty("keyPassword")
                 }
-            } else signingConfigs.getByName("debug")
+            } else {
+                // في CI ممنوع نخرج APK بمفتاح تجريبي: لو المفتاح مش موجود بنفشل بوضوح.
+                if (System.getenv("CI") != null) {
+                    throw GradleException("Release keystore missing: CI must build with the Daira keystore (key.properties / android/app/daira.jks).")
+                }
+                signingConfigs.getByName("debug")
+            }
             // R8 gets the Gradle daemon killed on a 2 GB box; a private app does not need shrinking.
             isMinifyEnabled = false
             isShrinkResources = false

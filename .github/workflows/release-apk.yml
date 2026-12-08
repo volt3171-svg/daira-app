@@ -16,6 +16,17 @@ jobs:
         with:
           flutter-version: '3.50.2'
           channel: stable
+      - name: Check keystore secrets
+        run: |
+          missing=""
+          [ -z "${{ secrets.KEYSTORE_B64 }}" ] && missing="$missing KEYSTORE_B64"
+          [ -z "${{ secrets.KEYSTORE_PASSWORD }}" ] && missing="$missing KEYSTORE_PASSWORD"
+          [ -z "${{ secrets.KEY_ALIAS }}" ] && missing="$missing KEY_ALIAS"
+          [ -z "${{ secrets.KEY_PASSWORD }}" ] && missing="$missing KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Release keystore secrets missing:$missing - refusing to build a debug-signed APK."
+            exit 1
+          fi
       - name: Keystore
         run: |
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/app/daira.jks
