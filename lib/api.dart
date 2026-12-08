@@ -1,0 +1,1068 @@
+import 'dart:io';
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'strings.dart';
+
+/// Set at build time:
+///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_KEY=sb_publishable_...
+const String kSupabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://CHANGE-ME.supabase.co');
+const String kSupabaseKey = String.fromEnvironment('SUPABASE_KEY', defaultValue: 'CHANGE-ME');
+bool get kConfigured => !kSupabaseUrl.contains('CHANGE-ME') && !kSupabaseKey.contains('CHANGE-ME');
+
+class ApiError implements Exception {
+  final String code;
+  ApiError(this.code);
+  @override
+  String toString() => code;
+}
+
+const _known = {
+  'blocked', 'bad_target', 'friends_only', 'group_limit', 'not_found', 'removed_from_group', 'forbidden', 'already_reported',
+  'invalid_invite', 'invite_required', 'bad_phone', 'banned', 'suspended',
+  'bad_username', 'username_taken', 'username_cooldown', 'reserved_username',
+  'bad_email', 'email_taken', 'weak_password', 'too_many_requests',
+};
+
+ApiError _wrap(Object e) {
+  if (e is ApiError) return e;
+  if (e is PostgrestException) {
+    final m = e.message.trim();
+    for (final k in _known) { if (m.contains(k)) return ApiError(k); }
+    // الدوال بترمي كود لوحده زي has_bookings؛ نرجّعه زي ما هو عشان الشاشة تترجمه
+    final bare = RegExp(r'^([a-z][a-z0-9_]{2,40})$').firstMatch(m);
+    if (bare != null) return ApiError(bare.group(1)!);
+    final inside = RegExp(r'\b([a-z][a-z0-9_]{2,40})\b').firstMatch(m);
+    if (e.code == 'P0001' && inside != null) return ApiError(inside.group(1)!);
+    if (e.code == '42501' || e.code == 'PGRST301') return ApiError('forbidden');
+    return ApiError('error');
+  }
+  if (e is AuthException) {
+    final m = e.message.toLowerCase();
+    if (m.contains('invalid login') || m.contains('invalid_credentials')) return ApiError('bad_credentials');
+    if (m.contains('banned') || m.contains('ban')) return ApiError('banned');
+    if (m.contains('already registered') || m.contains('already been registered')) return ApiError('already_registered');
+    if (m.contains('password')) return ApiError('weak_password');
+    if (m.contains('rate') || m.contains('too many')) return ApiError('too_many_requests');
+    if (m.contains('database error saving')) return ApiError('invalid_invite');
+    return ApiError('error');
+  }
+  if (e is StorageException) return ApiError('error');
+  return ApiError('network');
+}
+
+String _phoneAlias(String p) => '$p@phone.lammetna.app';
+String _loginEmail(String id) {
+  final v = id.trim();
+  if (v.contains('@')) return v.toLowerCase();
+  return _phoneAlias(v.replaceAll(RegExp(r'[\s-]'), ''));
+}
+
+/// Thin layer over Supabase. Keeps the shapes the screens already use.
+class Api {
+  SupabaseClient get sb => Supabase.instance.client;
+  String? get uid => sb.auth.currentUser?.id;
+  final Map<String, Map<String, dynamic>> _people = {};
+  final Map<String, (String, DateTime)> _urls = {};
+
+  Future<T> _run<T>(Future<T> Function() f) async {
+    try { return await f(); } catch (e) { throw _wrap(e); }
+  }
+
+  Future<dynamic> rpc(String fn, [Map<String, dynamic>? p]) => _run(() => sb.rpc(fn, params: p));
+
+  // ---- images (private buckets, short-lived signed links, cached)
+  Future<String?> signedUrl(String bucket, String path) async {
+    final k = '$bucket/$path';
+    final c = _urls[k];
+    if (c != null && c.$2.isAfter(DateTime.now())) return c.$1;
+    try {
+      final u = await sb.storage.from(bucket).createSignedUrl(path, 3600);
+      _urls[k] = (u, DateTime.now().add(const Duration(minutes: 50)));
+      return u;
+    } catch (_) { return null; }
+  }
+
+  Future<String> _upload(String bucket, String path, XFile f) async {
+    final bytes = await f.readAsBytes();
+    final n = f.name.toLowerCase();
+    final type = n.endsWith('.png') ? 'image/png' : n.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+    await _run(() => sb.storage.from(bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type, upsert: true)));
+    return path;
+  }
+
+  // ---- people cache (names and photos for message senders)
+  Future<void> _loadPeople(Iterable<String> ids) async {
+    final miss = ids.where((i) => !_people.containsKey(i)).toSet().toList();
+    if (miss.isEmpty) return;
+    final r = await sb.from('public_profiles').select('id,name,photo').inFilter('id', miss);
+    for (final p in r) { _people[p['id']] = Map<String, dynamic>.from(p); }
+  }
+
+  Future<List<Map<String, dynamic>>> enrich(List rows) async {
+    final out = rows.map((x) => Map<String, dynamic>.from(x)).toList();
+    await _loadPeople(out.map((m) => m['sender_id'] as String));
+    for (final m in out) {
+      final p = _people[m['sender_id']];
+      m['sender_name'] = p?['name'] ?? '?';
+      m['sender_photo'] = p?['photo'];
+    }
+    return out;
+  }
+
+  Future<Map<String, dynamic>?> conv(int id) async {
+    final r = await rpc('my_conversations') as List;
+    for (final c in r) { if (c['id'] == id) return _convShape(c); }
+    return null;
+  }
+
+  Map<String, dynamic> _convShape(dynamic c) {
+    final m = Map<String, dynamic>.from(c);
+    m['last'] = m['last_id'] == null ? null : {
+      'id': m['last_id'], 'text': m['last_text'] ?? '', 'image': m['last_image'], 'sender_name': m['last_sender'], 'created_at': m['last_at'],
+    };
+    return m;
+  }
+
+  // ---- REST-style routes used by the screens
+  Future<dynamic> get(String path) async {
+    final u = Uri.parse(path);
+    final q = u.queryParameters;
+    final seg = u.pathSegments; // api, ...
+    switch (seg[1]) {
+      case 'conversations':
+        if (seg.length == 2) {
+          final r = await rpc('my_conversations') as List;
+          return r.map(_convShape).toList();
+        }
+        final cid = int.parse(seg[2]);
+        var qb = sb.from('messages').select().eq('conv_id', cid).eq('deleted', false);
+        if (q['before'] != null) qb = qb.lt('id', int.parse(q['before']!));
+        final rows = await _run(() => qb.order('id', ascending: false).limit(40));
+        return (await enrich(rows.reversed.toList()));
+      case 'groups':
+        if (seg.length == 2) return rpc('list_groups', {'p_q': q['q'] ?? '', 'p_kind': q['kind']});
+        final cid = int.parse(seg[2]);
+        return await groupInfo(cid);
+      case 'users':
+        if (seg.length == 2) return rpc('search_users', {'p_q': q['q'] ?? ''});
+        final r = await rpc('get_user', {'p_id': seg[2]}) as List;
+        if (r.isEmpty) throw ApiError('not_found');
+        return Map<String, dynamic>.from(r.first);
+      case 'posts':
+        return _run(() => sb.from('posts').select('id,title,body,created_at').eq('deleted', false).order('id', ascending: false).limit(50));
+      case 'blocks':
+        final b = await _run(() => sb.from('blocks').select('blocked_id'));
+        final ids = b.map((x) => x['blocked_id'] as String).toList();
+        if (ids.isEmpty) return [];
+        final r = await sb.from('public_profiles').select('id,name,photo').inFilter('id', ids);
+        return r;
+      case 'me':
+        if (seg.length > 2 && seg[2] == 'points') {
+          final p = await _run(() => sb.from('profiles').select('points').eq('id', uid!).single());
+          final log = await _run(() => sb.from('points_log').select('delta,reason,created_at').order('id', ascending: false).limit(50));
+          return {'points': p['points'], 'log': log};
+        }
+        return me();
+    }
+    throw ApiError('error');
+  }
+
+  Future<Map<String, dynamic>> me() async {
+    final p = await _run(() => sb.from('profiles').select('id,name,bio,city,school,photo,points,role,phone,email,username').eq('id', uid!).single());
+    return Map<String, dynamic>.from(p);
+  }
+
+  Future<dynamic> post(String path, [Map<String, dynamic>? b]) async {
+    final seg = Uri.parse(path).pathSegments;
+    switch (seg[1]) {
+      case 'conversations':
+        if (seg[2] == 'dm') {
+          final id = await rpc('get_or_create_dm', {'p_other': b!['userId']});
+          return (await conv(id)) ?? {'id': id, 'type': 'dm'};
+        }
+        if (seg[3] == 'read') { await rpc('mark_read', {'p_cid': int.parse(seg[2])}); return {}; }
+        if (seg[3] == 'messages') {
+          final r = await _run(() => sb.from('messages').insert({'conv_id': int.parse(seg[2]), 'sender_id': uid, 'text': b!['text'] ?? '', if (b['image'] != null) 'image': b['image']}).select().single());
+          return (await enrich([r])).first;
+        }
+        break;
+      case 'groups':
+        if (seg.length == 2) {
+          final id = await rpc('create_group', {'p_name': b!['name'], 'p_description': b['description'] ?? '', 'p_kind': b['kind']});
+          return (await conv(id)) ?? {'id': id, 'type': 'group', 'name': b['name'], 'kind': b['kind']};
+        }
+        final cid = int.parse(seg[2]);
+        if (seg[3] == 'join') { await rpc('join_group', {'p_cid': cid}); return (await conv(cid)); }
+        if (seg[3] == 'leave') { await rpc('leave_group', {'p_cid': cid}); return {}; }
+        break;
+      case 'blocks':
+        await _run(() => sb.from('blocks').insert({'blocker_id': uid, 'blocked_id': seg[2]}));
+        return {};
+      case 'reports':
+        await rpc('create_report', {'p_type': b!['type'], 'p_id': '${b['id']}', 'p_reason': b['reason']});
+        return {};
+    }
+    throw ApiError('error');
+  }
+
+  Future<dynamic> patch(String path, Map<String, dynamic> b) async {
+    await _run(() => sb.from('profiles').update({'name': b['name'], 'bio': b['bio'], 'city': b['city'], 'school': b['school']}).eq('id', uid!));
+    return me();
+  }
+
+  Future<dynamic> delete(String path) async {
+    final seg = Uri.parse(path).pathSegments;
+    if (seg[1] == 'blocks') {
+      await _run(() => sb.from('blocks').delete().eq('blocker_id', uid!).eq('blocked_id', seg[2]));
+      return {};
+    }
+    if (seg[1] == 'groups') {
+      await rpc('remove_member', {'p_cid': int.parse(seg[2]), 'p_uid': seg[4]});
+      return {};
+    }
+    throw ApiError('error');
+  }
+
+  Future<dynamic> upload(String path, XFile f, {Map<String, String>? fields}) async {
+    final seg = Uri.parse(path).pathSegments;
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final ext = f.name.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+    if (seg[1] == 'me') {
+      final p = await _upload('avatars', '$uid/avatar_$stamp.$ext', f);
+      await _run(() => sb.from('profiles').update({'photo': p}).eq('id', uid!));
+      return me();
+    }
+    if (seg[1] == 'groups' && seg.length > 3 && seg[3] == 'photo') {
+      final cid = int.parse(seg[2]);
+      final p = await _upload('avatars', '$uid/group_${cid}_$stamp.$ext', f);
+      await updateGroup(cid, photo: p);
+      return await groupInfo(cid);
+    }
+    final cid = seg[2];
+    final p = await _upload('chat', '$cid/${uid}_$stamp.$ext', f);
+    return post(path, {'text': fields?['text'] ?? '', 'image': p});
+  }
+  Future<int> aiNewConversation() async => ((await rpc('ai_new_conversation')) as num).toInt();
+
+  Future<void> aiDeleteConversation(int id) async { await sb.from('ai_conversations').delete().eq('id', id); }
+
+  Future<void> reportAiAnswer(int convId, int msgId, String reason) async {
+    await rpc('report_ai_message', {'p_conversation': convId, 'p_message': msgId, 'p_reason': reason});
+  }
+
+  Future<XFile?> pickImage() => ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 70);
+
+  Future<String> setUsername(String u) async => '${await rpc('set_username', {'p_username': u})}';
+
+  /// Says whether the handle is free before the user commits to it.
+  Future<Map<String, dynamic>> usernameAvailable(String u) async =>
+      Map<String, dynamic>.from(await rpc('username_available', {'p_username': u}) as Map);
+
+  Future<String> changeEmail(String e) async => '${await rpc('change_my_email', {'p_email': e})}';
+
+  /// The password-reset function answers 200 for expected failures, but a
+  /// misconfigured mailer comes back as a non-2xx, so read the body from the
+  /// exception too.
+  Future<Map<String, dynamic>> pwReset(String action, Map<String, dynamic> body) async {
+    try {
+      final res = await sb.functions.invoke('password-reset', body: {'action': action, ...body});
+      final d = res.data;
+      if (d is Map) return Map<String, dynamic>.from(d);
+      return {'ok': false, 'reason': 'error'};
+    } catch (e) {
+      try {
+        final d = (e as dynamic).details;
+        if (d is Map) return Map<String, dynamic>.from(d);
+      } catch (_) {}
+      return {'ok': false, 'reason': 'network'};
+    }
+  }
+
+  Future<String> friendRequest(String id) async => '${await rpc('friend_request', {'p_user': id})}';
+
+  Future<String> friendRespond(int id, bool accept) async => '${await rpc('friend_respond', {'p_id': id, 'p_accept': accept})}';
+
+  Future<void> friendRemove(String id) async { await rpc('friend_remove', {'p_user': id}); }
+
+  Future<int> startDm(String id) async => ((await rpc('get_or_create_dm', {'p_other': id})) as num).toInt();
+
+  Future<dynamic> savePlace(Map<String, dynamic> body) => rpc('est_save', {'p': body});
+
+  Future<dynamic> saveUnit(Map<String, dynamic> body) => rpc('est_unit_save', {'p': body});
+
+  /// حذف منشأة (وحدة) لصاحبها. بترجع خطأ has_bookings لو فيه حجوزات لسه.
+  Future<dynamic> deleteUnit(int pitch) => rpc('est_unit_delete', {'p_pitch': pitch});
+  Future<dynamic> deletePlace(int id) => rpc('est_delete', {'p_pitch': id});
+
+  Future<int> placeBlockingBookings(int est) async =>
+      (((await rpc('est_blocking_bookings', {'p_est': est})) as Map)['count'] as num).toInt();
+  Future<Map<String, dynamic>> slotsWeek(int pitch) async =>
+    Map<String, dynamic>.from((await rpc('est_slots_week', {'p_pitch': pitch})) as Map);
+
+  /// الأماكن الموافق عليها اللي لسه مفيش فيها ولا منشأة.
+  Future<List<Map<String, dynamic>>> placesNoUnits() async {
+    final r = await rpc('est_no_units') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  /// رقم استقبال الفلوس والعربون للمكان (لصاحبه بس).
+  Future<void> savePlacePay(int est, Map<String, dynamic> body) => rpc('est_pay_save', {'p_est': est, 'p': body});
+
+  /// رقم التحويل والعربون بتاع المكان اللي الملعب تابع له (قبل الحجز).
+  Future<Map<String, dynamic>?> pitchPay(int pitch) async {
+    final r = await rpc('pitch_pay', {'p_pitch': pitch});
+    if (r is Map) return Map<String, dynamic>.from(r);
+    if (r is List && r.isNotEmpty && r.first is Map) return Map<String, dynamic>.from(r.first as Map);
+    return null;
+  }
+
+  /// صاحب المكان: مواعيد وحدته.
+  Future<List<Map<String, dynamic>>> ownerSlots(int pitch) async {
+    final r = await rpc('owner_slots', {'p_pitch': pitch}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<int?> ownerSlotSave(Map<String, dynamic> body) async {
+    final v = await rpc('owner_slot_save', {'p': body});
+    return v == null ? null : (v as num).toInt();
+  }
+
+  /// طلبات الحجز: لوحدة معينة أو لمكان كامل.
+  Future<List<Map<String, dynamic>>> ownerBookings({int? pitch, int? est}) async {
+    final r = await rpc('owner_bookings', {'p_pitch': pitch, 'p_est': est}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> bookingContact(int id) async {
+    final r = await rpc('booking_contact', {'p_id': id});
+    return Map<String, dynamic>.from(r as Map);
+  }
+
+  Future<void> ownerSetBookingStatus(int id, String status, [String reason = '']) =>
+      rpc('owner_set_booking_status', {'p_id': id, 'p_status': status, 'p_reason': reason});
+
+
+  Future<void> registerDevice(String token, [String platform = 'android']) async {
+    await rpc('register_device', {'p_token': token, 'p_platform': platform});
+  }
+
+
+  Future<Map<String, dynamic>> studyStats() async => Map<String, dynamic>.from((await rpc('study_stats')) as Map);
+
+  Future<Map<String, dynamic>> studyRankWeek() async =>
+      Map<String, dynamic>.from((await rpc('study_rank_week')) as Map);
+  Future<dynamic> studyStart() => rpc('study_start');
+  Future<dynamic> studyStop() => rpc('study_stop');
+  Future<bool> studyHeartbeat() async => (await rpc('study_heartbeat')) == true;
+
+  // ---- غرف المذاكرة
+  Future<List<Map<String, dynamic>>> studyRooms() async {
+    final r = await rpc('study_rooms_list');
+    return ((r as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> studyRoomDetail(int room) async =>
+      Map<String, dynamic>.from((await rpc('study_room_detail', {'p_room': room})) as Map);
+
+  Future<Map<String, dynamic>> studyRoomCreate(String name, String subject,
+          {String visibility = 'public', int goalMinutes = 600}) async =>
+      Map<String, dynamic>.from((await rpc('study_room_create', {
+        'p_name': name, 'p_subject': subject,
+        'p_visibility': visibility, 'p_goal_minutes': goalMinutes})) as Map);
+
+  Future<Map<String, dynamic>> studyRoomJoinCode(String code) async =>
+      Map<String, dynamic>.from((await rpc('study_room_join_code', {'p_code': code})) as Map);
+
+  Future<Map<String, dynamic>> studyRoomFocus(int room, bool on) async =>
+      Map<String, dynamic>.from((await rpc('study_room_focus', {'p_room': room, 'p_on': on})) as Map);
+
+  Future<Map<String, dynamic>> studyRoomNoteAdd(int room, String body) async =>
+      Map<String, dynamic>.from((await rpc('study_room_note_add', {'p_room': room, 'p_body': body})) as Map);
+
+  Future<Map<String, dynamic>> studyRoomJoin(int room) async =>
+      Map<String, dynamic>.from((await rpc('study_room_join', {'p_room': room})) as Map);
+
+  Future<Map<String, dynamic>> studyRoomPing(int room) async =>
+      Map<String, dynamic>.from((await rpc('study_room_ping', {'p_room': room})) as Map);
+
+  Future<void> studyRoomLeave(int room) async => rpc('study_room_leave', {'p_room': room});
+
+
+  Future<List<Map<String, dynamic>>> spots({String q = '', String? area, bool? wifi, bool? power, String? noise, bool? free}) async {
+    final r = await rpc('list_study_spots', {'p_q': q, 'p_area': area, 'p_wifi': wifi, 'p_power': power, 'p_noise': noise, 'p_free': free}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> pitches({String q = '', String? city, String? type, int? maxPrice, String? date}) async {
+    final r = await rpc('list_pitches', {'p_q': q, 'p_city': city, 'p_type': type, 'p_max_price': maxPrice, 'p_date': date}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> pitchSlots(int pitch, String date) async {
+    final r = await rpc('pitch_slots_for', {'p_pitch': pitch, 'p_date': date}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> myBookings() async {
+    final r = await rpc('my_bookings') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> bookingCard(int id) async => Map<String, dynamic>.from((await rpc('booking_card', {'p_id': id})) as Map);
+
+  Future<void> cancelBooking(int id) => rpc('cancel_booking', {'p_id': id});
+
+  Future<void> ratePitch({required int bookingId, required int stars, String comment = ''}) =>
+      rpc('rate_pitch', {'p_booking': bookingId, 'p_stars': stars, 'p_comment': comment});
+
+  Future<int> createBooking({required int slotId, required String date, int players = 10, String visibility = 'public', String note = ''}) async =>
+      ((await rpc('create_booking', {'p_slot': slotId, 'p_date': date, 'p_players': players, 'p_visibility': visibility, 'p_note': note})) as num).toInt();
+
+
+  Future<Map<String, dynamic>> homeSummary() async => Map<String, dynamic>.from((await rpc('home_summary')) as Map);
+
+  Future<List<Map<String, dynamic>>> events({String type = '', String area = '', String q = '', bool includePast = false}) async {
+    final r = await rpc('list_events', {'p_type': type.isEmpty ? null : type, 'p_area': area.isEmpty ? null : area, 'p_q': q, 'p_include_past': includePast}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> eventDetail(int id) async => Map<String, dynamic>.from((await rpc('event_detail', {'p_id': id})) as Map);
+
+  Future<List<Map<String, dynamic>>> myEvents() async {
+    final r = await rpc('my_events') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<String> registerEvent(int id) async => '${await rpc('register_event', {'p_id': id})}';
+
+  Future<void> unregisterEvent(int id) => rpc('unregister_event', {'p_id': id});
+
+  Future<dynamic> eventBracket(int id) => rpc('event_bracket', {'p_event': id});
+
+  Future<int> eventChatSend(int id, String body) async => ((await rpc('event_chat_send', {'p_event': id, 'p_body': body})) as num).toInt();
+
+  Future<List<Map<String, dynamic>>> eventChatList(int id) async {
+    final r = await rpc('event_chat_list', {'p_event': id, 'p_before': null}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> myNotifications() async {
+    final r = await rpc('my_notifications', {'p_limit': 50}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> notifRead(int id) => rpc('notif_read', {'p_id': id});
+
+  Future<void> notifReadAll() => rpc('notif_read_all');
+
+  Future<int> notifUnread() async => ((await rpc('notif_unread')) as num).toInt();
+
+  Future<Map<String, dynamic>> myInvite() async => Map<String, dynamic>.from((await rpc('my_invite')) as Map);
+
+  Future<Map<String, dynamic>> myPlus() async => Map<String, dynamic>.from((await rpc('my_plus')) as Map);
+
+  Future<void> plusSubmit(String kind, String method, String ref, [String? proof]) =>
+      rpc('plus_submit', {'p_kind': kind, 'p_method': method, 'p_ref': ref, 'p_proof': proof});
+
+  Future<List<Map<String, dynamic>>> mentors({String q = ''}) async {
+    final r = await rpc('list_mentors', {'p_q': q}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> mentorDetail(int id) async => Map<String, dynamic>.from((await rpc('mentor_detail', {'p_id': id})) as Map);
+
+  Future<int> requestMentor(int id, String message) async => ((await rpc('request_mentor', {'p_mentor': id, 'p_message': message})) as num).toInt();
+
+  Future<dynamic> myMentorRequests() => rpc('my_mentor_requests');
+
+  Future<void> respondMentorRequest(int id, bool accept) => rpc('respond_mentor_request', {'p_id': id, 'p_accept': accept});
+
+  Future<List<Map<String, dynamic>>> searchPeople(String q) async {
+    final r = await rpc('search_users', {'p_q': q}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+
+  Future<List<Map<String, dynamic>>> needPosts({String? area, String? date, String q = '', bool onlyFree = true}) async {
+    final r = await rpc('list_need_posts', {'p_area': area, 'p_date': date, 'p_q': q, 'p_only_free': onlyFree}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> needDetail(int id) async => Map<String, dynamic>.from((await rpc('need_post_detail', {'p_id': id})) as Map);
+
+  Future<int> createNeedPost(Map<String, dynamic> body) async => ((await rpc('create_need_post', {'p': body})) as num).toInt();
+
+  Future<void> respondNeed(int req, bool accept) => rpc('respond_need_request', {'p_req': req, 'p_accept': accept});
+
+  Future<void> closeNeed(int id) => rpc('close_need_post', {'p_id': id});
+
+  Future<void> leaveNeed(int post) => rpc('leave_need', {'p_post': post});
+
+  Future<void> requestJoin(int post, [String message = '']) => rpc('request_join', {'p_post': post, 'p_message': message});
+
+  Future<dynamic> myNeedRequests() => rpc('my_need_requests');
+
+  Future<List<Map<String, dynamic>>> challenges() async {
+    final r = await rpc('list_study_challenges') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> myChallenges() async {
+    final r = await rpc('my_challenges') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> joinChallenge(int id) => rpc('join_challenge', {'p_id': id});
+
+  Future<void> leaveChallenge(int id) => rpc('leave_challenge', {'p_id': id});
+
+  Future<Map<String, dynamic>> challengeDetail(int id) async => Map<String, dynamic>.from((await rpc('study_challenge_detail', {'p_id': id})) as Map);
+
+  Future<List<Map<String, dynamic>>> myFavoriteSpots() async {
+    final r = await rpc('my_favorite_spots') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<dynamic> setSpotFavorite(int id, bool on) => rpc('set_spot_favorite', {'p_id': id, 'p_on': on});
+
+  Future<Map<String, dynamic>> spotDetail(int id) async => Map<String, dynamic>.from((await rpc('study_spot_detail', {'p_id': id})) as Map);
+
+  Future<dynamic> rateSpot(int id, int stars, [String comment = '']) => rpc('rate_spot', {'p_id': id, 'p_stars': stars, 'p_comment': comment});
+
+  /// التطبيق فيه منشآت وكافيهات بس: بنسيب النوعين دول ونشيل أي نوع تاني.
+  Future<List<Map<String, dynamic>>> estTypes() async {
+    final r = (await rpc('est_types') as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final keep = r.where((e) => const {'club', 'cafe'}.contains('${e['key']}')).toList();
+    final out = keep.isNotEmpty ? keep : r.take(2).toList();
+    return out;
+  }
+
+  Future<List<Map<String, dynamic>>> estUnits() async {
+    final r = await rpc('est_units') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+
+  Future<Map<String, dynamic>> aiStatus() async => Map<String, dynamic>.from((await rpc('ai_my_status')) as Map);
+
+  /// ai_history returns {conversation_id, history}. Reading it as a List threw,
+  /// and the AI screen swallowed the error, so answers never showed up.
+  Future<List<Map<String, dynamic>>> aiMessages(int conv) async {
+    final r = await rpc('ai_history', {'p_user': uid, 'p_conv': conv});
+    final h = r is Map ? r['history'] : (r is List ? r : null);
+    if (h is! List) return [];
+    return h.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> aiConversations() async {
+    final r = await sb.from('ai_conversations').select('id, title, updated_at').order('updated_at', ascending: false).limit(60);
+    return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> aiSend({int? conversationId, required String message, String? pdfBase64, String? imageDataUrl}) async {
+    try {
+      final res = await sb.functions.invoke('ai-chat', body: {
+        if (conversationId != null && conversationId > 0) 'conversation_id': conversationId,
+        'message': message,
+        if (pdfBase64 != null) 'pdf': pdfBase64,
+        if (imageDataUrl != null) 'image': imageDataUrl,
+      });
+      final d = res.data;
+      if (d is Map) return Map<String, dynamic>.from(d);
+      return {'ok': false};
+    } catch (e) {
+      return {'ok': false, 'error': '$e'};
+    }
+  }
+
+  /// Streams the answer as it is written so the text appears while it is made.
+  /// Retries once when the function is still booting (503) and falls back to a
+  /// plain send if the stream never starts.
+  Future<Map<String, dynamic>> aiSendStream({
+    int? conversationId,
+    required String message,
+    String? pdfBase64,
+    String? imageDataUrl,
+    void Function(String delta)? onDelta,
+  }) async {
+    final token = sb.auth.currentSession?.accessToken;
+    if (token == null) return {'ok': false, 'error': 'unauthorized'};
+    final body = jsonEncode({
+      if (conversationId != null && conversationId > 0) 'conversation_id': conversationId,
+      'message': message,
+      if (pdfBase64 != null) 'pdf': pdfBase64,
+      if (imageDataUrl != null) 'image': imageDataUrl,
+      'stream': true,
+    });
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final client = http.Client();
+      try {
+        final req = http.Request('POST', Uri.parse('$kSupabaseUrl/functions/v1/ai-chat'));
+        req.headers['Content-Type'] = 'application/json';
+        req.headers['apikey'] = kSupabaseKey;
+        req.headers['Authorization'] = 'Bearer $token';
+        req.body = body;
+        final res = await client.send(req);
+        if (res.statusCode != 200) {
+          await res.stream.drain<void>();
+          client.close();
+          if (res.statusCode == 503 && attempt == 0) {
+            await Future<void>.delayed(const Duration(milliseconds: 900));
+            continue;
+          }
+          return {'ok': false, 'error': 'http_${res.statusCode}'};
+        }
+        final acc = StringBuffer();
+        var buf = '';
+        Map<String, dynamic>? finalMsg;
+        await for (final chunk in res.stream.transform(utf8.decoder)) {
+          buf += chunk;
+          var idx = buf.indexOf('\n\n');
+          while (idx >= 0) {
+            final ev = buf.substring(0, idx).trim();
+            buf = buf.substring(idx + 2);
+            idx = buf.indexOf('\n\n');
+            if (!ev.startsWith('data:')) continue;
+            Map<String, dynamic> d;
+            try {
+              d = jsonDecode(ev.substring(5).trim()) as Map<String, dynamic>;
+            } catch (_) {
+              continue;
+            }
+            final delta = d['delta'];
+            if (delta is String) {
+              acc.write(delta);
+              onDelta?.call(delta);
+            } else if (d.containsKey('ok')) {
+              finalMsg = d;
+            }
+          }
+        }
+        client.close();
+        final f = finalMsg;
+        final text = acc.toString();
+        if (f == null) {
+          if (text.trim().isEmpty) return {'ok': false, 'error': 'network'};
+          return {'ok': true, 'answer': text, 'conversation_id': conversationId};
+        }
+        if (f['ok'] != true) return Map<String, dynamic>.from(f);
+        final sent = f['answer'];
+        return {...f, 'answer': (sent is String && sent.trim().isNotEmpty) ? sent : text};
+      } catch (e) {
+        client.close();
+        if (attempt == 1) return {'ok': false, 'error': '$e'};
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+      }
+    }
+    return {'ok': false, 'error': 'network'};
+  }
+
+  Future<void> adminGenerateBracket(int event) => rpc('admin_event_bracket_generate', {'p_event': event});
+
+  Future<void> adminMatchResult(int match, int a, int b) => rpc('admin_event_match_result', {'p_match': match, 'p_a': a, 'p_b': b});
+
+
+  Future<Map<String, dynamic>> myPersona() async => Map<String, dynamic>.from((await rpc('ai_my_persona')) as Map);
+
+  Future<List<Map<String, dynamic>>> personaList() async {
+    final r = await rpc('ai_persona_list') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> setPersona(String preset, [String? body]) async =>
+      Map<String, dynamic>.from((await rpc('ai_set_persona', {'p_preset': preset, 'p_body': body})) as Map);
+
+  Future<Map<String, dynamic>> resetPersona() async => Map<String, dynamic>.from((await rpc('ai_reset_persona')) as Map);
+
+  Future<({String name, Uint8List bytes})?> pickPdf() async {
+    final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+    if (r.isEmpty) return null;
+    final f = r.first;
+    final p = f.path;
+    if (p == null) return null;
+    return (name: f.name, bytes: await File(p).readAsBytes());
+  }
+
+
+
+
+  Future<String> myUsername() async {
+    final r = await sb.from('profiles').select('username').eq('id', uid!).maybeSingle();
+    return (r?['username'] ?? '') as String;
+  }
+
+  Future<List<Map<String, dynamic>>> myFriends() async {
+    final r = await rpc('my_friends') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> friendRequests() async {
+    final r = await rpc('friend_requests') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> myPlaces() async {
+    final r = await rpc('my_places') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<String> uploadProof(XFile f) async {
+    final ext = f.path.split('.').last;
+    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await sb.storage.from('proofs').upload(path, File(f.path));
+    return path;
+  }
+
+  void sendTyping(int cid) {
+    try {
+      sb.channel('typing:$cid').sendBroadcastMessage(event: 'typing', payload: {'uid': uid, 'cid': cid});
+    } catch (_) {}
+  }
+
+
+  Future<int> createGroup2(String name, String description, bool isPublic) async =>
+      ((await rpc('create_group', {'p_name': name, 'p_description': description, 'p_kind': isPublic ? 'public' : 'private'})) as num).toInt();
+
+  Future<int> applyMentor({required String headline, required String bio, List<String> expertise = const [], String? area, String? city, String? grade}) async =>
+      ((await rpc('apply_mentor', {'p': {'headline': headline, 'bio': bio, 'expertise': expertise, 'area': area, 'city': city, 'grade': grade}})) as num).toInt();
+
+  Future<void> mentorUpdate({required String headline, required String bio, List<String> expertise = const [], String? area, String? city, String? grade}) =>
+      rpc('mentor_update', {'p': {'headline': headline, 'bio': bio, 'expertise': expertise, 'area': area, 'city': city, 'grade': grade}});
+
+  Future<void> mentorDelete() => rpc('mentor_delete');
+
+  Future<int> adminPendingMentors() async => (((await rpc('admin_pending_mentors')) as Map)['pending'] as num).toInt();
+
+
+  Future<List<Map<String, dynamic>>> places(String? type) async {
+    final r = await rpc('est_public', {'p_type': type}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> reportSpotRating(int ratingId, String reason) async {
+    await rpc('create_report', {'p_type': 'spot_rating', 'p_id': '$ratingId', 'p_reason': reason});
+  }
+
+
+  Future<void> markRead(int cid) async { await rpc('mark_read', {'p_cid': cid}); }
+
+  Future<List<Map<String, dynamic>>> messages(int convId, {int? before, int limit = 40}) async {
+    var q = sb.from('messages').select().eq('conv_id', convId).eq('deleted', false);
+    if (before != null) q = q.lt('id', before);
+    final r = await q.order('id', ascending: false).limit(limit);
+    final list = (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    return list.reversed.toList();
+  }
+
+  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image}) async {
+    String? path;
+    if (image != null) {
+      final ext = image.path.split('.').last;
+      path = await _upload('chat', '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext', image);
+    }
+    final row = await sb.from('messages').insert({
+      'conv_id': convId,
+      'sender_id': uid,
+      'text': text,
+      if (path != null) 'image': path,
+    }).select().single();
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<Map<String, dynamic>> setPhoto(XFile x) async {
+    final ext = x.path.split('.').last;
+    final p = await _upload('avatars', '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext', x);
+    final row = await sb.from('profiles').update({'photo': p}).eq('id', uid!).select().single();
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<void> setGroupPhoto(int cid, XFile x) async {
+    final ext = x.path.split('.').last;
+    final p = await _upload('avatars', '$uid/group_${cid}_${DateTime.now().millisecondsSinceEpoch}.$ext', x);
+    await updateGroup(cid, photo: p);
+  }
+
+
+  Future<void> removeMember(int cid, String userId) async { await rpc('remove_member', {'p_cid': cid, 'p_uid': userId}); }
+
+
+  Future<Map<String, dynamic>> userCard(String id) async {
+    final r = await rpc('get_user', {'p_id': id}) as List;
+    if (r.isEmpty) return {'id': id, 'name': '', 'bio': '', 'city': '', 'school': '', 'photo': null, 'blocked': false};
+    return Map<String, dynamic>.from(r.first as Map);
+  }
+
+
+  Future<List<Map<String, dynamic>>> posts() async {
+    final r = await sb.from('posts').select().order('created_at', ascending: false).limit(50);
+    return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> listGroups({String q = '', String? kind}) async {
+    final r = await rpc('list_groups', {'p_q': q, 'p_kind': kind}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<dynamic> joinGroup(int cid) => rpc('join_group', {'p_cid': cid});
+
+  Future<dynamic> leaveGroup(int cid) => rpc('leave_group', {'p_cid': cid});
+
+  Future<List<Map<String, dynamic>>> listConversations() async {
+    final r = await rpc('my_conversations') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> updateProfile({String? name, String? bio, String? city, String? school}) async {
+    final row = await sb.from('profiles').update({
+      if (name != null) 'name': name,
+      if (bio != null) 'bio': bio,
+      if (city != null) 'city': city,
+      if (school != null) 'school': school,
+    }).eq('id', uid!).select().single();
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<List<Map<String, dynamic>>> pointsHistory() async {
+    final r = await sb.from('points_log').select().eq('user_id', uid!).order('created_at', ascending: false).limit(100);
+    return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<dynamic> block(String id) => rpc('block_user', {'p_id': id});
+
+}
+
+extension GroupApi on Api {
+  Future<Map<String, dynamic>> groupInfo(int cid) async =>
+      Map<String, dynamic>.from((await rpc('group_info', {'p_cid': cid})) ?? {});
+
+  Future<String> resetGroupInvite(int cid) async => '${await rpc('reset_group_invite', {'p_cid': cid})}';
+
+  Future<dynamic> groupByCode(String code) => rpc('group_by_code', {'p_code': code});
+
+  Future<int> joinByCode(String code) async => (await rpc('join_group_by_code', {'p_code': code})) as int;
+
+  Future<void> updateGroup(int cid, {String? name, String? description, String? photo}) =>
+      rpc('update_group', {'p_cid': cid, 'p_name': name, 'p_description': description, 'p_photo': photo});
+
+  Future<void> setMySettings({bool? notif, bool? quiet, bool? rank}) =>
+      rpc('set_my_settings', {'p_notif': notif, 'p_quiet': quiet, 'p_rank': rank});
+
+  Future<List> myBlocked() async => (await rpc('my_blocked') as List?) ?? [];
+
+  Future<void> unblock(String id) => rpc('unblock_user', {'p_id': id});
+
+  Future<void> deleteMyAccount() => rpc('delete_my_account');
+}
+
+/// App-wide state: session, settings, realtime events.
+class AppState extends ChangeNotifier {
+  void sendTyping(int cid) => api.sendTyping(cid);
+
+  final api = Api();
+  late SharedPreferences prefs;
+  Map<String, dynamic>? me;
+  String lang = 'ar';
+  String themeMode = 'dark';
+  int appearance = 2; // 0 فاتح، 1 غامق، 2 غامق قوي (الافتراضي)
+  bool ready = false;
+  List<dynamic> convs = [];
+  RealtimeChannel? _ch;
+  final events = StreamController<Map<String, dynamic>>.broadcast();
+
+  bool get loggedIn => me != null;
+
+  /// شاشة الترحيب بتظهر مرة واحدة لكل مستخدم (العلامة محفوظة على السيرفر وعلى الجهاز).
+  bool get needsWelcome {
+    if (me == null) return false;
+    if (me!['welcome_seen'] == true) return false;
+    final u = api.uid;
+    return !(u != null && (prefs.getBool('welcome_$u') ?? false));
+  }
+
+  Future<void> setSetting(String key, bool v) async {
+    me = {...?me, key: v};
+    notifyListeners();
+    try {
+      await api.setMySettings(
+        notif: key == 'notif_enabled' ? v : null,
+        quiet: key == 'quiet_hours' ? v : null,
+        rank: key == 'show_in_ranking' ? v : null,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> deleteAccount() async {
+    await api.deleteMyAccount();
+    await logout();
+  }
+
+  Future<void> markWelcomeSeen() async {
+    final u = api.uid;
+    if (u != null) prefs.setBool('welcome_$u', true);
+    me = {...?me, 'welcome_seen': true};
+    notifyListeners();
+    try { await api.rpc('mark_welcome_seen'); } catch (_) {}
+  }
+  int get unreadTotal => convs.fold<int>(0, (a, c) => a + ((c['unread'] ?? 0) as num).toInt());
+
+  Future<void> init() async {
+    try {
+      prefs = await SharedPreferences.getInstance();
+      lang = prefs.getString('lang') ?? 'ar';
+      gLang = lang;
+      themeMode = prefs.getString('theme') ?? 'dark';
+      if (kConfigured) {
+        await Supabase.initialize(url: kSupabaseUrl, anonKey: kSupabaseKey);
+      }
+      // الشكل محفوظ لكل حساب. لازم نقراه بعد تهيئة Supabase، لأن api.uid بيروح
+      // على Supabase.instance.client وده بيرمي قبل التهيئة (وده كان بيعلّق شاشة البداية).
+      appearance = prefs.getInt('appearance_${_accountKey()}') ?? 2;
+      if (kConfigured && api.sb.auth.currentSession != null) {
+        try {
+          me = await api.me();
+          _loadLook();
+          _connect();
+          refreshConvs();
+        } on ApiError catch (e) {
+          if (e.code != 'network') await logout(notify: false);
+        }
+      }
+      const demo = String.fromEnvironment('DEMO_LOGIN');
+      if (kConfigured && demo.isNotEmpty && me == null) {
+        try { await login(demo.split('|')[0], demo.split('|')[1]); } catch (_) {}
+      }
+    } catch (_) {
+      // أي فشل عند البدء مينفعش يعلّق شاشة البداية.
+    } finally {
+      ready = true;
+      notifyListeners();
+    }
+  }
+
+  /// مفتاح الحساب للتخزين المحلي، وآمن قبل تهيئة Supabase.
+  String _accountKey() {
+    try {
+      return api.uid ?? 'anon';
+    } catch (_) {
+      return 'anon';
+    }
+  }
+
+  void setMe(Map<String, dynamic> m) { me = m; notifyListeners(); }
+  void setLang(String l) { lang = l; gLang = l; prefs.setString('lang', l); prefs.setString('lang_${_accountKey()}', l); notifyListeners(); }
+  void setTheme(String t) { themeMode = t; prefs.setString('theme', t); prefs.setString('theme_${_accountKey()}', t); notifyListeners(); }
+  void setAppearance(int v) { appearance = v; prefs.setInt('appearance_${_accountKey()}', v); notifyListeners(); }
+  String t(String k) => tr(lang, k);
+  String err(Object e) {
+    final code = e is ApiError ? e.code : 'error';
+    final txt = t(code);
+    return txt == code ? t('error_generic') : txt;
+  }
+
+  void _loadLook() {
+    themeMode = prefs.getString('theme_${_accountKey()}') ?? prefs.getString('theme') ?? themeMode;
+    appearance = prefs.getInt('appearance_${_accountKey()}') ?? appearance;
+    lang = prefs.getString('lang_${_accountKey()}') ?? lang;
+    gLang = lang;
+  }
+
+  Future<void> _enter() async {
+    me = await api.me();
+    _loadLook();
+    _connect();
+    refreshConvs();
+    notifyListeners();
+  }
+
+  Future<void> login(String id, String pw) async {
+    if (!kConfigured) throw ApiError('network');
+    try {
+      await api.sb.auth.signInWithPassword(email: _loginEmail(id), password: pw);
+    } catch (e) { throw _wrap(e); }
+    try { await _enter(); } on ApiError catch (e) {
+      // banned or suspended profile: reads fail
+      await api.sb.auth.signOut();
+      throw ApiError(e.code == 'network' ? 'network' : 'banned');
+    }
+  }
+
+  /// b: invite, name, password, and email or phone
+  Future<void> register(Map<String, dynamic> b) async {
+    if (!kConfigured) throw ApiError('network');
+    final invite = (b['invite'] ?? '').toString().trim();
+    if (invite.isEmpty) throw ApiError('invite_required');
+    final ok = await api.rpc('check_invite', {'p_code': invite});
+    if (ok != true) throw ApiError('invalid_invite');
+    final contact = (b['email'] ?? b['phone'] ?? '').toString().trim();
+    if (contact.isEmpty) throw ApiError('phone_or_email');
+    if (b['email'] == null && !RegExp(r'^01[0125][0-9]{8}$').hasMatch(contact)) throw ApiError('bad_phone');
+    try {
+      final r = await api.sb.auth.signUp(email: _loginEmail(contact), password: b['password'], data: {'invite': invite, 'name': b['name']});
+      if (r.session == null) {
+        await api.sb.auth.signInWithPassword(email: _loginEmail(contact), password: b['password']);
+      }
+    } catch (e) { throw _wrap(e); }
+    await _enter();
+  }
+
+  Future<void> logout({bool notify = true}) async {
+    await _ch?.unsubscribe();
+    _ch = null;
+    try { await api.sb.auth.signOut(); } catch (_) {}
+    me = null;
+    convs = [];
+    if (notify) notifyListeners();
+  }
+
+  Future<void> refreshMe() async { me = await api.me(); notifyListeners(); }
+
+  Future<void> refreshConvs() async {
+    try {
+      convs = await api.listConversations();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  void _connect() {
+    _ch?.unsubscribe();
+    final sb = api.sb;
+    final uid = api.uid;
+    if (uid == null) return;
+    _ch = sb.channel('app-$uid')
+      .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'messages', callback: (p) async {
+        try {
+          final m = (await api.enrich([p.newRecord])).first;
+          events.add({'type': 'message', 'message': m});
+          refreshConvs();
+        } catch (_) {}
+      })
+      .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'messages', callback: (p) {
+        if (p.newRecord['deleted'] == true) { events.add({'type': 'message_deleted', 'conv_id': p.newRecord['conv_id'], 'id': p.newRecord['id']}); refreshConvs(); }
+      })
+      .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'posts', callback: (_) => events.add({'type': 'post'}))
+      .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'posts', callback: (_) => events.add({'type': 'post'}))
+      .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'profiles', filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'id', value: uid), callback: (p) {
+        if (me != null) { me!['points'] = p.newRecord['points']; notifyListeners(); }
+      })
+      .subscribe();
+  }
+
+  bool get isSuperAdmin => (me?['role'] ?? '') == 'super_admin';
+}
+/// العربون على مبلغ معين. بيحسب بنفس طريقة الداتابيز (تقريب لفوق).
+int? depositFor(Map<String, dynamic>? pay, int total) {
+  if (pay == null) return null;
+  final kind = '${pay['deposit_kind'] ?? 'none'}';
+  final fix = (pay['deposit_fixed'] as num?)?.toInt() ?? 0;
+  final pct = (pay['deposit_percent'] as num?)?.toInt() ?? 0;
+  if (kind == 'fixed' && fix > 0) return fix;
+  if (kind == 'percent' && pct > 0) return (total * pct / 100).ceil();
+  return null;
+}

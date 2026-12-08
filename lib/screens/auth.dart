@@ -1,0 +1,308 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../api.dart';
+import '../widgets.dart';
+import '../strings.dart';
+
+/// شاشة الدخول: الشعار، الاسم، حقلين، زرار مينت، ولينكات تحت.
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  bool register = false, busy = false;
+  final id = TextEditingController(), pw = TextEditingController(), name = TextEditingController(),
+      invite = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
+  String? error;
+
+  @override
+  void dispose() {
+    id.dispose(); pw.dispose(); name.dispose(); invite.dispose(); email.dispose(); phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    final s = context.read<AppState>();
+    setState(() { busy = true; error = null; });
+    try {
+      if (!register) {
+        await s.login(id.text.trim(), pw.text);
+      } else {
+        final em = email.text.trim();
+        if (pw.text.length < 8) throw ApiError('weak_password');
+        if (!em.contains('@') || !em.contains('.')) throw ApiError('email_required');
+        final ph = phone.text.trim();
+        await s.register({'invite': invite.text.trim(), 'name': name.text.trim(), 'password': pw.text,
+          'email': em, if (ph.isNotEmpty) 'phone': ph});
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final code = e is ApiError ? e.code : '';
+      setState(() => error = code == 'invalid_invite' ? s.t('invite_bad')
+          : code == 'email_required' ? T('email_needed')
+          : s.err(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  void _forgot(AppState s) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initial: id.text.trim())));
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    Widget label(String v) => Padding(padding: const EdgeInsets.only(bottom: 7, right: 4, left: 4),
+        child: Align(alignment: AlignmentDirectional.centerStart,
+            child: Text(v, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.hintColor))));
+
+    InputDecoration dec(String hint) => InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(fontSize: 13.5, color: t.hintColor.withValues(alpha: .75), fontWeight: FontWeight.w400),
+      filled: true, fillColor: cardColorOf(context),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kMint.withValues(alpha: .6), width: 1.4)),
+    );
+
+    return Scaffold(
+      body: SafeArea(child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 6, 22, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Align(alignment: AlignmentDirectional.centerStart,
+            child: TextButton(onPressed: () => s.setLang(s.lang == 'ar' ? 'en' : 'ar'),
+                child: Text(s.lang == 'ar' ? 'English' : 'العربية', style: const TextStyle(fontSize: 12.5)))),
+          const SizedBox(height: 34),
+          const Center(child: DairaMark(size: 90)),
+          const SizedBox(height: 20),
+          const Center(child: Text('دايرة', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1))),
+          const SizedBox(height: 8),
+          Center(child: Text(T('youth_invite_only'), style: TextStyle(fontSize: 13, color: t.hintColor, fontWeight: FontWeight.w400))),
+          const SizedBox(height: 36),
+
+          if (register) ...[
+            label(T('invite')),
+            TextField(controller: invite, textCapitalization: TextCapitalization.characters, textDirection: TextDirection.ltr, decoration: dec(T('enter_invite_code'))),
+            const SizedBox(height: 16),
+            label(T('your_name')),
+            TextField(controller: name, decoration: dec(T('your_name_hint'))),
+            const SizedBox(height: 16),
+            label(T('email')),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr, decoration: dec('name@example.com')),
+            const SizedBox(height: 16),
+            label(T('phone_optional')),
+            TextField(controller: phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, decoration: dec('01xxxxxxxxx')),
+            const SizedBox(height: 16),
+          ] else ...[
+            label(T('phone_or_email_label')),
+            TextField(controller: id, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr, decoration: dec(T('enter_your_details'))),
+            const SizedBox(height: 16),
+          ],
+
+          label(T('password')),
+          TextField(controller: pw, obscureText: true, textDirection: TextDirection.ltr, decoration: dec('••••••••')),
+
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 14),
+            child: Text(error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5, height: 1.5))),
+
+          const SizedBox(height: 22),
+          SizedBox(height: 56, child: FilledButton(
+            onPressed: busy ? null : submit,
+            child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                : Text(register ? T('register') : T('login_word'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          )),
+          const SizedBox(height: 14),
+
+          if (!register)
+            Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              TextButton(onPressed: () => setState(() { register = true; error = null; }),
+                  child: Text(T('have_invite_code'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700))),
+              Text('·', style: TextStyle(color: t.hintColor)),
+              TextButton(onPressed: () => _forgot(s),
+                  child: Text(T('forgot_pw_q'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700))),
+            ])
+          else
+            Center(child: TextButton(onPressed: () => setState(() { register = false; error = null; }),
+                child: Text(T('have_account_login'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700)))),
+
+          if (!kConfigured) Padding(padding: const EdgeInsets.only(top: 12),
+            child: Text(s.t('server_missing'), textAlign: TextAlign.center, style: TextStyle(color: t.hintColor, fontSize: 11))),
+        ]),
+      )),
+    );
+  }
+}
+
+/// شعار دايرة: حلقة كريمي مفتوحة، دايرة مينت في النص، ونقطة دهبي.
+class DairaMark extends StatelessWidget {
+  const DairaMark({super.key, this.size = 90});
+  final double size;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _MarkPainter()));
+}
+
+class _MarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width * 0.42;              // نص قطر خط الحلقة
+    final dotR = size.width * 0.085;         // نص قطر النقطة الدهبي
+    final dc = size.width * 0.385;             // مكان النقطة جوه الفتحة
+    const half = 0.38;                        // نص فتحة الحلقة
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
+        Paint()..style = PaintingStyle.stroke..strokeWidth = size.width * 0.10..strokeCap = StrokeCap.round..color = kCream);
+    canvas.drawCircle(c, size.width * 0.1667, Paint()..color = kMint);
+    const d = 0.7071;
+    canvas.drawCircle(c + Offset(dc * d, -dc * d), dotR, Paint()..color = kPink);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+/// استعادة كلمة السر: كود على الإيميل، وبعدها كلمة سر جديدة.
+/// كل الخطوات على دالة password-reset، ومفيش أي كلمة سر بتتخزن هنا.
+class ForgotPasswordScreen extends StatefulWidget {
+  final String initial;
+  const ForgotPasswordScreen({super.key, this.initial = ''});
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  late final id = TextEditingController(text: widget.initial);
+  final code = TextEditingController();
+  final pw = TextEditingController();
+  final pw2 = TextEditingController();
+  int step = 0;
+  bool busy = false;
+  String? err;
+  String? token;
+
+  @override
+  void dispose() {
+    id.dispose();
+    code.dispose();
+    pw.dispose();
+    pw2.dispose();
+    super.dispose();
+  }
+
+  String _msg(String r) {
+    final s = context.read<AppState>();
+    return switch (r) {
+      'no_email' => s.t('no_email'),
+      'too_many_requests' => s.t('too_many_requests'),
+      'too_many_attempts' => s.t('too_many_attempts'),
+      'mail_not_configured' => s.t('mail_not_configured'),
+      'send_failed' => s.t('send_failed'),
+      'bad_code' => s.t('bad_code'),
+      'expired' => s.t('expired'),
+      'bad_token' => s.t('bad_token'),
+      'weak_password' => s.t('weak_password'),
+      'network' => s.t('network'),
+      _ => s.t('error'),
+    };
+  }
+
+  Future<void> _request() async {
+    final s = context.read<AppState>();
+    if (id.text.trim().isEmpty) return;
+    setState(() { busy = true; err = null; });
+    final r = await s.api.pwReset('request', {'identifier': id.text.trim()});
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (r['ok'] == true) { step = 1; } else { err = _msg('${r['reason']}'); }
+    });
+  }
+
+  Future<void> _verify() async {
+    final s = context.read<AppState>();
+    if (code.text.trim().length < 4) return;
+    setState(() { busy = true; err = null; });
+    final r = await s.api.pwReset('verify', {'identifier': id.text.trim(), 'code': code.text.trim()});
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      final tk = '${r['token'] ?? ''}';
+      if (r['ok'] == true && tk.isNotEmpty) { token = tk; step = 2; } else { err = _msg('${r['reason']}'); }
+    });
+  }
+
+  Future<void> _set() async {
+    final s = context.read<AppState>();
+    if (pw.text.length < 8) { setState(() => err = s.t('weak_password')); return; }
+    if (pw.text != pw2.text) { setState(() => err = s.t('password_mismatch')); return; }
+    setState(() { busy = true; err = null; });
+    final r = await s.api.pwReset('set', {'token': token, 'password': pw.text});
+    if (!mounted) return;
+    setState(() { busy = false; if (r['ok'] != true) err = _msg('${r['reason']}'); });
+    if (r['ok'] == true) {
+      toast(context, s.t('password_changed'));
+      Navigator.pop(context);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label, {bool secret = false, TextInputType? kind}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: c,
+          obscureText: secret,
+          keyboardType: kind,
+          textDirection: secret ? TextDirection.ltr : null,
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    final titles = [s.t('forgot_title'), s.t('verify_code'), s.t('new_password')];
+    return Scaffold(
+      appBar: AppBar(title: Text(titles[step])),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        Text(step == 0 ? s.t('forgot_intro') : step == 1 ? s.t('code_sent') : s.t('forgot_intro'),
+            style: TextStyle(fontSize: 13.5, height: 1.6, color: t.hintColor)),
+        const SizedBox(height: 18),
+        if (step == 0) ...[
+          _field(id, s.t('phone_or_email')),
+          FilledButton(
+            onPressed: busy ? null : _request,
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('send_code')),
+          ),
+        ],
+        if (step == 1) ...[
+          _field(code, s.t('code_label'), kind: TextInputType.number),
+          FilledButton(
+            onPressed: busy ? null : _verify,
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('verify_code')),
+          ),
+        ],
+        if (step == 2) ...[
+          _field(pw, s.t('new_password'), secret: true),
+          _field(pw2, s.t('repeat_password'), secret: true),
+          FilledButton(
+            onPressed: busy ? null : _set,
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('save_password')),
+          ),
+        ],
+        if (err != null) Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Text(err!, style: const TextStyle(color: kPink, fontSize: 13, height: 1.5)),
+        ),
+      ]),
+    );
+  }
+}

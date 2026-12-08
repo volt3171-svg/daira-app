@@ -1,0 +1,338 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../api.dart';
+import '../widgets.dart';
+
+String _starsText(dynamic avg, dynamic count, AppState s) {
+  final a = (avg is num) ? avg.toDouble() : double.tryParse('${avg ?? 0}') ?? 0;
+  final c = (count is num) ? count.toInt() : int.tryParse('${count ?? 0}') ?? 0;
+  if (c == 0) return s.t('no_ratings');
+  final txt = a.toStringAsFixed(1);
+  return '$txt ★ · $c ${s.t('ratings_n')}';
+}
+
+Widget _starRow(double v, {double size = 16}) => Row(mainAxisSize: MainAxisSize.min, children: [
+  for (var i = 1; i <= 5; i++) Icon(i <= v.round() ? Icons.star_rounded : Icons.star_border_rounded, size: size, color: const Color(0xFFFFB020)),
+]);
+
+Widget _tag(String label, IconData icon, {bool on = true}) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+  decoration: BoxDecoration(color: (on ? kMint : Colors.grey).withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
+  child: Row(mainAxisSize: MainAxisSize.min, children: [
+    Icon(icon, size: 13, color: on ? kMint : Colors.grey),
+    const SizedBox(width: 4),
+    Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: on ? kMint : Colors.grey)),
+  ]),
+);
+
+/// Study spots directory: search, filters, favorites.
+class StudySpotsScreen extends StatefulWidget {
+  const StudySpotsScreen({super.key});
+  @override
+  State<StudySpotsScreen> createState() => _StudySpotsScreenState();
+}
+
+class _StudySpotsScreenState extends State<StudySpotsScreen> {
+  final q = TextEditingController();
+  bool? wifi;
+  bool? power;
+  String? noise;
+  bool? free;
+  List<Map<String, dynamic>>? list;
+  bool busy = false;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    if (mounted) setState(() => busy = true);
+    try {
+      final r = await s.api.spots(q: q.text.trim(), wifi: wifi, power: power, noise: noise, free: free);
+      if (mounted) setState(() => list = r);
+    } catch (e) {
+      if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); }
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('study_spots')), actions: [
+        IconButton(tooltip: s.t('my_favs'), icon: const Icon(Icons.bookmark_border_rounded), onPressed: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyFavoriteSpotsScreen()));
+          load();
+        }),
+      ]),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: TextField(
+          controller: q, textInputAction: TextInputAction.search, onSubmitted: (_) => load(),
+          onChanged: (_) { if (q.text.trim().length >= 2 || q.text.isEmpty) load(); },
+          decoration: InputDecoration(hintText: s.t('search_spots'), prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: q.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { q.clear(); load(); })),
+        )),
+        SizedBox(height: 52, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+          Padding(padding: const EdgeInsets.only(left: 6), child: FilterChip(label: Text(s.t('f_wifi')), selected: wifi == true,
+            onSelected: (v) { setState(() => wifi = v ? true : null); load(); })),
+          Padding(padding: const EdgeInsets.only(left: 6), child: FilterChip(label: Text(s.t('f_power')), selected: power == true,
+            onSelected: (v) { setState(() => power = v ? true : null); load(); })),
+          Padding(padding: const EdgeInsets.only(left: 6), child: FilterChip(label: Text(s.t('f_quiet')), selected: noise == 'quiet',
+            onSelected: (v) { setState(() => noise = v ? 'quiet' : null); load(); })),
+          Padding(padding: const EdgeInsets.only(left: 6), child: FilterChip(label: Text(s.t('f_free')), selected: free == true,
+            onSelected: (v) { setState(() => free = v ? true : null); load(); })),
+        ])),
+        if (busy) const LinearProgressIndicator(minHeight: 2),
+        Expanded(child: RefreshIndicator(onRefresh: load, child: list == null
+          ? const Center(child: CircularProgressIndicator())
+          : list!.isEmpty
+            ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.menu_book_outlined, s.t(q.text.trim().isEmpty ? 'no_spots' : 'no_nearby')))])
+            : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
+              final p = list![i];
+              final offer = p['offer'];
+              return Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => SpotScreen(id: (p['id'] as num).toInt())));
+                load();
+              }, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.menu_book_rounded, color: kPrimary, size: 20)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${p['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('${p['area'] ?? ''}${(p['city'] ?? '') != '' ? ' · ${p['city']}' : ''}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                  ])),
+                  if (p['my_fav'] == true) const Icon(Icons.bookmark_rounded, size: 18, color: kPink),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Text(_starsText(p['avg_stars'], p['ratings'], s), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                  const Spacer(),
+                  Text(s.t('price_${p['price_range']}'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (p['wifi'] == true) _tag(s.t('f_wifi'), Icons.wifi_rounded),
+                  if (p['power'] == true) _tag(s.t('f_power'), Icons.power_rounded),
+                  _tag(s.t('noise_${p['noise']}'), p['noise'] == 'quiet' ? Icons.volume_off_rounded : p['noise'] == 'moderate' ? Icons.volume_down_rounded : Icons.volume_up_rounded,
+                    on: p['noise'] != 'lively'),
+                ]),
+                if (offer != null) Padding(padding: const EdgeInsets.only(top: 8), child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: kMint.withOpacity(0.14), borderRadius: BorderRadius.circular(10)),
+                  child: Row(children: [const Icon(Icons.local_offer_rounded, size: 14, color: kMint), const SizedBox(width: 6),
+                    Expanded(child: Text('$offer', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint), maxLines: 2))]),
+                )),
+              ]))));
+            }))),
+      ]),
+    );
+  }
+}
+
+class SpotScreen extends StatefulWidget {
+  final int id;
+  const SpotScreen({super.key, required this.id});
+  @override
+  State<SpotScreen> createState() => _SpotScreenState();
+}
+
+class _SpotScreenState extends State<SpotScreen> {
+  Map<String, dynamic>? d;
+  bool busy = false;
+  int picked = 0;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    try {
+      final r = await s.api.spotDetail(widget.id);
+      if (mounted) setState(() { d = r; picked = ((r['my_rating']?['stars']) ?? 0) as int; });
+    } catch (x) { if (mounted) toast(context, s.err(x)); }
+  }
+
+  Future<void> _fav() async {
+    final s = context.read<AppState>();
+    final on = d?['my_fav'] != true;
+    setState(() => busy = true);
+    try {
+      final v = await s.api.setSpotFavorite(widget.id, on);
+      if (mounted) { setState(() => d!['my_fav'] = v); toast(context, s.t(v ? 'fav_added' : 'fav_removed')); }
+    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+
+  Future<void> _rate() async {
+    final s = context.read<AppState>();
+    if (picked < 1) { toast(context, s.t('rate_spot')); return; }
+    final c = TextEditingController(text: '${d?['my_rating']?['comment'] ?? ''}');
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(s.t('rate_spot')),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [for (var i = 1; i <= 5; i++) IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(i <= picked ? Icons.star_rounded : Icons.star_border_rounded, color: const Color(0xFFFFB020), size: 30),
+          onPressed: () { setState(() => picked = i); Navigator.pop(ctx, false); _rate(); })]),
+        const SizedBox(height: 10),
+        TextField(controller: c, maxLength: 300, maxLines: 3, decoration: InputDecoration(hintText: s.t('comment_optional'))),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('rate_now')))],
+    ));
+    if (ok != true) return;
+    setState(() => busy = true);
+    try {
+      await s.api.rateSpot(widget.id, picked, c.text.trim());
+      if (mounted) toast(context, s.t('rating_saved'));
+      load();
+    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+
+  Future<void> _report(int ratingId) async {
+    final s = context.read<AppState>();
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(s.t('report_rating')),
+      content: TextField(controller: c, maxLength: 500, maxLines: 3, autofocus: true, decoration: InputDecoration(hintText: s.t('report_reason'))),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))),
+        FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('send')))],
+    ));
+    if (ok != true) return;
+    try {
+      await s.api.reportSpotRating(ratingId, c.text.trim());
+      if (mounted) toast(context, s.t('report_sent'));
+    } catch (x) { if (mounted) toast(context, s.err(x)); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final v = d;
+    if (v == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    final ratings = (v['ratings'] as List?)?.cast<Map>() ?? const [];
+    final avg = (v['avg_stars'] is num) ? (v['avg_stars'] as num).toDouble() : 0.0;
+    return Scaffold(
+      appBar: AppBar(title: Text('${v['name']}', maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
+        IconButton(onPressed: busy ? null : _fav, icon: Icon(v['my_fav'] == true ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+          color: v['my_fav'] == true ? kPink : null), tooltip: s.t(v['my_fav'] == true ? 'remove_fav' : 'add_fav')),
+      ]),
+      body: RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('${v['area'] ?? ''}${(v['city'] ?? '') != '' ? ' · ${v['city']}' : ''}', style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor))),
+            Text(s.t('price_${v['price_range']}'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            _starRow(avg, size: 18),
+            const SizedBox(width: 6),
+            Text(_starsText(v['avg_stars'], v['ratings_count'], s), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+          ]),
+          if (('${v['address'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
+            const Icon(Icons.place_outlined, size: 16), const SizedBox(width: 6), Expanded(child: Text('${v['address']}', style: const TextStyle(fontSize: 13)))])),
+          if (('${v['hours'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
+            const Icon(Icons.schedule_rounded, size: 16), const SizedBox(width: 6), Text('${v['hours']}', style: const TextStyle(fontSize: 13))])),
+          if (('${v['map_url'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
+            TextButton.icon(onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: '${v['map_url']}'));
+              if (mounted) toast(context, s.t('copied'));
+            }, icon: const Icon(Icons.map_outlined, size: 18), label: Text(s.t('map'))),
+          ])),
+          if (('${v['description'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${v['description']}', style: const TextStyle(height: 1.45))),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            _tag(s.t('f_wifi'), Icons.wifi_rounded, on: v['wifi'] == true),
+            _tag(s.t('f_power'), Icons.power_rounded, on: v['power'] == true),
+            _tag(s.t('noise_${v['noise']}'), v['noise'] == 'quiet' ? Icons.volume_off_rounded : v['noise'] == 'moderate' ? Icons.volume_down_rounded : Icons.volume_up_rounded,
+              on: v['noise'] != 'lively'),
+          ]),
+          if (v['offer'] != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(
+            padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: kMint.withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [const Icon(Icons.local_offer_rounded, size: 16, color: kMint), const SizedBox(width: 8),
+              Expanded(child: Text('${v['offer']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kMint)))]),
+          )),
+        ]))),
+        const SizedBox(height: 12),
+        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.t('your_rating'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 1; i <= 5; i++) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: InkWell(
+              borderRadius: BorderRadius.circular(99), onTap: busy ? null : () => setState(() => picked = i),
+              child: Padding(padding: const EdgeInsets.all(4), child: Icon(i <= picked ? Icons.star_rounded : Icons.star_border_rounded, color: const Color(0xFFFFB020), size: 32)))),
+          ]),
+          const SizedBox(height: 10),
+          FilledButton.tonal(onPressed: busy ? null : _rate, child: Text(s.t('rate_now'))),
+        ]))),
+        const SizedBox(height: 16),
+        Text('${s.t('ratings_n')} (${v['ratings_count'] ?? 0})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        if (ratings.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text(s.t('no_ratings'), style: TextStyle(color: Theme.of(context).hintColor))),
+        for (final r in ratings) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Avatar(photo: r['photo'], name: '${r['name'] ?? ''}', size: 34),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('${r['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
+              _starRow(((r['stars'] ?? 0) as num).toDouble(), size: 14),
+              IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 32, minHeight: 32), iconSize: 16,
+                icon: const Icon(Icons.flag_outlined), tooltip: s.t('report_rating'), onPressed: () => _report((r['id'] as num).toInt())),
+            ]),
+            if (('${r['comment'] ?? ''}').isNotEmpty) Text('${r['comment']}', style: const TextStyle(fontSize: 13, height: 1.4)),
+          ])),
+        ])),
+      ])),
+    );
+  }
+}
+
+class MyFavoriteSpotsScreen extends StatefulWidget {
+  const MyFavoriteSpotsScreen({super.key});
+  @override
+  State<MyFavoriteSpotsScreen> createState() => _MyFavoriteSpotsScreenState();
+}
+
+class _MyFavoriteSpotsScreenState extends State<MyFavoriteSpotsScreen> {
+  List<Map<String, dynamic>>? list;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    try { final r = await s.api.myFavoriteSpots(); if (mounted) setState(() => list = r); }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('my_favs'))),
+      body: RefreshIndicator(onRefresh: load, child: list == null
+        ? const Center(child: CircularProgressIndicator())
+        : list!.isEmpty
+          ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.bookmark_border_rounded, s.t('no_favs')))])
+          : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
+            final p = list![i];
+            final av = (p['avg_stars'] is num) ? (p['avg_stars'] as num).toDouble() : 0.0;
+            final sub = ['${p['area'] ?? ''}', if (av > 0) '${av.toStringAsFixed(1)} ★'].where((x) => x.isNotEmpty).join(' · ');
+            return Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => SpotScreen(id: (p['id'] as num).toInt())));
+              load();
+            }, child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+              Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.menu_book_rounded, color: kPrimary, size: 20)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+              ])),
+              const Icon(Icons.chevron_left_rounded, size: 18),
+            ]))));
+          })),
+    );
+  }
+}

@@ -1,0 +1,433 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import '../api.dart';
+import '../widgets.dart';
+import 'image_viewer.dart';
+import 'plus.dart';
+import 'notif_tile.dart';
+import 'people.dart';
+import 'settings_v2.dart';
+import 'my_places.dart';
+import 'mentors.dart';
+import 'invite.dart';
+import 'chat.dart';
+import 'ai.dart';
+import 'challenges.dart';
+import 'football.dart';
+import 'spots.dart';
+import '../strings.dart';
+
+class ProfileTab extends StatelessWidget {
+  const ProfileTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final me = s.me!;
+    final t = Theme.of(context);
+    final bio = '${me['bio'] ?? ''}'.trim();
+    final where = ['${me['school'] ?? ''}'.trim(), '${me['city'] ?? ''}'.trim()]
+        .where((x) => x.isNotEmpty).join(' · ');
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: s.refreshMe,
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 28), children: [
+            Row(children: [
+              Text(T('profile'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              Spacer(),
+              InkWell(borderRadius: BorderRadius.circular(99), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsV2())),
+                  child: Container(width: 42, height: 42, decoration: BoxDecoration(color: cardColorOf(context), shape: BoxShape.circle),
+                      child: const Icon(Icons.settings_rounded, size: 20))),
+            ]),
+            const SizedBox(height: 14),
+            Center(child: GestureDetector(
+                onTap: () { final ph = '${me['photo'] ?? ''}'; if (ph.isNotEmpty) openImageViewer(context, ph, bucket: 'avatars'); },
+                child: DairaAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 95))),
+            const SizedBox(height: 14),
+            Text('${me['name'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+            if (where.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 4),
+                  child: Text(where, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: t.hintColor))),
+            const SizedBox(height: 2),
+            _usernameLine(context, s, me),
+            if (bio.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6),
+                  child: Text(bio, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor))),
+            const SizedBox(height: 16),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _action(context, Icons.edit_rounded, T('edit_word'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
+              const SizedBox(width: 24),
+              _action(context, Icons.ios_share_rounded, T('share_word'), () => _shareProfile(context, s)),
+              const SizedBox(width: 24),
+              _action(context, Icons.person_add_alt_1_rounded, T('invite_friends'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen()))),
+            ]),
+            const SizedBox(height: 18),
+            const _ProfileStats(),
+            const SizedBox(height: 14),
+            _plusCard(context),
+            const SizedBox(height: 16),
+            Row(children: [
+              _circle(context, Icons.event_available_rounded, s.t('my_bookings'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
+              _circle(context, Icons.favorite_rounded, T('my_favs'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyFavoriteSpotsScreen()))),
+              _circle(context, Icons.menu_book_rounded, T('ai_library'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiLibraryScreen()))),
+              _circle(context, Icons.storefront_rounded, T('store_word'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()))),
+              _circle(context, Icons.military_tech_rounded, T('my_badge'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChallengesScreen()))),
+            ]),
+            const SizedBox(height: 18),
+            Card(child: ListTile(
+              leading: const Icon(Icons.storefront_rounded, color: kMint),
+              title: Text(T('my_places'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              subtitle: Text(T('about_you_hint'), style: TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPlacesScreen())),
+            )),
+            const SizedBox(height: 8),
+            Card(child: ListTile(
+              leading: const Icon(Icons.people_alt_rounded, color: kMint),
+              title: Text(s.t('people'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              subtitle: Text(s.t('search_people'), style: const TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PeopleScreen())),
+            )),
+            const SizedBox(height: 8),
+            Card(child: ListTile(
+              leading: const Icon(Icons.school_outlined, color: kMint),
+              title: Text(T('mentors_word'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              subtitle: Text(T('mentors_help'), style: TextStyle(fontSize: 12)),
+              trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MentorsScreen())),
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _shareProfile(BuildContext c, AppState s) async {
+    try {
+      final inv = await s.api.myInvite();
+      final code = '${inv['code'] ?? ''}'.trim();
+      if (code.isEmpty) { if (c.mounted) toast(c, T('no_invite_code_yet')); return; }
+      await SharePlus.instance.share(ShareParams(text: '${s.t('invite_share_msg')}$code', subject: s.t('invite_title')));
+    } catch (_) {
+      if (c.mounted) toast(c, T('share_fail'));
+    }
+  }
+
+  /// زرار دايرة صغير تحت البايو.
+  Widget _action(BuildContext c, IconData i, String label, VoidCallback onTap) => InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Column(children: [
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: cardColorOf(c), shape: BoxShape.circle),
+              child: Icon(i, size: 21, color: kMint)),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+        ]));
+
+  /// دايرة صغيرة للأقسام السريعة تحت الأرقام.
+  Widget _circle(BuildContext c, IconData i, String label, VoidCallback onTap) => Expanded(child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Column(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: cardColorOf(c), shape: BoxShape.circle),
+              child: Icon(i, color: kMint, size: 22)),
+          const SizedBox(height: 6),
+          Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+        ])));
+
+  /// كارت دايرة Plus.
+  Widget _plusCard(BuildContext c) => InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const PlusScreen())),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(colors: [kMint, Color(0xFF35B58C)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+          ),
+          child: Row(children: [
+            const Icon(Icons.workspace_premium_rounded, color: kInk, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk)),
+              SizedBox(height: 2),
+              Text(T('more_ai_messages'), style: TextStyle(fontSize: 11.5, color: kInk)),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(99)),
+                child: Text(T('try_7_days'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kMint))),
+          ]),
+        ),
+      );
+
+  /// @username directly under the display name, tappable to change it.
+  Widget _usernameLine(BuildContext c, AppState s, Map<String, dynamic> me) {
+    final u = '${me['username'] ?? ''}'.trim();
+    final has = u.isNotEmpty;
+    return Center(child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () async { if (await showUsernameDialog(c)) s.refreshMe(); },
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(has ? '@$u' : s.t('set_username'),
+            textDirection: has ? TextDirection.ltr : null,
+            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600,
+              color: has ? Theme.of(c).hintColor : kMint)),
+          const SizedBox(width: 5),
+          Icon(has ? Icons.edit_rounded : Icons.add_circle_outline_rounded, size: 13,
+            color: has ? Theme.of(c).hintColor : kMint),
+        ]))));
+  }
+}
+
+/// الصورة الكبيرة محاطة بحلقة كريمية، والنقطة الدهبي تقفل الفتحة فوق يمين.
+class _Stat {
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+  const _Stat(this.value, this.label, [this.onTap]);
+}
+
+/// أربع أرقام في سطر واحد بفواصل رقيقة. الصفر مايظهرش.
+class _ProfileStats extends StatefulWidget {
+  const _ProfileStats();
+  @override
+  State<_ProfileStats> createState() => _ProfileStatsState();
+}
+
+class _ProfileStatsState extends State<_ProfileStats> {
+  int? mins;
+  int? matches;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>();
+    try {
+      final h = await s.api.homeSummary();
+      if (mounted) setState(() => mins = (h['study_today'] as num?)?.toInt() ?? 0);
+    } catch (_) {}
+    try {
+      final b = await s.api.myBookings();
+      if (mounted) setState(() => matches = b.where((x) => '${x['status']}' != 'cancelled').length);
+    } catch (_) {}
+  }
+
+  String _hours(int m) {
+    final h = m / 60;
+    return arNum(h == h.roundToDouble() ? '${h.round()}' : h.toStringAsFixed(1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    final pts = (s.me?['points'] as num?)?.toInt() ?? 0;
+    final m = mins ?? 0;
+    final items = <_Stat>[
+      _Stat(m >= 60 ? _hours(m) : arNum(m), m >= 60 ? T('hour_of_study') : T('minute_of_study')),
+      _Stat(arNum(matches ?? 0), T('matches')),
+      _Stat(arNum(0), T('your_rating')),
+      _Stat(arNum(pts), T('point_word'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PointsLogScreen()))),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 15),
+      decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(22)),
+      child: Row(children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) Container(width: 1, height: 32, color: t.dividerColor.withValues(alpha: .45)),
+          Expanded(child: InkWell(
+            onTap: items[i].onTap,
+            child: Column(children: [
+              Text(items[i].value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(items[i].label, style: TextStyle(fontSize: 11, color: t.hintColor, fontWeight: FontWeight.w500)),
+            ]),
+          )),
+        ],
+      ]),
+    );
+  }
+}
+
+/// المتجر: الحاجات اللي بتتاخد بالنقط. لسه بيتجهز، مفيش حاجة بتتباع.
+class StoreScreen extends StatelessWidget {
+  const StoreScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(T('store_word'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(T('store_soon'), style: TextStyle(fontSize: 13.5, color: t.hintColor)),
+        const SizedBox(height: 14),
+        Card(child: ListTile(
+          leading: const Icon(Icons.workspace_premium_rounded, color: kMint),
+          title: Text(T('app_things'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          subtitle: Text(T('badge_ads_pin'), style: TextStyle(fontSize: 12)),
+          trailing: Text(T('nearby_word'), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
+        )),
+        const SizedBox(height: 8),
+        Card(child: ListTile(
+          leading: const Icon(Icons.local_offer_rounded, color: kMint),
+          title: Text(T('pitch_discounts'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          subtitle: Text(T('partner_offers'), style: TextStyle(fontSize: 12)),
+          trailing: Text(T('nearby_word'), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
+        )),
+        const SizedBox(height: 16),
+        Text(T('store_empty_note'),
+            style: TextStyle(fontSize: 12, height: 1.6, color: t.hintColor)),
+      ]),
+    );
+  }
+}
+
+class PointsLogScreen extends StatelessWidget {
+  const PointsLogScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    return Scaffold(appBar: AppBar(title: Text(s.t('points_history'))), body: FutureBuilder(future: s.api.pointsHistory(), builder: (_, snap) {
+      if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+      final log = (snap.data as Map)['log'] as List;
+      if (log.isEmpty) return const EmptyState(Icons.history_rounded, '—');
+      return ListView(children: log.map((l) => ListTile(
+        leading: Icon(l['delta'] > 0 ? Icons.add_circle_rounded : Icons.remove_circle_rounded, color: l['delta'] > 0 ? kMint : kPink),
+        title: Text('${l['delta'] > 0 ? '+' : ''}${l['delta']}', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(l['reason']), trailing: Text(fmtTime(l['created_at'], full: true), style: const TextStyle(fontSize: 12)))).toList());
+    }));
+  }
+}
+
+class EditProfileScreen extends StatefulWidget {
+  const EditProfileScreen({super.key});
+  @override
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  late final name = TextEditingController(text: context.read<AppState>().me!['name']);
+  late final bio = TextEditingController(text: context.read<AppState>().me!['bio']);
+  late final city = TextEditingController(text: context.read<AppState>().me!['city']);
+  late final school = TextEditingController(text: context.read<AppState>().me!['school']);
+  bool busy = false;
+
+  Future<void> photo() async {
+    final s = context.read<AppState>();
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 80);
+    if (x == null) return;
+    try {
+      s.setMe(await s.api.setPhoto(x));
+      if (mounted) toast(context, s.t('photo_uploaded'));
+    } catch (e) {
+      if (mounted) toast(context, s.t('photo_save_fail'));
+    }
+  }
+
+  Future<void> save() async {
+    final s = context.read<AppState>();
+    setState(() => busy = true);
+    try {
+      s.setMe(await s.api.updateProfile(name: name.text, bio: bio.text, city: city.text, school: school.text));
+      if (mounted) { toast(context, s.t('saved')); Navigator.pop(context); }
+    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return Scaffold(appBar: AppBar(title: Text(s.t('edit_profile'))), body: ListView(padding: const EdgeInsets.all(16), children: [
+      Center(child: Stack(children: [Avatar(photo: s.me!['photo'], name: s.me!['name'], size: 100),
+        Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 18, backgroundColor: kPrimary, child: IconButton(padding: EdgeInsets.zero, onPressed: photo, icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white))))])),
+      TextButton(onPressed: photo, child: Text(s.t('change_photo'))), const SizedBox(height: 8),
+      TextField(controller: name, maxLength: 60, decoration: InputDecoration(labelText: s.t('name'), counterText: '')), const SizedBox(height: 12),
+      TextField(controller: bio, maxLength: 200, maxLines: 3, decoration: InputDecoration(labelText: s.t('bio'))), const SizedBox(height: 12),
+      TextField(controller: city, maxLength: 60, decoration: InputDecoration(labelText: s.t('city'), hintText: s.t('city_hint'), counterText: '', prefixIcon: const Icon(Icons.location_on_rounded))), const SizedBox(height: 12),
+      TextField(controller: school, maxLength: 80, decoration: InputDecoration(labelText: s.t('school'), hintText: s.t('school_hint'), counterText: '', prefixIcon: const Icon(Icons.school_rounded))), const SizedBox(height: 20),
+      FilledButton(onPressed: busy ? null : save, child: Text(s.t('save'))),
+    ]));
+  }
+}
+
+
+class BlockedScreen extends StatefulWidget {
+  const BlockedScreen({super.key});
+  @override
+  State<BlockedScreen> createState() => _BlockedScreenState();
+}
+
+class _BlockedScreenState extends State<BlockedScreen> {
+  List<dynamic>? list;
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async { final r = await context.read<AppState>().api.myBlocked(); if (mounted) setState(() => list = r); }
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    return Scaffold(appBar: AppBar(title: Text(s.t('blocked_users'))), body: list == null ? const Center(child: CircularProgressIndicator()) : list!.isEmpty ? EmptyState(Icons.block_rounded, s.t('blocked_empty')) :
+      ListView(children: list!.map((u) => ListTile(leading: Avatar(photo: u['photo'], name: u['name']), title: Text(u['name']),
+        trailing: TextButton(onPressed: () async { await s.api.unblock('${u['id']}'); load(); }, child: Text(s.t('unblock'))))).toList()));
+  }
+}
+
+class UserProfileScreen extends StatefulWidget {
+  final String userId;
+  const UserProfileScreen({super.key, required this.userId});
+  @override
+  State<UserProfileScreen> createState() => _UserProfileScreenState();
+}
+
+class _UserProfileScreenState extends State<UserProfileScreen> {
+  Map<String, dynamic>? u;
+  String? err;
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    try { final r = await s.api.userCard(widget.userId); if (mounted) setState(() => u = Map<String, dynamic>.from(r)); } catch (e) { if (mounted) setState(() => err = s.err(e)); }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    if (u == null) return Scaffold(appBar: AppBar(), body: Center(child: err != null ? Text(err!) : const CircularProgressIndicator()));
+    final blocked = u!['blocked'] == true;
+    return Scaffold(appBar: AppBar(), body: ListView(padding: const EdgeInsets.all(16), children: [
+      Center(child: Avatar(photo: u!['photo'], name: u!['name'], size: 96)), const SizedBox(height: 12),
+      Text(u!['name'], textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+      if ((u!['bio'] ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(u!['bio'], textAlign: TextAlign.center)),
+      const SizedBox(height: 16),
+      if ((u!['city'] ?? '').isNotEmpty) Card(child: ListTile(leading: const Icon(Icons.location_on_rounded, color: kMint), title: Text(u!['city']))),
+      if ((u!['school'] ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Card(child: ListTile(leading: const Icon(Icons.school_rounded, color: kMint), title: Text(u!['school'])))),
+      const SizedBox(height: 16),
+      if (!blocked) FilledButton.icon(icon: const Icon(Icons.chat_rounded), label: Text(s.t('message')), onPressed: () async {
+        try {
+          final c = await s.api.startDm(widget.userId);
+          if (!mounted) return;
+          Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: {'id': c, 'other_id': widget.userId, 'name': u!['name'], 'photo': u!['photo']})));
+        } catch (e) { if (mounted) toast(context, s.err(e)); }
+      }),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), foregroundColor: kPink), icon: const Icon(Icons.block_rounded), label: Text(s.t(blocked ? 'unblock' : 'block')), onPressed: () async {
+        if (!blocked && !await confirmDialog(context, s, TP('colon_q', {'a': s.t('block'), 'b': u!['name']}))) return;
+        try {
+          blocked ? await s.api.unblock(widget.userId) : await s.api.block(widget.userId);
+          await s.refreshConvs();
+          if (!mounted) return;
+          toast(context, blocked ? s.t('saved') : s.t('blocked_done'));
+          if (!blocked) Navigator.of(context).popUntil((r) => r.isFirst); else load();
+        } catch (e) { if (mounted) toast(context, s.err(e)); }
+      }),
+      TextButton.icon(style: TextButton.styleFrom(foregroundColor: kPink), icon: const Icon(Icons.flag_rounded), label: Text(s.t('report_user')), onPressed: () => reportDialog(context, s, 'user', widget.userId)),
+    ]));
+  }
+}

@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../api.dart';
+import '../widgets.dart';
+import 'profile.dart';
+import 'invite.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../strings.dart';
+
+/// الإعدادات: الإشعارات، ساعات الهدوء، الظهور في الترتيب، اللغة، المحظورين، تواصل معنا.
+class SettingsV2 extends StatelessWidget {
+  SettingsV2({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    bool on(String k) => s.me?[k] != false;
+
+    Widget toggle(String key, String title, String sub) => Column(children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 14, 8, 14),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 3),
+                  Text(sub, style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                ]),
+              ),
+              Switch(value: on(key), activeColor: kMint, onChanged: (v) => s.setSetting(key, v)),
+            ]),
+          ),
+          Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5)),
+        ]);
+
+    Widget link(String title, String? value, VoidCallback tap) => Column(children: [
+          InkWell(
+            onTap: tap,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Row(children: [
+                Icon(Icons.chevron_left_rounded, color: t.hintColor, size: 22),
+                Spacer(),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  if (value != null) ...[
+                    SizedBox(height: 3),
+                    Text(value, style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                  ],
+                ]),
+              ]),
+            ),
+          ),
+          Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5)),
+        ]);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(T('settings'))),
+      body: ListView(children: [
+        toggle('notif_enabled', T('notif_title'), T('notif_sub')),
+        toggle('quiet_hours', T('quiet_hours'), T('no_notif_night')),
+        toggle('show_in_ranking', T('show_in_ranking'), T('ch_board')),
+        link(T('appearance'), [T('light_word'), T('dark_word'), T('dark_strong')][s.appearance.clamp(0, 2)],
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppearanceScreen()))),
+        link(T('language'), s.lang == 'en' ? 'English' : 'العربية', () => s.setLang(s.lang == 'en' ? 'ar' : 'en')),
+        link(T('change_email'), '${s.me?['email'] ?? ''}',
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeEmailScreen()))),
+        link(T('edit_profile'), null,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditProfileScreen()))),
+        link(T('change_password'), null,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangePasswordScreen()))),
+        link(T('points_history'), null,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => PointsLogScreen()))),
+        link(T('share_word'), null,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen()))),
+        link(T('blocked_users_2'), null,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlockedScreen()))),
+        link(T('contact_us'), null,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContactScreen()))),
+        SizedBox(height: 28),
+        InkWell(
+          onTap: () async {
+            if (await confirmDialog(context, s, T('logout_q'))) {
+              await s.logout();
+              if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+            }
+          },
+          child: Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Center(child: Text(T('logout'), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: kPink)))),
+        ),
+        InkWell(
+          onTap: () async {
+            if (!await confirmDialog(context, s, T('delete_account_q'))) return;
+            try {
+              await s.deleteAccount();
+              if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+            } catch (e) {
+              if (context.mounted) toast(context, s.err(e));
+            }
+          },
+          child: Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Center(child: Text(T('delete_account'), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: kPink)))),
+        ),
+        SizedBox(height: 30),
+      ]),
+    );
+  }
+}
+
+
+class ContactScreen extends StatelessWidget {
+  ContactScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(T('contact_us'))),
+      body: ListView(padding: EdgeInsets.all(16), children: [
+        Text(T('contact_intro'), style: TextStyle(fontSize: 14, color: t.hintColor)),
+        SizedBox(height: 16),
+        Container(
+          padding: EdgeInsets.all(16),
+          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            Icon(Icons.mail_outline_rounded, color: kMint, size: 20),
+            SizedBox(width: 10),
+            Expanded(child: SelectableText('ajaj58000@gmail.com', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            IconButton(
+              icon: Icon(Icons.copy_rounded, size: 18),
+              onPressed: () { Clipboard.setData(ClipboardData(text: 'ajaj58000@gmail.com')); toast(context, T('copied')); },
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+
+/// شكل التطبيق: تلات اختيارات بالاسم، والمعاينة الحقيقية هي الشاشة نفسها لأن الثيم بيتغير فوراً.
+class AppearanceScreen extends StatelessWidget {
+  AppearanceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    final names = [T('light_word'), T('dark_word'), T('dark_strong')];
+    final subs = [T('light_sub'), T('theme_dark_sub'), T('darkest_sub')];
+
+    Widget preview(int i) => Container(
+          height: 54, width: 86,
+          decoration: BoxDecoration(color: kBgSteps[i], borderRadius: BorderRadius.circular(12)),
+          padding: EdgeInsets.all(8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Container(height: 12, decoration: BoxDecoration(color: kCardSteps[i], borderRadius: BorderRadius.circular(4))),
+            SizedBox(height: 6),
+            Align(alignment: Alignment.centerRight, child: Container(width: 26, height: 10, decoration: BoxDecoration(color: kPrimary, borderRadius: BorderRadius.circular(5)))),
+          ]),
+        );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(T('appearance'))),
+      body: ListView(padding: EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Card(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => s.setAppearance(i),
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Row(children: [
+                    preview(i),
+                    SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(names[i], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      SizedBox(height: 3),
+                      Text(subs[i], style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                    ])),
+                    if (s.appearance == i) const Icon(Icons.check_circle_rounded, color: kPrimary, size: 22),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+
+/// تغيير كلمة السر: بنتأكد من الحالية الأول، وبعدها بنحدّثها في Supabase.
+class ChangePasswordScreen extends StatefulWidget {
+  const ChangePasswordScreen({super.key});
+  @override
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+}
+
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  final cur = TextEditingController();
+  final nw = TextEditingController();
+  final cf = TextEditingController();
+  bool busy = false;
+  bool show = false;
+
+  @override
+  void dispose() {
+    cur.dispose();
+    nw.dispose();
+    cf.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = context.read<AppState>();
+    final a = nw.text;
+    if (a.length < 8) { toast(context, T('pw_min_8')); return; }
+    if (a != cf.text) { toast(context, T('pw_mismatch')); return; }
+    setState(() => busy = true);
+    try {
+      final email = s.api.sb.auth.currentUser?.email;
+      if (email == null) throw ApiError('network');
+      await s.api.sb.auth.signInWithPassword(email: email, password: cur.text);
+      await s.api.sb.auth.updateUser(UserAttributes(password: a));
+      if (mounted) {
+        toast(context, T('pw_changed_stay'));
+        Navigator.pop(context);
+      }
+    } catch (_) {
+      if (mounted) toast(context, T('current_pw_wrong'));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+          controller: c,
+          obscureText: !show,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(T('change_password'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(T('change_pw_intro'),
+            style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
+        const SizedBox(height: 16),
+        _field(cur, T('current_pw')),
+        _field(nw, T('new_password')),
+        _field(cf, T('confirm_new_pw')),
+        Row(children: [
+          Checkbox(value: show, activeColor: kMint, onChanged: (v) => setState(() => show = v ?? false)),
+          Text(T('show_password'), style: TextStyle(fontSize: 13.5, color: t.hintColor)),
+        ]),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: busy ? null : _save,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          child: busy
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(T('save_password'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+        ),
+      ]),
+    );
+  }
+}
+
+
+/// تغيير الإيميل: بيتحقق من التكرار ويحدّث auth والبروفايل على السيرفر.
+class ChangeEmailScreen extends StatefulWidget {
+  const ChangeEmailScreen({super.key});
+  @override
+  State<ChangeEmailScreen> createState() => _ChangeEmailScreenState();
+}
+
+class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
+  final email = TextEditingController();
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    email.text = '${context.read<AppState>().me?['email'] ?? ''}';
+  }
+
+  @override
+  void dispose() {
+    email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = context.read<AppState>();
+    final e = email.text.trim();
+    if (e.isEmpty) return;
+    setState(() => busy = true);
+    try {
+      await s.api.changeEmail(e);
+      final me = await s.api.me();
+      s.setMe(me);
+      if (mounted) { toast(context, T('email_changed')); Navigator.pop(context); }
+    } catch (e2) {
+      if (mounted) toast(context, s.err(e2));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(T('change_email'))),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(T('email_for_reset'),
+            style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
+        const SizedBox(height: 16),
+        TextField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(labelText: T('email_new'), border: OutlineInputBorder()),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: busy ? null : _save,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          child: busy
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(T('save_word'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+        ),
+      ]),
+    );
+  }
+}

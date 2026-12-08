@@ -1,0 +1,416 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../api.dart';
+import '../widgets.dart';
+import 'ai_persona.dart';
+
+
+/// Minimal markdown: bold, italic, code, bullets and numbered lines. Nothing renders as raw asterisks.
+List<TextSpan> _inline(String s, TextStyle base) {
+  final out = <TextSpan>[];
+  final re = RegExp(r'\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|`(.+?)`');
+  var i = 0;
+  for (final m in re.allMatches(s)) {
+    if (m.start > i) out.add(TextSpan(text: s.substring(i, m.start)));
+    final bold = m.group(1) ?? m.group(2);
+    final ital = m.group(3) ?? m.group(4);
+    final code = m.group(5);
+    out.add(TextSpan(
+      text: bold ?? ital ?? code ?? '',
+      style: base.copyWith(
+        fontWeight: bold != null ? FontWeight.w800 : null,
+        fontStyle: ital != null ? FontStyle.italic : null,
+        backgroundColor: code != null ? Colors.white24 : null,
+      ),
+    ));
+    i = m.end;
+  }
+  if (i < s.length) out.add(TextSpan(text: s.substring(i)));
+  return out;
+}
+
+String _plain(String s) => s
+    .replaceAll(RegExp(r'\*\*(.+?)\*\*'), r'$1')
+    .replaceAll(RegExp(r'__(.+?)__'), r'$1')
+    .replaceAll(RegExp(r'\*(.+?)\*'), r'$1')
+    .replaceAll(RegExp(r'`(.+?)`'), r'$1');
+
+Widget _markdown(String raw, TextStyle style) {
+  final lines = raw.replaceAll('\r', '').split('\n');
+  final kids = <Widget>[];
+  for (final line in lines) {
+    final t = line.trimRight();
+    if (t.trim().isEmpty) { kids.add(const SizedBox(height: 7)); continue; }
+    final bullet = RegExp(r'^\s*[-*•]\s+(.*)$').firstMatch(t);
+    final num = RegExp(r'^\s*(\d{1,2})[.)-]\s+(.*)$').firstMatch(t);
+    final head = RegExp(r'^\s*#{1,6}\s+(.*)$').firstMatch(t);
+    if (bullet != null) {
+      kids.add(Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('•  ', style: style),
+        Expanded(child: Text.rich(TextSpan(children: _inline(bullet.group(1)!, style)), style: style)),
+      ])));
+    } else if (num != null) {
+      kids.add(Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${num.group(1)}.  ', style: style.copyWith(fontWeight: FontWeight.w800)),
+        Expanded(child: Text.rich(TextSpan(children: _inline(num.group(2)!, style)), style: style)),
+      ])));
+    } else if (head != null) {
+      kids.add(Padding(padding: const EdgeInsets.only(bottom: 3), child: Text.rich(TextSpan(children: _inline(head.group(1)!, style.copyWith(fontWeight: FontWeight.w800))), style: style.copyWith(fontWeight: FontWeight.w800))));
+    } else {
+      kids.add(Padding(padding: const EdgeInsets.only(bottom: 2), child: Text.rich(TextSpan(children: _inline(t, style)), style: style)));
+    }
+  }
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: kids);
+}
+
+/// Study assistant. The app only ever calls the ai-chat function; no key and no provider name lives here.
+class AiScreen extends StatefulWidget {
+  final int? conversationId;
+  const AiScreen({super.key, this.conversationId});
+  @override
+  State<AiScreen> createState() => _AiScreenState();
+}
+
+class _AiScreenState extends State<AiScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  List<Map<String, dynamic>> msgs = [];
+  Map<String, dynamic>? status;
+  String? personaLabel;
+  int? convId;
+  bool busy = false;
+  String? pendingImage;
+  String? pendingPdf;
+  String? pendingName;
+
+  @override
+  void initState() {
+    super.initState();
+    convId = widget.conversationId;
+    WidgetsBinding.instance.addPostFrameCallback((_) { _load(); _notice(); });
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  Future<void> _notice() async {
+    final s = context.read<AppState>();
+    if (s.prefs.getBool('ai_notice_v1') == true) return;
+    if (!mounted) return;
+    await showDialog(context: context, builder: (c) => AlertDialog(
+      title: Text(s.t('ai_notice_title')),
+      content: Text(s.t('ai_notice'), style: const TextStyle(height: 1.5)),
+      actions: [TextButton(onPressed: () { s.prefs.setBool('ai_notice_v1', true); Navigator.pop(c); }, child: Text(s.t('ai_notice_ok')))],
+    ));
+    s.prefs.setBool('ai_notice_v1', true);
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>();
+    Map<String, dynamic>? st;
+    try { st = await s.api.aiStatus(); } catch (_) {}
+    try { personaLabel = '${(await s.api.myPersona())['label'] ?? ''}'; } catch (_) {}
+    List<Map<String, dynamic>>? m;
+    try { if (convId != null) m = await s.api.aiMessages(convId!); } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      if (st != null) status = st;
+      if (m != null && m.isNotEmpty) msgs = m;
+    });
+    _down();
+  }
+
+  void _down() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
+
+  String _errText(String code) {
+    final s = context.read<AppState>();
+    switch (code) {
+      case 'limit': return s.t('ai_limit');
+      case 'cooldown': return s.t('ai_cooldown');
+      case 'too_long': return s.t('ai_too_long');
+      case 'image_unsupported': return s.t('ai_no_image');
+      case 'pdf_unreadable': return s.t('ai_pdf_bad');
+      case 'busy': return s.t('ai_busy');
+      case 'network': return s.t('network');
+      default: return s.t('error');
+    }
+  }
+
+  Future<void> _send() async {
+    final s = context.read<AppState>();
+    final text = _input.text.trim();
+    if (busy || (text.isEmpty && pendingImage == null && pendingPdf == null)) return;
+    setState(() {
+      busy = true;
+      msgs = [...msgs, {'id': -1, 'role': 'user', 'content': text.isEmpty ? s.t('ai_attachment') : text}];
+      _input.clear();
+    });
+    _down();
+    var streamed = '';
+    final r = await s.api.aiSendStream(
+      conversationId: convId, message: text, pdfBase64: pendingPdf, imageDataUrl: pendingImage,
+      onDelta: (d) {
+        if (!mounted) return;
+        final first = streamed.isEmpty;
+        streamed += d;
+        setState(() {
+          if (first) {
+            msgs = [...msgs, {'id': -2, 'role': 'assistant', 'content': streamed}];
+          } else {
+            msgs = [...msgs.sublist(0, msgs.length - 1), {'id': -2, 'role': 'assistant', 'content': streamed}];
+          }
+        });
+        _down();
+      },
+    );
+    if (!mounted) return;
+    if (r['ok'] == true) convId = (r['conversation_id'] as num?)?.toInt() ?? convId;
+    setState(() {
+      busy = false;
+      pendingImage = null; pendingPdf = null; pendingName = null;
+      if (r['ok'] != true) {
+        if (streamed.isNotEmpty && msgs.isNotEmpty) msgs = msgs.sublist(0, msgs.length - 1);
+        final said = (r['message_ar'] as String?)?.trim() ?? '';
+        msgs = [...msgs, {'id': -3, 'role': 'error', 'content': said.isNotEmpty ? said : _errText('${r['error']}')}];
+      }
+      if (r['remaining'] != null && status != null) status = {...status!, 'remaining': r['remaining']};
+    });
+    // the server is the order of record: reload so the answer sits under its question
+    if (r['ok'] == true) {
+      final sent = r['answer'];
+      final ans = (sent is String && sent.trim().isNotEmpty) ? sent : streamed;
+      await _load();
+      // if the reload did not bring the answer back, show the one the server sent
+      if (mounted && ans.trim().isNotEmpty && !msgs.any((x) => '${x['role']}' == 'assistant' && '${x['content']}'.trim() == ans.trim())) {
+        setState(() => msgs = [...msgs, {'id': -2, 'role': 'assistant', 'content': ans}]);
+        _down();
+      }
+    } else { _down(); }
+  }
+
+  Future<void> _attach() async {
+    final s = context.read<AppState>();
+    final pick = await showModalBottomSheet<String>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.image_outlined), title: Text(s.t('ai_pick_img')), onTap: () => Navigator.pop(c, 'img')),
+      ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(s.t('ai_pick_pdf')), onTap: () => Navigator.pop(c, 'pdf')),
+    ])));
+    if (pick == null) return;
+    try {
+      if (pick == 'img') {
+        final f = await s.api.pickImage();
+        if (f == null) return;
+        final bytes = await f.readAsBytes();
+        if (!mounted) return;
+        setState(() { pendingImage = 'data:image/jpeg;base64,${base64Encode(bytes)}'; pendingName = s.t('ai_pick_img'); });
+      } else {
+        final f = await s.api.pickPdf();
+        if (f == null) return;
+        if (!mounted) return;
+        setState(() { pendingPdf = base64Encode(f.bytes); pendingName = f.name; });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _report(int msgId) async {
+    final s = context.read<AppState>();
+    final ctl = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: Text(s.t('ai_report_answer')),
+      content: TextField(controller: ctl, maxLines: 3, decoration: InputDecoration(hintText: s.t('report_reason'))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('send'))),
+      ],
+    ));
+    if (ok != true || ctl.text.trim().length < 3 || convId == null) return;
+    try {
+      await s.api.reportAiAnswer(convId!, msgId, ctl.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('report_sent'))));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final left = (status?['remaining'] as num?)?.toInt();
+    final limit = (status?['limit'] as num?)?.toInt();
+    final pct = (left != null && limit != null && limit > 0) ? (((limit - left) / limit) * 100).round() : null;
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.t('ai_title')),
+          if (left != null) Text('${s.t('ai_remaining')}: $left ${s.t('ai_of')} $limit${personaLabel != null ? ' · $personaLabel' : ''}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Theme.of(context).hintColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]),
+        actions: [
+          IconButton(tooltip: s.t('ai_persona_title'), icon: const Icon(Icons.tune_rounded), onPressed: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiPersonaScreen()));
+            if (mounted) _load();
+          }),
+          IconButton(tooltip: s.t('ai_library'), icon: const Icon(Icons.bookmarks_outlined), onPressed: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiLibraryScreen()));
+            if (mounted) _load();
+          }),
+          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.add_comment_outlined), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
+        ],
+      ),
+      body: Column(children: [
+        Expanded(child: msgs.isEmpty ? _welcome(s) : Directionality(
+          textDirection: TextDirection.rtl,
+          child: ListView.builder(
+            controller: _scroll, reverse: true, padding: const EdgeInsets.fromLTRB(14, 10, 14, 12), itemCount: msgs.length,
+            itemBuilder: (c, i) {
+              final m = msgs[msgs.length - 1 - i];
+              final role = '${m['role']}';
+              final mine = role == 'user';
+              final err = role == 'error';
+              final id = (m['id'] as num?)?.toInt() ?? -1;
+              if (id == -2 && '${m['content'] ?? ''}'.isEmpty) {
+                // streaming bubble: keep it out of the list until the first word arrives
+                return const SizedBox.shrink();
+              }
+              final body = '${m['content'] ?? ''}';
+              final style = TextStyle(fontSize: 14.5, height: 1.55, color: mine && !err ? Colors.white : null);
+              return Align(
+                alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
+                  decoration: BoxDecoration(
+                    color: err ? kPink.withValues(alpha: 0.16) : mine ? kPrimary : Theme.of(context).cardTheme.color,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+                      bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16),
+                    ),
+                  ),
+                  child: GestureDetector(
+                    onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
+                    child: _markdown(body, style),
+                  ),
+                ),
+              );
+            },
+          ),
+        )),
+        if (busy) Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6), child: Row(children: [
+          _TypingDots(color: Theme.of(context).hintColor),
+          const SizedBox(width: 10), Text(s.t('ai_thinking'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+        ])),
+        if (pendingName != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(children: [
+          const Icon(Icons.attach_file, size: 16), const SizedBox(width: 6),
+          Expanded(child: Text(pendingName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+          IconButton(icon: const Icon(Icons.close, size: 16), onPressed: () => setState(() { pendingImage = null; pendingPdf = null; pendingName = null; })),
+        ])),
+        SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 10), child: Row(children: [
+          IconButton(onPressed: busy ? null : _attach, icon: const Icon(Icons.attach_file_rounded), tooltip: s.t('ai_attach_hint')),
+          Expanded(child: TextField(controller: _input, minLines: 1, maxLines: 5, textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(hintText: s.t('ai_ask_hint')))),
+          const SizedBox(width: 8),
+          IconButton.filled(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded)),
+        ]))),
+      ]),
+    );
+  }
+
+  Widget _welcome(AppState s) => ListView(padding: const EdgeInsets.all(18), children: [
+    const SizedBox(height: 10),
+    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [const Icon(Icons.auto_awesome_rounded, color: kPrimary), const SizedBox(width: 10), Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))]),
+        const SizedBox(height: 8),
+        Text(s.t('ai_hint'), style: TextStyle(fontSize: 13, height: 1.5, color: Theme.of(context).hintColor)),
+      ])),
+    const SizedBox(height: 14),
+    for (final k in ['ai_suggest1', 'ai_suggest2', 'ai_suggest3']) Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: ListTile(
+      leading: const Icon(Icons.lightbulb_outline, color: kMint),
+      title: Text(s.t(k), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+      trailing: const Icon(Icons.north_east_rounded, size: 16),
+      onTap: () { _input.text = s.t(k); _send(); },
+    ))),
+    const SizedBox(height: 10),
+    Text(s.t('ai_notice'), style: TextStyle(fontSize: 11.5, height: 1.5, color: Theme.of(context).hintColor)),
+  ]);
+}
+
+/// My study library: only this user's saved conversations (RLS).
+class AiLibraryScreen extends StatefulWidget {
+  const AiLibraryScreen({super.key});
+  @override
+  State<AiLibraryScreen> createState() => _AiLibraryScreenState();
+}
+
+class _AiLibraryScreenState extends State<AiLibraryScreen> {
+  List<Map<String, dynamic>> rows = [];
+  bool loading = true;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    try { final r = await s.api.aiConversations(); if (mounted) setState(() { rows = r; loading = false; }); }
+    catch (_) { if (mounted) setState(() => loading = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return Scaffold(appBar: AppBar(title: Text(s.t('ai_library'))), body: loading
+      ? const Center(child: CircularProgressIndicator())
+      : rows.isEmpty ? Center(child: Text(s.t('ai_empty_lib'), style: TextStyle(color: Theme.of(context).hintColor)))
+      : ListView.separated(padding: const EdgeInsets.all(14), itemCount: rows.length, separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (c, i) {
+            final r = rows[i];
+            final id = (r['id'] as num).toInt();
+            return Card(child: ListTile(
+              leading: const Icon(Icons.chat_bubble_outline_rounded, color: kPrimary),
+              title: Text('${r['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: Text('${r['updated_at'] ?? ''}'.split('T').first, style: const TextStyle(fontSize: 11.5)),
+              onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => AiScreen(conversationId: id))); load(); },
+              trailing: IconButton(icon: const Icon(Icons.delete_outline, size: 20), tooltip: s.t('ai_delete'), onPressed: () async {
+                await s.api.aiDeleteConversation(id);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('ai_deleted'))));
+                load();
+              }),
+            ));
+          }),
+    );
+  }
+}
+
+
+/// Three dots that pulse while the answer is still coming.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots({required this.color});
+  final Color color;
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < 3; i++) Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Opacity(
+              opacity: 0.25 + 0.75 * ((1 - ((_c.value - i * 0.22).abs() % 1)).clamp(0.0, 1.0)),
+              child: Container(width: 7, height: 7, decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle)),
+            ),
+          ),
+        ]),
+      );
+}

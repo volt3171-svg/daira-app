@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+import 'api.dart';
+import 'push.dart';
+import 'screens/auth.dart';
+import 'screens/home.dart';
+import 'screens/ai.dart';
+import 'screens/people.dart';
+import 'screens/ai_persona.dart';
+import 'screens/study.dart';
+import 'screens/invite.dart';
+import 'screens/profile.dart';
+import 'screens/notifications.dart';
+import 'screens/places.dart';
+import 'screens/my_places.dart';
+import 'screens/welcome.dart';
+import 'screens/join_group.dart';
+import 'package:app_links/app_links.dart';
+import 'widgets.dart';
+
+/// Screenshot builds only: opens one screen directly. Off in normal builds.
+const bool kOpenAi = bool.fromEnvironment('OPEN_AI');
+const int kOpenAiConv = int.fromEnvironment('OPEN_AI_CONV');
+const bool kOpenPeople = bool.fromEnvironment('OPEN_PEOPLE');
+const bool kOpenPersona = bool.fromEnvironment('OPEN_PERSONA');
+const bool kOpenStudy = bool.fromEnvironment('OPEN_STUDY');
+const bool kOpenInvite = bool.fromEnvironment('OPEN_INVITE');
+const bool kOpenProfile = bool.fromEnvironment('OPEN_PROFILE');
+const bool kOpenNotif = bool.fromEnvironment('OPEN_NOTIF');
+const bool kOpenPlaces = bool.fromEnvironment('OPEN_PLACES');
+const bool kOpenMyPlaces = bool.fromEnvironment('OPEN_MYPLACES');
+
+/// A dayra://join?code=XXXX link that arrived before the user finished signing in.
+final ValueNotifier<String?> pendingJoinCode = ValueNotifier<String?>(null);
+final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final st = AppState();
+  // Push registration never blocks the first frame.
+  st.init().then((_) => initPush(st.api)).catchError((_) {});
+  void handleLink(Uri? uri) {
+    if (uri == null || uri.scheme != 'dayra' || uri.host != 'join') return;
+    final code = (uri.queryParameters['code'] ?? '').trim().toUpperCase();
+    if (code.isNotEmpty) pendingJoinCode.value = code;
+  }
+
+  final links = AppLinks();
+  links.getInitialLink().then(handleLink).catchError((_) {});
+  links.uriLinkStream.listen(handleLink, onError: (_) {});
+  pendingJoinCode.addListener(() {
+    final code = pendingJoinCode.value;
+    final nav = navKey.currentState;
+    if (code == null || !st.loggedIn || nav == null) return;
+    pendingJoinCode.value = null;
+    nav.push(MaterialPageRoute(builder: (_) => JoinGroupScreen(code: code)));
+  });
+
+  runApp(ChangeNotifierProvider<AppState>.value(value: st, child: const LammetnaApp()));
+}
+
+class LammetnaApp extends StatelessWidget {
+  const LammetnaApp({super.key});
+
+  Widget _debugScreen() => kOpenAi
+      ? AiScreen(conversationId: kOpenAiConv > 0 ? kOpenAiConv : null)
+      : kOpenPeople
+          ? const PeopleScreen()
+          : kOpenPersona
+              ? AiPersonaScreen()
+              : kOpenStudy
+                  ? StudyTimerScreen()
+                  : kOpenInvite
+                      ? InviteScreen()
+                      : kOpenProfile
+                          ? ProfileTab()
+                          : kOpenNotif
+                              ? NotificationsScreen()
+                              : kOpenPlaces
+                                  ? PlacesScreen()
+                                  : kOpenMyPlaces
+                                      ? MyPlacesScreen()
+                                      : const HomeScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      navigatorKey: navKey,
+      title: s.t('app'),
+      locale: Locale(s.lang == 'en' ? 'en' : 'ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      themeMode: switch (s.themeMode) { 'light' => ThemeMode.light, 'system' => ThemeMode.system, _ => ThemeMode.dark },
+      theme: buildTheme(Brightness.light, step: s.appearance),
+      darkTheme: buildTheme(Brightness.dark, step: s.appearance),
+      builder: (context, child) => WindowSafe(child: child ?? const SizedBox.shrink()),
+      home: !s.ready
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : !s.loggedIn
+              ? const AuthScreen()
+              : s.needsWelcome
+                  ? const WelcomeScreen()
+                  : _debugScreen(),
+    );
+  }
+}

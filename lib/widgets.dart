@@ -1,0 +1,513 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'api.dart';
+import 'strings.dart';
+
+
+/// Wraps the app so a window size change (split screen, freeform, rotation,
+/// keyboard) forces a full relayout and repaint instead of leaving the old
+/// surface in place. Nothing here reads a cached size.
+class WindowSafe extends StatefulWidget {
+  final Widget child;
+  const WindowSafe({super.key, required this.child});
+  @override
+  State<WindowSafe> createState() => _WindowSafeState();
+}
+
+class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
+  double? _w, _h;
+
+  @override
+  void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); }
+
+  @override
+  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final v = View.of(context);
+    final size = v.physicalSize / v.devicePixelRatio;
+    if (_w == size.width && _h == size.height) return;
+    _w = size.width; _h = size.height;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.findRenderObject()?.markNeedsPaint();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+const kPrimary = Color(0xFF1FA37B);
+const kMint = Color(0xFF1FA37B);
+const kPink = Color(0xFFE0A63C);
+const kDanger = Color(0xFFE5484D);
+const kInk = Color(0xFFF4FBF7);
+const kCream = Color(0xFFF5EFE2);
+const kAmber = Color(0xFF9DB4D9);
+const kPaidGold = Color(0xFFE3B872);
+const kMintText = Color(0xFF4FD1A5);
+const kCardDark = Color(0xFF1B2030);
+const kBgDark = Color(0xFF0E1119);
+const kBgSteps = [Color(0xFFF7F4EC), Color(0xFF0E1119), Color(0xFF06080D)];
+const kCardSteps = [Color(0xFFFFFFFF), Color(0xFF1B2030), Color(0xFF12151E)];
+
+/// لون الكروت في الثيم الحالي.
+Color cardColorOf(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? kCardDark : Colors.white;
+
+
+ThemeData buildTheme(Brightness b, {int step = 2}) {
+  final dark = b == Brightness.dark;
+  final i = step < 0 ? 0 : (step > 2 ? 2 : step);
+  final bg = dark ? kBgSteps[i] : kBgSteps[0];
+  final card = dark ? kCardSteps[i] : kCardSteps[0];
+  final scheme = ColorScheme.fromSeed(seedColor: kPrimary, brightness: b).copyWith(
+    primary: kPrimary, onPrimary: kInk, secondary: kMintText,
+    secondaryContainer: kPrimary, onSecondaryContainer: kInk,
+    surface: bg,
+    onSurface: dark ? kCream : const Color(0xFF14171F),
+  );
+  return ThemeData(
+    useMaterial3: true, fontFamily: 'Noto Sans', fontFamilyFallback: const ['Noto Sans Arabic'], colorScheme: scheme, scaffoldBackgroundColor: scheme.surface,
+    appBarTheme: AppBarTheme(backgroundColor: scheme.surface, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+        titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
+    cardTheme: CardThemeData(color: card, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
+    inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: card,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        // اللابل بيفضل مكانه: مفيش لابل بيطير لفوق وقت الكتابة
+        floatingLabelBehavior: FloatingLabelBehavior.never),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: kPrimary, foregroundColor: kInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)), textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+    navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: dark ? const Color(0xFF14161F) : Colors.white,
+        indicatorColor: kPrimary, height: 68, elevation: 0,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
+            size: 22, color: st.contains(WidgetState.selected) ? kInk : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)))),
+        labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700,
+            color: st.contains(WidgetState.selected) ? kMintText : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280))))),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: kPrimary, foregroundColor: kInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+    dividerColor: dark ? const Color(0xFF272B39) : const Color(0xFFE6E4F0),
+    snackBarTheme: SnackBarThemeData(backgroundColor: dark ? const Color(0xFF232733) : const Color(0xFF2A2E38),
+        contentTextStyle: const TextStyle(color: Color(0xFFE9ECF3), fontSize: 13, height: 1.3,
+            fontFamily: 'Noto Sans', fontFamilyFallback: <String>['Noto Sans Arabic']),
+        behavior: SnackBarBehavior.floating, elevation: 0, insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+  );
+}
+
+class Avatar extends StatelessWidget {
+  final String? photo;
+  final String name;
+  final double size;
+  const Avatar({super.key, this.photo, required this.name, this.size = 48});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final colors = [kPrimary, kMint, kPink, const Color(0xFFFFB020), const Color(0xFF3B9BFF)];
+    final c = colors[(name.isEmpty ? 0 : name.runes.first) % colors.length];
+    final initial = name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
+    final fallback = Container(width: size, height: size, alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [c, c.withOpacity(0.6)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+        child: Text(initial, style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w800)));
+    if (photo == null) return fallback;
+    return ClipOval(child: SignedImage(bucket: 'avatars', path: photo!, width: size, height: size, cacheWidth: (size * 3).toInt(), fallback: fallback));
+  }
+}
+
+void toast(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(
+      content: Text(m), behavior: SnackBarBehavior.floating, duration: const Duration(milliseconds: 2200),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
+
+/// الساعة 12/12 في كل التطبيق. بالعربي ص/م، وبالإنجليزي AM/PM.
+String hm12(int hour, int minute, {bool arabicDigits = false}) {
+  final h = hour % 12 == 0 ? 12 : hour % 12;
+  final mm = minute.toString().padLeft(2, '0');
+  final ap = hour < 12 ? T('am') : T('pm');
+  return arabicDigits ? '${arNum(h)}:${arNum(mm)} $ap' : '$h:$mm $ap';
+}
+
+/// أي وقت جاي من السيرفر أو من عمود وقت: ISO أو HH:mm:ss، ويرجع بساعة 12.
+/// حقل وقت بشكل 12 ساعة: بيعرض «6:00 م» وبيفتح اختيار ساعة ودقيقة ص/م.
+class Time12Field extends StatelessWidget {
+  const Time12Field({super.key, required this.label, required this.value, required this.onChanged});
+  final String label;
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final s = context.read<AppState>();
+    final parts = value.split(':');
+    var h = int.tryParse(parts.isNotEmpty ? parts[0] : '18') ?? 18;
+    var m = int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0;
+    var pm = h >= 12;
+    var h12 = h % 12 == 0 ? 12 : h % 12;
+    final ok = await showDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) {
+      Widget chip(String txt, bool on, VoidCallback tap) => Padding(
+        padding: const EdgeInsets.all(4),
+        child: InkWell(borderRadius: BorderRadius.circular(12), onTap: tap,
+          child: Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+              color: on ? kPrimary : Colors.transparent,
+              border: Border.all(color: on ? kPrimary : Theme.of(c).dividerColor)),
+            child: Text(txt, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: on ? Colors.white : null)))));
+      return AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 32),
+        contentPadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+        title: Text(label, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Wrap(alignment: WrapAlignment.center, children: [for (var i = 1; i <= 12; i++) chip('$i', h12 == i, () => setD(() => h12 = i))]),
+          const SizedBox(height: 12),
+          Wrap(alignment: WrapAlignment.center, children: [for (final mm in const [0, 15, 30, 45]) chip(mm.toString().padLeft(2, '0'), m == mm, () => setD(() => m = mm))]),
+          const SizedBox(height: 12),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            chip(s.lang == 'ar' ? 'ص' : 'AM', !pm, () => setD(() => pm = false)),
+            const SizedBox(width: 10),
+            chip(s.lang == 'ar' ? 'م' : 'PM', pm, () => setD(() => pm = true)),
+          ]),
+        ])),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+        actions: [SizedBox(width: double.infinity, height: 48, child: FilledButton(
+          onPressed: () => Navigator.pop(c, 'ok'),
+          child: Text(s.t('save'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900))))],
+      );
+    }));
+    if (ok != 'ok') return;
+    final h24 = pm ? (h12 % 12) + 12 : (h12 % 12);
+    onChanged('${h24.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => _pick(context),
+      child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: t.dividerColor), color: t.cardTheme.color?.withValues(alpha: 0.35)),
+        child: Row(children: [
+          Icon(Icons.schedule_rounded, size: 18, color: t.hintColor),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: TextStyle(fontSize: 11.5, color: t.hintColor)),
+            const SizedBox(height: 3),
+            Text(clock12(value), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+          ])),
+          Icon(Icons.expand_more_rounded, color: t.hintColor),
+        ])));
+  }
+}
+
+String clock12(dynamic v, {bool arabicDigits = false}) {
+  final raw = (v ?? '').toString().trim();
+  if (raw.isEmpty) return '';
+  if (raw.contains('T')) {
+    final d = DateTime.tryParse(raw)?.toLocal();
+    return d == null ? '' : hm12(d.hour, d.minute, arabicDigits: arabicDigits);
+  }
+  final parts = raw.split(':');
+  if (parts.length < 2) return '';
+  final h = int.tryParse(parts[0].trim());
+  final m = int.tryParse(parts[1].trim().split(RegExp(r'[^0-9]')).first);
+  if (h == null || m == null) return '';
+  return hm12(h, m, arabicDigits: arabicDigits);
+}
+
+String fmtTime(String? s, {bool full = false}) {
+  if (s == null) return '';
+  final raw = s.trim();
+  if (raw.isEmpty) return '';
+  final norm = raw.replaceFirst(' ', 'T');
+  final hasZone = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(norm);
+  final d = DateTime.tryParse(hasZone ? norm : '${norm}Z')?.toLocal();
+  if (d == null) return '';
+  String two(int n) => n.toString().padLeft(2, '0');
+  final hm = hm12(d.hour, d.minute);
+  final now = DateTime.now();
+  if (!full && d.year == now.year && d.month == now.month && d.day == now.day) return hm;
+  return '${two(d.day)}/${two(d.month)}${full ? '/${d.year}' : ''} $hm';
+}
+
+Future<bool> confirmDialog(BuildContext c, AppState s, String text) async =>
+    await showDialog<bool>(context: c, builder: (_) => AlertDialog(content: Text(text), actions: [
+      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+      TextButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('ok'))),
+    ])) ?? false;
+
+/// Report any user, message or group with a reason.
+Future<void> reportDialog(BuildContext c, AppState s, String type, Object id) async {
+  final ctrl = TextEditingController();
+  final title = {'user': 'report_user', 'message': 'report_msg', 'group': 'report_group'}[type]!;
+  final ok = await showDialog<bool>(context: c, builder: (_) => AlertDialog(
+    title: Text(s.t(title)),
+    content: TextField(controller: ctrl, maxLines: 3, maxLength: 500, decoration: InputDecoration(hintText: s.t('report_reason'))),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+      FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(s.t('report'))),
+    ]));
+  if (ok != true) return;
+  if (ctrl.text.trim().length < 3) { if (c.mounted) toast(c, s.t('reason_required')); return; }
+  try {
+    await s.api.rpc('create_report', {'p_type': type, 'p_id': '$id', 'p_reason': ctrl.text.trim()});
+    if (c.mounted) toast(c, s.t('report_sent'));
+  } catch (e) { if (c.mounted) toast(c, s.err(e)); }
+}
+
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const EmptyState(this.icon, this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
+    Icon(icon, size: 64, color: kPrimary.withOpacity(0.6)), const SizedBox(height: 14),
+    Text(text, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+  ])));
+}
+
+/// الصورة الكبيرة: حلقة كريمي رفيعة حوالين الصورة، ونقطة دهبي برّا الحلقة فوق يمين.
+class DairaAvatar extends StatelessWidget {
+  final String? photo;
+  final String name;
+  final double size;
+  const DairaAvatar({super.key, this.photo, required this.name, this.size = 95});
+  @override
+  Widget build(BuildContext context) {
+    final dotR = size * 0.08;
+    final midR = size / 2 + size * 0.042 + dotR;
+    final box = 2 * (midR + dotR) + 8;
+    return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
+      Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR))),
+      Avatar(photo: photo, name: name, size: size),
+    ]));
+  }
+}
+
+class _DairaRingPainter extends CustomPainter {
+  final double midR;
+  final double dotR;
+  _DairaRingPainter({required this.midR, required this.dotR});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final half = math.asin(dotR / midR) + 0.068;
+    canvas.drawArc(Rect.fromCircle(center: c, radius: midR), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
+        Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5..strokeCap = StrokeCap.round..color = kCream);
+    const d = 0.7071;
+    canvas.drawCircle(c + Offset(midR * d, -midR * d), dotR, Paint()..color = kPink);
+  }
+  @override
+  bool shouldRepaint(covariant _DairaRingPainter old) => old.midR != midR || old.dotR != dotR;
+}
+
+
+/// بار التنقّل: حبة مينت بتتحرك بين التابات بحركة ناعمة، والأيقونة واللابل بيتحوّلوا معاها.
+class DairaNavItem {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final int badge;
+  const DairaNavItem({required this.icon, required this.selectedIcon, required this.label, this.badge = 0});
+}
+
+class DairaNavBar extends StatefulWidget {
+  final int index;
+  final ValueChanged<int> onSelect;
+  final List<DairaNavItem> items;
+  const DairaNavBar({super.key, required this.index, required this.onSelect, required this.items});
+
+  static const double height = 66;
+
+  /// شكل البيضة النعناع اللي ورا الأيقونة المختارة: أعرض من إنها عالية.
+  static const double pillW = 44;
+  static const double pillH = 32;
+
+  /// مكانها فوق: الأيقونة المختارة في نص صندوقها (38) + مسافة 2 فوق، فمركزها 21.
+  static const double pillTop = 21 - pillH / 2;
+
+  @override
+  State<DairaNavBar> createState() => _DairaNavBarState();
+}
+
+class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 300), value: 1);
+  late double _from = widget.index.toDouble();
+  late double _to = widget.index.toDouble();
+
+  @override
+  void didUpdateWidget(DairaNavBar old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) {
+      _from = _cur;
+      _to = widget.index.toDouble();
+      _c.forward(from: 0);
+    } else if (old.items.length != widget.items.length) {
+      _from = _to = widget.index.toDouble();
+    }
+  }
+
+  double get _cur => _from + (_to - _from) * Curves.easeOutCubic.transform(_c.value);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final idle = dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280);
+    return Material(
+      color: dark ? const Color(0xFF14161F) : Colors.white,
+      child: SafeArea(top: false, child: SizedBox(
+        height: DairaNavBar.height,
+        child: LayoutBuilder(builder: (c, cons) {
+          final slot = cons.maxWidth / widget.items.length;
+          // دايرة صغيرة حوالين الأيقونة المختارة بس.
+          final pillW = DairaNavBar.pillW;
+          return AnimatedBuilder(
+            animation: _c,
+            builder: (c, _) {
+              final x = slot * _cur + (slot - pillW) / 2;
+              return Stack(children: [
+                Positioned(
+                  left: rtl ? null : x,
+                  right: rtl ? x : null,
+                  top: DairaNavBar.pillTop,
+                  width: pillW,
+                  height: DairaNavBar.pillH,
+                  child: Container(decoration: BoxDecoration(color: kMintText, borderRadius: BorderRadius.circular(DairaNavBar.pillH / 2))),
+                ),
+                Row(children: [
+                  for (var i = 0; i < widget.items.length; i++)
+                    Expanded(child: _item(context, i, dark, idle)),
+                ]),
+              ]);
+            },
+          );
+        }),
+      )),
+    );
+  }
+
+  Widget _item(BuildContext c, int i, bool dark, Color idle) {
+    final sel = i == widget.index;
+    final it = widget.items[i];
+    Widget icon = Icon(sel ? it.selectedIcon : it.icon, size: 24, color: sel ? const Color(0xFF0B0E13) : idle);
+    if (it.badge > 0) icon = Badge(label: Text(arNum(it.badge)), child: icon);
+    return InkWell(
+      onTap: () => widget.onSelect(i),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      child: SizedBox(
+        height: DairaNavBar.height,
+        child: Column(mainAxisAlignment: MainAxisAlignment.start, children: [
+          AnimatedPadding(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.only(top: sel ? 2 : 8),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: SizedBox(key: ValueKey<bool>(sel), height: 38, child: Center(child: icon)),
+            ),
+          ),
+          ClipRect(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: sel
+                  ? Padding(
+                      padding: EdgeInsets.zero,
+                      child: Text(it.label, maxLines: 1, style: const TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: kMintText)),
+                    )
+                  : const SizedBox(width: 1, height: 0),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class SignedImage extends StatefulWidget {
+  final String bucket, path;
+  final double? width, height;
+  final int? cacheWidth;
+  final Widget? fallback;
+  const SignedImage({super.key, required this.bucket, required this.path, this.width, this.height, this.cacheWidth, this.fallback});
+  @override
+  State<SignedImage> createState() => _SignedImageState();
+}
+
+class _SignedImageState extends State<SignedImage> {
+  Future<String?>? f;
+  @override
+  void initState() { super.initState(); f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path); }
+  @override
+  void didUpdateWidget(SignedImage o) {
+    super.didUpdateWidget(o);
+    if (o.path != widget.path) f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
+  }
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(future: f, builder: (_, snap) {
+    final fb = widget.fallback ?? SizedBox(width: widget.width, height: widget.height);
+    if (!snap.hasData || snap.data == null) return fb;
+    return Image.network(snap.data!, width: widget.width, height: widget.height, fit: BoxFit.cover, cacheWidth: widget.cacheWidth, errorBuilder: (_, __, ___) => fb);
+  });
+}
+
+const _arDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+String arNum(Object? v) {
+  final src = '${v ?? ''}';
+  if (gLang == 'en') return src;
+  final b = StringBuffer();
+  for (final ch in src.split('')) {
+    final i = '0123456789'.indexOf(ch);
+    b.write(i >= 0 ? _arDigits[i] : ch);
+  }
+  return b.toString();
+}
+
+class AiMark extends StatelessWidget {
+  final double size;
+  const AiMark({super.key, this.size = 34});
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _AiMarkPainter()));
+}
+
+class _AiMarkPainter extends CustomPainter {
+  void _star(Canvas canvas, Offset c, double outer, double inner, Color color) {
+    final p = Path();
+    for (var i = 0; i < 8; i++) {
+      final ang = -math.pi / 2 + i * math.pi / 4;
+      final rr = i.isEven ? outer : inner;
+      final pt = Offset(c.dx + rr * math.cos(ang), c.dy + rr * math.sin(ang));
+      i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+    }
+    p.close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final c = Offset(s / 2, s / 2);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, s, s), Radius.circular(s * 0.28)), Paint()..color = kCardDark);
+    const half = 0.42;
+    canvas.drawArc(Rect.fromCircle(center: c, radius: s * 0.30), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
+        Paint()..style = PaintingStyle.stroke..strokeWidth = s * 0.075..strokeCap = StrokeCap.round..color = kCream);
+    _star(canvas, c, s * 0.13, s * 0.045, kPink);
+    _star(canvas, Offset(s * 0.70, s * 0.27), s * 0.065, s * 0.022, kMint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
