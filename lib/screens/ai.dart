@@ -84,34 +84,11 @@ class _AiAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 46, height: 46,
-        child: Stack(children: [
-          Positioned(
-            right: 0, top: 2,
-            child: Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topRight, end: Alignment.bottomLeft,
-                  colors: [kPrimary, kMintText.withValues(alpha: 0.85)],
-                ),
-              ),
-              child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Color(0xFF0B1512)),
-            ),
+        child: Center(
+          child: ClipOval(
+            child: Image.asset('assets/assistant_avatar.png', width: 42, height: 42, fit: BoxFit.cover),
           ),
-          Positioned(
-            right: 0, bottom: 0,
-            child: Container(
-              width: 17, height: 17,
-              padding: const EdgeInsets.all(1.5),
-              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, shape: BoxShape.circle),
-              child: Container(
-                decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle),
-                child: const Icon(Icons.chat_bubble_rounded, size: 8, color: Color(0xFF0B1512)),
-              ),
-            ),
-          ),
-        ]),
+        ),
       );
 }
 
@@ -360,21 +337,26 @@ class _AiScreenState extends State<AiScreen> {
                         bottomLeft: Radius.circular(mine ? 18 : 6), bottomRight: Radius.circular(mine ? 6 : 18),
                       ),
                     ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
-                      GestureDetector(
-                        onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
-                        child: _markdown(body, style),
+                    child: Stack(children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 15),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
+                          GestureDetector(
+                            onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
+                            child: _markdown(body, style),
+                          ),
+                        ]),
                       ),
+                      if (when != null)
+                        PositionedDirectional(
+                          end: 0, bottom: 0,
+                          child: Text(hm12(when.hour, when.minute),
+                            style: TextStyle(fontSize: 10, height: 1.0,
+                              color: mine && !err ? Colors.white.withValues(alpha: 0.75) : Theme.of(context).hintColor)),
+                        ),
                     ]),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (mine && !err) ...[const Icon(Icons.done_all_rounded, size: 13, color: kMintText), const SizedBox(width: 4)],
-                    if (when != null) Text(hm12(when.hour, when.minute), style: TextStyle(fontSize: 10.5, color: Theme.of(context).hintColor)),
-                  ]),
                 ),
                 if (!mine && !err && opts is List && opts.isNotEmpty) _options(s, opts),
               ]);
@@ -481,7 +463,11 @@ class _AiScreenState extends State<AiScreen> {
     const SizedBox(height: 10),
     Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [const Icon(Icons.auto_awesome_rounded, color: kPrimary), const SizedBox(width: 10), Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))]),
+        Row(children: [
+          ClipOval(child: Image.asset('assets/assistant_avatar.png', width: 44, height: 44, fit: BoxFit.cover)),
+          const SizedBox(width: 10),
+          Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        ]),
         const SizedBox(height: 8),
         Text(s.t('ai_hint'), style: TextStyle(fontSize: 13, height: 1.5, color: Theme.of(context).hintColor)),
       ])),

@@ -54,6 +54,10 @@ void main() {
 
     final b = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
     await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await tester.pump();
+    await tester.runAsync(() async {
       final img = await b.toImage(pixelRatio: 3);
       final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
       File('/downloads/chat_real.png').writeAsBytesSync(bytes!.buffer.asUint8List());

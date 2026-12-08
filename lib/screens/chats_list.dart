@@ -112,16 +112,19 @@ class _ChatsTab2State extends State<ChatsTab2> {
 
   Widget _pill(BuildContext c, String label, bool on, VoidCallback tap) {
     final t = Theme.of(c);
+    final hair = t.dividerColor.withValues(alpha: 0.6);
     return InkWell(
       borderRadius: BorderRadius.circular(30),
       onTap: tap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
         decoration: BoxDecoration(
-          color: on ? kCream : t.cardColor,
+          color: on ? kMint.withValues(alpha: 0.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: on ? kMint.withValues(alpha: 0.5) : hair),
         ),
-        child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on ? kInk : kCream)),
+        child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800,
+            color: on ? kMintText : t.hintColor)),
       ),
     );
   }

@@ -90,6 +90,22 @@ class _ChatScreenState extends State<ChatScreen> {
   StreamSubscription? sub;
   bool loading = true, sending = false, more = true;
   String? typingName;
+  int? _readUpTo; // أعلى رسالة وصلها باقي الأعضاء
+
+  Future<void> _loadReads() async {
+    try {
+      final st = context.read<AppState>();
+      final rows = await st.api.convMembers(cid);
+      final myId = st.me!['id'];
+      int? minOther;
+      for (final r in rows) {
+        if (r['user_id'] == myId) continue;
+        final v = (r['last_read_id'] as num?)?.toInt() ?? 0;
+        minOther = minOther == null ? v : (v < minOther ? v : minOther);
+      }
+      if (mounted) setState(() => _readUpTo = minOther);
+    } catch (_) {}
+  }
   Timer? typingTimer;
   DateTime _lastTyping = DateTime(2000);
   int get cid => widget.conv['id'];
@@ -104,9 +120,12 @@ class _ChatScreenState extends State<ChatScreen> {
       if (e['type'] == 'message' && e['message']['conv_id'] == cid) {
         final m = Map<String, dynamic>.from(e['message']);
         if (!msgs.any((x) => x['id'] == m['id'])) setState(() => msgs.add(m));
-        s.api.markRead(cid).catchError((_) {});
+        s.api.markRead(cid).then((_) => _loadReads()).catchError((_) {});
+        _loadReads();
       } else if (e['type'] == 'message_deleted' && e['conv_id'] == cid) {
         setState(() => msgs.removeWhere((x) => x['id'] == e['id']));
+      } else if (e['type'] == 'read' && e['conv_id'] == cid) {
+        _loadReads();
       } else if (e['type'] == 'typing' && e['conv_id'] == cid) {
         setState(() => typingName = e['name']);
         typingTimer?.cancel();
@@ -129,6 +148,7 @@ class _ChatScreenState extends State<ChatScreen> {
       msgs..clear()..addAll(List<Map<String, dynamic>>.from(r.map((x) => Map<String, dynamic>.from(x))));
       more = r.length >= 40;
       s.api.markRead(cid).catchError((_) {});
+      _loadReads();
     } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     if (mounted) setState(() => loading = false);
   }
@@ -230,7 +250,7 @@ class _ChatScreenState extends State<ChatScreen> {
             final mine = m['sender_id'] == myId;
             final prev = i + 1 < msgs.length ? msgs[msgs.length - 2 - i] : null;
             final showName = isGroup && !mine && (prev == null || prev['sender_id'] != m['sender_id']);
-            return Bubble(m: m, mine: mine, showName: showName, onLong: () => messageMenu(m, mine));
+            return Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () => messageMenu(m, mine));
           })),
         if (_friendBanner != null)
           InlineBanner(
@@ -321,8 +341,9 @@ class ChatComposer extends StatelessWidget {
 class Bubble extends StatelessWidget {
   final Map<String, dynamic> m;
   final bool mine, showName;
+  final int? readUpTo;
   final VoidCallback onLong;
-  const Bubble({super.key, required this.m, required this.mine, required this.showName, required this.onLong});
+  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong});
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
@@ -351,7 +372,17 @@ class Bubble extends StatelessWidget {
                     child: SignedImage(bucket: 'chat', path: m['image'], width: 230, cacheWidth: 700, fallback: const SizedBox(width: 230, height: 120, child: Icon(Icons.image_rounded)))))),
             if (text.isNotEmpty) Text(text, style: TextStyle(color: fg, fontSize: 16, height: 1.35)),
             Align(alignment: AlignmentDirectional.centerEnd, widthFactor: 1, heightFactor: 1,
-                child: Text(fmtTime(m['created_at']), style: TextStyle(color: fg.withOpacity(0.6), fontSize: 11))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(fmtTime(m['created_at']), style: TextStyle(color: fg.withOpacity(0.6), fontSize: 11)),
+                  if (mine) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? Icons.done_all_rounded : Icons.done_rounded,
+                      size: 13,
+                      color: ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? kInk : fg.withOpacity(0.6),
+                    ),
+                  ],
+                ])),
           ]),
         ),
       ),

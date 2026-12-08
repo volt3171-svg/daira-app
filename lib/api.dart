@@ -753,6 +753,12 @@ class Api {
 
   Future<void> markRead(int cid) async { await rpc('mark_read', {'p_cid': cid}); }
 
+  /// آخر رسالة كل عضو وصلها في المحادثة، عشان علامة القراءة تبقى حقيقية.
+  Future<List<Map<String, dynamic>>> convMembers(int cid) async {
+    final r = await sb.from('members').select('user_id,last_read_id').eq('conv_id', cid);
+    return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   Future<List<Map<String, dynamic>>> messages(int convId, {int? before, int limit = 40}) async {
     var q = sb.from('messages').select().eq('conv_id', convId).eq('deleted', false);
     if (before != null) q = q.lt('id', before);
@@ -1045,6 +1051,9 @@ class AppState extends ChangeNotifier {
       })
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'messages', callback: (p) {
         if (p.newRecord['deleted'] == true) { events.add({'type': 'message_deleted', 'conv_id': p.newRecord['conv_id'], 'id': p.newRecord['id']}); refreshConvs(); }
+      })
+      .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'members', callback: (p) {
+        if (p.newRecord['last_read_id'] != null) events.add({'type': 'read', 'conv_id': p.newRecord['conv_id']});
       })
       .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'posts', callback: (_) => events.add({'type': 'post'}))
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'posts', callback: (_) => events.add({'type': 'post'}))
