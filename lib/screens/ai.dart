@@ -67,9 +67,52 @@ Widget _markdown(String raw, TextStyle style) {
 /// Study assistant. The app only ever calls the ai-chat function; no key and no provider name lives here.
 class AiScreen extends StatefulWidget {
   final int? conversationId;
-  const AiScreen({super.key, this.conversationId});
+  /// للمعاينة والاختبار بس: بيعرض الشاشة ببيانات ثابتة بدل الشبكة.
+  final List<Map<String, dynamic>>? previewMessages;
+  final Map<String, dynamic>? previewStatus;
+  final String? previewPersona;
+  const AiScreen({super.key, this.conversationId, this.previewMessages, this.previewStatus, this.previewPersona});
   @override
   State<AiScreen> createState() => _AiScreenState();
+}
+
+bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// الصورة الصغيرة بتاعة المساعد في الهيدر، مع شارة اللوجو على طرفها.
+class _AiAvatar extends StatelessWidget {
+  const _AiAvatar();
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 46, height: 46,
+        child: Stack(children: [
+          Positioned(
+            right: 0, top: 2,
+            child: Container(
+              width: 42, height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topRight, end: Alignment.bottomLeft,
+                  colors: [kPrimary, kMintText.withValues(alpha: 0.85)],
+                ),
+              ),
+              child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Color(0xFF0B1512)),
+            ),
+          ),
+          Positioned(
+            right: 0, bottom: 0,
+            child: Container(
+              width: 17, height: 17,
+              padding: const EdgeInsets.all(1.5),
+              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, shape: BoxShape.circle),
+              child: Container(
+                decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle),
+                child: const Icon(Icons.chat_bubble_rounded, size: 8, color: Color(0xFF0B1512)),
+              ),
+            ),
+          ),
+        ]),
+      );
 }
 
 class _AiScreenState extends State<AiScreen> {
@@ -88,6 +131,12 @@ class _AiScreenState extends State<AiScreen> {
   void initState() {
     super.initState();
     convId = widget.conversationId;
+    if (widget.previewMessages != null) {
+      msgs = List<Map<String, dynamic>>.from(widget.previewMessages!);
+      status = widget.previewStatus;
+      personaLabel = widget.previewPersona;
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) { _load(); _notice(); });
   }
 
@@ -243,20 +292,33 @@ class _AiScreenState extends State<AiScreen> {
     final pct = (left != null && limit != null && limit > 0) ? (((limit - left) / limit) * 100).round() : null;
     return Scaffold(
       appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.t('ai_title')),
-          if (left != null) Text('${s.t('ai_remaining')}: $left ${s.t('ai_of')} $limit${personaLabel != null ? ' · $personaLabel' : ''}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Theme.of(context).hintColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+        titleSpacing: 0,
+        title: Row(children: [
+          const _AiAvatar(),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(s.t('ai_header_title'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(
+              [
+                if (personaLabel != null && personaLabel!.isNotEmpty) personaLabel!,
+                if (left != null) s.t('ai_left_msgs').replaceAll('{n}', '${left}'),
+              ].join(' · '),
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.normal, color: Theme.of(context).hintColor),
+            ),
+          ])),
         ]),
         actions: [
-          IconButton(tooltip: s.t('ai_persona_title'), icon: const Icon(Icons.tune_rounded), onPressed: () async {
+          IconButton(tooltip: s.t('ai_persona_title'), icon: const Icon(Icons.tune_rounded, size: 21), onPressed: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiPersonaScreen()));
             if (mounted) _load();
           }),
-          IconButton(tooltip: s.t('ai_library'), icon: const Icon(Icons.bookmarks_outlined), onPressed: () async {
+          IconButton(tooltip: s.t('ai_library'), icon: const Icon(Icons.history_rounded, size: 22), onPressed: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiLibraryScreen()));
             if (mounted) _load();
           }),
-          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.add_comment_outlined), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
+          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.add_rounded, size: 24), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
         ],
       ),
       body: Column(children: [
@@ -275,26 +337,47 @@ class _AiScreenState extends State<AiScreen> {
                 return const SizedBox.shrink();
               }
               final body = '${m['content'] ?? ''}';
-              final style = TextStyle(fontSize: 14.5, height: 1.55, color: mine && !err ? Colors.white : null);
-              return Align(
-                alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 5),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
-                  decoration: BoxDecoration(
-                    color: err ? kPink.withValues(alpha: 0.16) : mine ? kPrimary : Theme.of(context).cardTheme.color,
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
-                      bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16),
+              final when = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
+              final older = (i + 1 < msgs.length) ? msgs[msgs.length - 2 - i] : null;
+              final olderWhen = older == null ? null : DateTime.tryParse('${older['created_at'] ?? ''}')?.toLocal();
+              final showDay = when != null && (olderWhen == null || !_sameDay(when, olderWhen));
+              final fileName = '${m['file_name'] ?? m['attachment_name'] ?? ''}'.trim();
+              final opts = m['options'];
+              final style = TextStyle(fontSize: 14.5, height: 1.6, color: mine && !err ? Colors.white : null);
+              final side = mine ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+              return Column(crossAxisAlignment: side, children: [
+                if (showDay) _dayChip(s, when),
+                Align(
+                  alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
+                    decoration: BoxDecoration(
+                      color: err ? kPink.withValues(alpha: 0.16) : mine ? kPrimary : Theme.of(context).cardTheme.color,
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(18), topRight: const Radius.circular(18),
+                        bottomLeft: Radius.circular(mine ? 18 : 6), bottomRight: Radius.circular(mine ? 6 : 18),
+                      ),
                     ),
-                  ),
-                  child: GestureDetector(
-                    onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
-                    child: _markdown(body, style),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
+                      GestureDetector(
+                        onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
+                        child: _markdown(body, style),
+                      ),
+                    ]),
                   ),
                 ),
-              );
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (mine && !err) ...[const Icon(Icons.done_all_rounded, size: 13, color: kMintText), const SizedBox(width: 4)],
+                    if (when != null) Text(hm12(when.hour, when.minute), style: TextStyle(fontSize: 10.5, color: Theme.of(context).hintColor)),
+                  ]),
+                ),
+                if (!mine && !err && opts is List && opts.isNotEmpty) _options(s, opts),
+              ]);
             },
           ),
         )),
@@ -307,16 +390,92 @@ class _AiScreenState extends State<AiScreen> {
           Expanded(child: Text(pendingName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
           IconButton(icon: const Icon(Icons.close, size: 16), onPressed: () => setState(() { pendingImage = null; pendingPdf = null; pendingName = null; })),
         ])),
-        SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 10), child: Row(children: [
-          IconButton(onPressed: busy ? null : _attach, icon: const Icon(Icons.attach_file_rounded), tooltip: s.t('ai_attach_hint')),
-          Expanded(child: TextField(controller: _input, minLines: 1, maxLines: 5, textInputAction: TextInputAction.newline,
-            decoration: InputDecoration(hintText: s.t('ai_ask_hint')))),
-          const SizedBox(width: 8),
-          IconButton.filled(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded)),
-        ]))),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Container(
+              width: 42, height: 42,
+              decoration: BoxDecoration(color: Theme.of(context).cardTheme.color, shape: BoxShape.circle),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                tooltip: s.t('ai_attach_hint'),
+                onPressed: busy ? null : _attach,
+                icon: const Icon(Icons.add_rounded, size: 22),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: Theme.of(context).cardTheme.color, borderRadius: BorderRadius.circular(22)),
+              child: TextField(
+                controller: _input, minLines: 1, maxLines: 5,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: s.t('ai_ask_hint'), border: InputBorder.none, isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+              ),
+            )),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 42, height: 42,
+              child: IconButton.filled(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded, size: 19)),
+            ),
+          ]),
+        )),
       ]),
     );
   }
+
+  Widget _dayChip(AppState s, DateTime when) {
+    final today = DateTime.now();
+    final label = _sameDay(when, today) ? s.t('ai_today') : '${when.day}/${when.month}/${when.year}';
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+        child: Text(label, style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+      ),
+    );
+  }
+
+  Widget _fileChip(String name, {required bool mine}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: BoxDecoration(
+          color: mine ? Colors.black.withValues(alpha: 0.20) : Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(name.toLowerCase().endsWith('.pdf') ? Icons.picture_as_pdf_rounded : Icons.image_outlined,
+              size: 15, color: mine ? Colors.white : kMintText),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: mine ? Colors.white : null)),
+          ),
+        ]),
+      );
+
+  Widget _options(AppState s, List opts) => Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 10),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final o in opts.take(4))
+            GestureDetector(
+              onTap: busy ? null : () { _input.text = '$o'; _send(); },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: kMintText.withValues(alpha: 0.45)),
+                ),
+                child: Text('$o', style: const TextStyle(fontSize: 12.5, color: kMintText)),
+              ),
+            ),
+        ]),
+      );
 
   Widget _welcome(AppState s) => ListView(padding: const EdgeInsets.all(18), children: [
     const SizedBox(height: 10),
