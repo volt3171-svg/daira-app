@@ -16,6 +16,10 @@ jobs:
         with:
           flutter-version: '3.50.2'
           channel: stable
+      - name: Keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/app/daira.jks
+          printf 'storeFile=daira.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" "${{ secrets.KEY_PASSWORD }}" > android/key.properties
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos || true
       - run: >
