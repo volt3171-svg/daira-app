@@ -2,3 +2,6 @@ build/
 .dart_tool/
 android/.gradle/
 *.iml
+android/key.properties
+*.jks
+*.keystore
