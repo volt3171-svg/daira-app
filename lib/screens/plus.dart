@@ -33,7 +33,7 @@ class _PlusScreenState extends State<PlusScreen> {
       final r = await s.api.myPlus();
       if (mounted) setState(() { d = r; loading = false; });
     } catch (e) {
-      if (mounted) { setState(() => loading = false); toast(context, s.err(e)); }
+      if (mounted) { setState(() => loading = false); toast(context, s.err(e), kind: ToastKind.error); }
     }
   }
 
@@ -52,7 +52,7 @@ class _PlusScreenState extends State<PlusScreen> {
       final p = await s.api.uploadProof(f);
       if (mounted) setState(() => proofPath = p);
     } catch (e) {
-      if (mounted) toast(context, s.t('plus_upload_fail'));
+      if (mounted) toast(context, s.t('plus_upload_fail'), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => sending = false);
     }
@@ -60,16 +60,16 @@ class _PlusScreenState extends State<PlusScreen> {
 
   Future<void> _submit() async {
     final s = context.read<AppState>();
-    if (refC.text.trim().length < 4) { toast(context, s.t('plus_need_ref')); return; }
+    if (refC.text.trim().length < 4) { toast(context, s.t('plus_need_ref'), kind: ToastKind.error); return; }
     setState(() => sending = true);
     try {
       await s.api.plusSubmit(kind, method, refC.text.trim(), proofPath);
       refC.clear();
       proofPath = null;
       await load();
-      if (mounted) toast(context, s.t('plus_sent'));
+      if (mounted) toast(context, s.t('plus_sent'), kind: ToastKind.done);
     } catch (e) {
-      if (mounted) toast(context, s.err(e));
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => sending = false);
     }
@@ -77,7 +77,7 @@ class _PlusScreenState extends State<PlusScreen> {
 
   Future<void> _copy(String v) async {
     await Clipboard.setData(ClipboardData(text: v));
-    if (mounted) toast(context, context.read<AppState>().t('copied'));
+    if (mounted) toast(context, context.read<AppState>().t('copied'), kind: ToastKind.done);
   }
 
   @override

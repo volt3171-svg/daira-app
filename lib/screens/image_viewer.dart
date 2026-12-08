@@ -50,7 +50,7 @@ class _ImageViewerState extends State<ImageViewer> {
       await f.writeAsBytes(r.bodyBytes);
       await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/jpeg')]));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T('share_photo_fail'))));
+      if (mounted) showToast(context, T('share_photo_fail'), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => busy = false);
     }

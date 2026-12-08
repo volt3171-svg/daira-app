@@ -68,7 +68,7 @@ class _GroupsTabState extends State<GroupsTab> {
       if (!mounted) return;
       await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: Map<String, dynamic>.from(conv))));
       load();
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   void create() {
@@ -144,13 +144,13 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
           onTap: u['id'] == s.me!['id'] ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: u['id']))),
           trailing: admin && u['id'] != s.me!['id'] ? IconButton(icon: const Icon(Icons.person_remove_rounded, color: kPink), tooltip: s.t('remove_member'), onPressed: () async {
             if (!await confirmDialog(context, s, TP('colon_q', {'a': s.t('remove_member'), 'b': u['name']}))) return;
-            try { await s.api.removeMember(widget.convId, '${u['id']}'); load(); } catch (e) { if (mounted) toast(context, s.err(e)); }
+            try { await s.api.removeMember(widget.convId, '${u['id']}'); load(); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
           }) : null)),
         const Divider(height: 32),
         ListTile(leading: const Icon(Icons.flag_rounded, color: kPink), title: Text(s.t('report_group')), onTap: () => reportDialog(context, s, 'group', widget.convId)),
         ListTile(leading: const Icon(Icons.logout_rounded, color: kPink), title: Text(s.t('leave'), style: const TextStyle(color: kPink)), onTap: () async {
           if (!await confirmDialog(context, s, s.t('confirm'))) return;
-          try { await s.api.leaveGroup(widget.convId); await s.refreshConvs(); if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); } catch (e) { if (mounted) toast(context, s.err(e)); }
+          try { await s.api.leaveGroup(widget.convId); await s.refreshConvs(); if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
         }),
       ]),
     );

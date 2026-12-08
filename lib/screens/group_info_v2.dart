@@ -37,7 +37,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
 
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: link));
-    if (mounted) toast(context, T('link_copied'));
+    if (mounted) toast(context, T('link_copied'), kind: ToastKind.done);
   }
 
   Future<void> _addMembers(BuildContext c) async {
@@ -67,8 +67,8 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
     try {
       await s.api.setGroupPhoto(widget.convId, x);
       await load();
-      if (mounted) toast(context, T('group_photo_changed'));
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+      if (mounted) toast(context, T('group_photo_changed'), kind: ToastKind.done);
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   Future<void> _editBio() async {
@@ -80,13 +80,13 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(T('cancel'))), TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(T('save')))],
     ));
     if (v == null) return;
-    try { await s.api.updateGroup(widget.convId, description: v); await load(); if (mounted) toast(context, T('desc_updated')); } catch (e) { if (mounted) toast(context, s.err(e)); }
+    try { await s.api.updateGroup(widget.convId, description: v); await load(); if (mounted) toast(context, T('desc_updated'), kind: ToastKind.done); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   Future<void> _reset() async {
     final s = context.read<AppState>();
     if (!await confirmDialog(context, s, T('new_link_q'))) return;
-    try { await s.api.resetGroupInvite(widget.convId); await load(); if (mounted) toast(context, T('new_link_old_closed')); } catch (e) { if (mounted) toast(context, s.err(e)); }
+    try { await s.api.resetGroupInvite(widget.convId); await load(); if (mounted) toast(context, T('new_link_old_closed')); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   @override
@@ -197,7 +197,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                   icon: const Icon(Icons.person_remove_rounded, color: kPink, size: 20),
                   onPressed: () async {
                     if (!await confirmDialog(context, s, TP('remove_user_q', {'name': u['name']}))) return;
-                    try { await s.api.removeMember(widget.convId, '${u['id']}'); load(); } catch (e) { if (mounted) toast(context, s.err(e)); }
+                    try { await s.api.removeMember(widget.convId, '${u['id']}'); load(); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
                   })
               : null,
           onTap: u['id'] == s.me?['id'] ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: '${u['id']}'))),
@@ -209,7 +209,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
           title: Text(T('leave_group'), style: TextStyle(color: kPink)),
           onTap: () async {
             if (!await confirmDialog(context, s, T('leave_group_q'))) return;
-            try { await s.api.leaveGroup(widget.convId); await s.refreshConvs(); if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); } catch (e) { if (mounted) toast(context, s.err(e)); }
+            try { await s.api.leaveGroup(widget.convId); await s.refreshConvs(); if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
           },
         ),
       ]),

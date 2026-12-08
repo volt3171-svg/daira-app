@@ -22,7 +22,7 @@ class _MentorsScreenState extends State<MentorsScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.mentors(q: _q.text.trim()); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
   }
 
   @override
@@ -87,13 +87,13 @@ class _MentorsScreenState extends State<MentorsScreen> {
       ]))),
     ));
     if (ok != true) return;
-    if (hl.text.trim().length < 5) { if (mounted) toast(context, T('write_short_bio')); return; }
+    if (hl.text.trim().length < 5) { if (mounted) toast(context, T('write_short_bio'), kind: ToastKind.error); return; }
     setState(() => busy = true);
     try {
       await s.api.applyMentor(headline: hl.text.trim(), bio: bio.text.trim(), expertise: exp.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(), area: area.text.trim(), grade: grade.text.trim());
       if (mounted) toast(context, T('request_sent_admin'));
       load();
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 }
@@ -115,7 +115,7 @@ class _MentorScreenState extends State<MentorScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.mentorDetail(widget.id); if (mounted) setState(() => m = r); }
-    catch (e) { if (mounted) toast(context, s.err(e)); }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   Future<void> _request() async {
@@ -129,7 +129,7 @@ class _MentorScreenState extends State<MentorScreen> {
     if (ok != true) return;
     setState(() => busy = true);
     try { await s.api.requestMentor(widget.id, ctl.text.trim()); if (mounted) toast(context, T('request_sent_mentor')); load(); }
-    catch (e) { if (mounted) toast(context, s.err(e)); }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -152,8 +152,8 @@ class _MentorScreenState extends State<MentorScreen> {
     setState(() => busy = true);
     try {
       await s.api.mentorDelete();
-      if (mounted) { toast(context, T('mentor_deleted')); Navigator.pop(context); }
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+      if (mounted) { toast(context, T('mentor_deleted'), kind: ToastKind.done); Navigator.pop(context); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -226,7 +226,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.myMentorRequests(); if (mounted) setState(() => d = r); }
-    catch (e) { if (mounted) toast(context, s.err(e)); }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   String _label(String st) => switch (st) { 'pending' => T('waiting'), 'accepted' => T('accepted_word'), 'declined' => T('decline'), 'done' => T('ch_closed'), 'cancelled' => T('b_cancelled'), _ => st };
@@ -272,7 +272,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
   Future<void> _respond(int id, bool accept) async {
     final s = context.read<AppState>();
     try { await s.api.respondMentorRequest(id, accept); load(); }
-    catch (e) { if (mounted) toast(context, s.err(e)); }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 }
 
@@ -368,8 +368,8 @@ class _MentorEditScreenState extends State<MentorEditScreen> {
         city: '${widget.d['city'] ?? ''}',
         grade: grade.text.trim(),
       );
-      if (mounted) { toast(context, T('saved')); Navigator.pop(context, true); }
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+      if (mounted) { toast(context, T('saved'), kind: ToastKind.done); Navigator.pop(context, true); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 

@@ -39,7 +39,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.challenges(); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
   }
 
   @override
@@ -104,7 +104,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.challengeDetail(widget.id); if (mounted) setState(() => c = r); }
-    catch (x) { if (mounted) toast(context, s.err(x)); }
+    catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
   }
 
   Future<void> _toggle() async {
@@ -112,10 +112,10 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
     final joined = c?['my_joined'] == true;
     setState(() => busy = true);
     try {
-      if (joined) { await s.api.leaveChallenge(widget.id); if (mounted) toast(context, s.t('ch_left')); }
-      else { await s.api.joinChallenge(widget.id); if (mounted) toast(context, s.t('ch_joined')); }
+      if (joined) { await s.api.leaveChallenge(widget.id); if (mounted) toast(context, s.t('ch_left'), kind: ToastKind.done); }
+      else { await s.api.joinChallenge(widget.id); if (mounted) toast(context, s.t('ch_joined'), kind: ToastKind.done); }
       await load();
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 

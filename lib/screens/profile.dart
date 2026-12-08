@@ -114,10 +114,10 @@ class ProfileTab extends StatelessWidget {
     try {
       final inv = await s.api.myInvite();
       final code = '${inv['code'] ?? ''}'.trim();
-      if (code.isEmpty) { if (c.mounted) toast(c, T('no_invite_code_yet')); return; }
+      if (code.isEmpty) { if (c.mounted) toast(c, T('no_invite_code_yet'), kind: ToastKind.error); return; }
       await SharePlus.instance.share(ShareParams(text: '${s.t('invite_share_msg')}$code', subject: s.t('invite_title')));
     } catch (_) {
-      if (c.mounted) toast(c, T('share_fail'));
+      if (c.mounted) toast(c, T('share_fail'), kind: ToastKind.error);
     }
   }
 
@@ -327,9 +327,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (x == null) return;
     try {
       s.setMe(await s.api.setPhoto(x));
-      if (mounted) toast(context, s.t('photo_uploaded'));
+      if (mounted) toast(context, s.t('photo_uploaded'), kind: ToastKind.done);
     } catch (e) {
-      if (mounted) toast(context, s.t('photo_save_fail'));
+      if (mounted) toast(context, s.t('photo_save_fail'), kind: ToastKind.error);
     }
   }
 
@@ -338,8 +338,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => busy = true);
     try {
       s.setMe(await s.api.updateProfile(name: name.text, bio: bio.text, city: city.text, school: school.text));
-      if (mounted) { toast(context, s.t('saved')); Navigator.pop(context); }
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+      if (mounted) { toast(context, s.t('saved'), kind: ToastKind.done); Navigator.pop(context); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     if (mounted) setState(() => busy = false);
   }
 
@@ -414,7 +414,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           final c = await s.api.startDm(widget.userId);
           if (!mounted) return;
           Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: {'id': c, 'other_id': widget.userId, 'name': u!['name'], 'photo': u!['photo']})));
-        } catch (e) { if (mounted) toast(context, s.err(e)); }
+        } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
       }),
       const SizedBox(height: 8),
       OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), foregroundColor: kPink), icon: const Icon(Icons.block_rounded), label: Text(s.t(blocked ? 'unblock' : 'block')), onPressed: () async {
@@ -423,9 +423,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           blocked ? await s.api.unblock(widget.userId) : await s.api.block(widget.userId);
           await s.refreshConvs();
           if (!mounted) return;
-          toast(context, blocked ? s.t('saved') : s.t('blocked_done'));
+          toast(context, blocked ? s.t('saved') : s.t('blocked_done'), kind: ToastKind.done);
           if (!blocked) Navigator.of(context).popUntil((r) => r.isFirst); else load();
-        } catch (e) { if (mounted) toast(context, s.err(e)); }
+        } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
       }),
       TextButton.icon(style: TextButton.styleFrom(foregroundColor: kPink), icon: const Icon(Icons.flag_rounded), label: Text(s.t('report_user')), onPressed: () => reportDialog(context, s, 'user', widget.userId)),
     ]));

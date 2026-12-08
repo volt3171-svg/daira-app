@@ -44,7 +44,7 @@ class _NeedListScreenState extends State<NeedListScreen> {
       final r = await s.api.needPosts(q: q.text.trim(), area: (s.me?['city'] ?? '').toString());
       if (mounted) setState(() => list = r);
     } catch (e) {
-      if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); }
+      if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); }
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -140,7 +140,7 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
         'area': area.text.trim(), 'city': area.text.trim(), 'note': note.text.trim(),
       });
       if (mounted) Navigator.pop(context, true);
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -221,7 +221,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.needDetail(widget.id); if (mounted) setState(() => p = r); }
-    catch (e) { if (mounted) toast(context, s.err(e)); }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   Future<void> _ask() async {
@@ -230,8 +230,8 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(s.t('join_request')), content: TextField(controller: ctrl, maxLength: 200, decoration: InputDecoration(hintText: s.t('req_msg'))),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(s.t('join_request')))]));
     if (ok != true) return;
-    try { await s.api.requestJoin(widget.id, ctrl.text.trim()); if (mounted) { toast(context, s.t('request_sent')); load(); } }
-    catch (e) { if (mounted) toast(context, s.err(e)); }
+    try { await s.api.requestJoin(widget.id, ctrl.text.trim()); if (mounted) { toast(context, s.t('request_sent'), kind: ToastKind.done); load(); } }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   @override
@@ -284,8 +284,8 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
               const SizedBox(width: 8),
               Expanded(child: Text(s.t('req_$myStatus'), style: const TextStyle(fontWeight: FontWeight.w700))),
               TextButton(onPressed: () async {
-                try { await s.api.leaveNeed(widget.id); if (mounted) { toast(context, s.t('cancelled_ok')); load(); } }
-                catch (e) { if (mounted) toast(context, s.err(e)); }
+                try { await s.api.leaveNeed(widget.id); if (mounted) { toast(context, s.t('cancelled_ok'), kind: ToastKind.done); load(); } }
+                catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
               }, child: Text(s.t('leave_post'))),
             ]))),
           ],
@@ -304,17 +304,17 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
             ])),
             if ('${r['status']}' == 'pending') ...[
               IconButton(icon: const Icon(Icons.check_circle, color: kMint), onPressed: () async {
-                try { await s.api.respondNeed((r['id'] as num).toInt(), true); if (mounted) load(); } catch (e) { if (mounted) toast(context, s.err(e)); }
+                try { await s.api.respondNeed((r['id'] as num).toInt(), true); if (mounted) load(); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
               }),
               IconButton(icon: const Icon(Icons.cancel, color: kPink), onPressed: () async {
-                try { await s.api.respondNeed((r['id'] as num).toInt(), false); if (mounted) load(); } catch (e) { if (mounted) toast(context, s.err(e)); }
+                try { await s.api.respondNeed((r['id'] as num).toInt(), false); if (mounted) load(); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
               }),
             ] else Text(s.t('req_${r['status']}'), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
           ]))),
           const SizedBox(height: 12),
           OutlinedButton(onPressed: () async {
             if (!await confirmDialog(context, s, s.t('confirm'))) return;
-            try { await s.api.closeNeed(widget.id); if (mounted) { toast(context, s.t('saved')); load(); } } catch (e) { if (mounted) toast(context, s.err(e)); }
+            try { await s.api.closeNeed(widget.id); if (mounted) { toast(context, s.t('saved'), kind: ToastKind.done); load(); } } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
           }, child: Text(s.t('close_post'))),
         ],
       ])),
@@ -337,7 +337,7 @@ class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.myNeedRequests(); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
   }
 
   @override

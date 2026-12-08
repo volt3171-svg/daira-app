@@ -57,7 +57,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final r = await s.api.myNotifications();
       if (mounted) setState(() { list = r; loading = false; });
     } catch (e) {
-      if (mounted) { setState(() => loading = false); toast(context, s.err(e)); }
+      if (mounted) { setState(() => loading = false); toast(context, s.err(e), kind: ToastKind.error); }
     }
   }
 

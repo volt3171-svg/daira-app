@@ -246,7 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!mounted) return;
     setState(() { busy = false; if (r['ok'] != true) err = _msg('${r['reason']}'); });
     if (r['ok'] == true) {
-      toast(context, s.t('password_changed'));
+      toast(context, s.t('password_changed'), kind: ToastKind.done);
       Navigator.pop(context);
     }
   }

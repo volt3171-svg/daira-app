@@ -78,10 +78,10 @@ class _StudyTabState extends State<StudyTab> {
     try {
       if (running == null) { await s.api.studyStart(); } else {
         final r = await s.api.studyStop();
-        if (mounted && '${r['status']}' == 'saved') toast(context, s.t('study_saved'));
+        if (mounted && '${r['status']}' == 'saved') toast(context, s.t('study_saved'), kind: ToastKind.done);
       }
       await load();
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 

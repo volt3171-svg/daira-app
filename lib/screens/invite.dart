@@ -26,13 +26,13 @@ class _InviteScreenState extends State<InviteScreen> {
       final r = await s.api.myInvite();
       if (mounted) setState(() { inv = r; loading = false; });
     } catch (e) {
-      if (mounted) { setState(() => loading = false); toast(context, s.err(e)); }
+      if (mounted) { setState(() => loading = false); toast(context, s.err(e), kind: ToastKind.error); }
     }
   }
 
   Future<void> _copy(String code) async {
     await Clipboard.setData(ClipboardData(text: code));
-    if (mounted) toast(context, context.read<AppState>().t('copied'));
+    if (mounted) toast(context, context.read<AppState>().t('copied'), kind: ToastKind.done);
   }
 
   Future<void> _share(String code) async {

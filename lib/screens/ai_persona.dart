@@ -44,11 +44,11 @@ class _AiPersonaScreenState extends State<AiPersonaScreen> {
       final r = await s.api.setPersona(preset, body);
       if (!mounted) return;
       setState(() { current = r; selected = preset; busy = false; });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('ai_persona_saved'))));
+      showToast(context, s.t('ai_persona_saved'), kind: ToastKind.done);
     } catch (e) {
       if (!mounted) return;
       setState(() => busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.err(e))));
+      showToast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -62,8 +62,8 @@ class _AiPersonaScreenState extends State<AiPersonaScreen> {
             final r = await s.api.resetPersona();
             if (!mounted) return;
             setState(() { current = r; selected = 'masri'; _custom.clear(); });
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('ai_persona_saved'))));
-          } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.err(e)))); }
+            showToast(context, s.t('ai_persona_saved'), kind: ToastKind.done);
+          } catch (e) { if (mounted) showToast(context, s.err(e), kind: ToastKind.error); }
         }),
       ]),
       body: loading ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(14), children: [

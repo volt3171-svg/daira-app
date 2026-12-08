@@ -41,7 +41,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
           orElse: () => {'id': cid, 'type': 'group', 'name': name.text.trim(), 'kind': 'interest'});
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ChatScreen(conv: Map<String, dynamic>.from(conv))));
     } catch (e) {
-      if (mounted) { setState(() => busy = false); toast(context, s.err(e)); }
+      if (mounted) { setState(() => busy = false); toast(context, s.err(e), kind: ToastKind.error); }
     }
   }
 

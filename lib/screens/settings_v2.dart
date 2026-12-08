@@ -96,7 +96,7 @@ class SettingsV2 extends StatelessWidget {
               await s.deleteAccount();
               if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
             } catch (e) {
-              if (context.mounted) toast(context, s.err(e));
+              if (context.mounted) toast(context, s.err(e), kind: ToastKind.error);
             }
           },
           child: Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Center(child: Text(T('delete_account'), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: kPink)))),
@@ -127,7 +127,7 @@ class ContactScreen extends StatelessWidget {
             Expanded(child: SelectableText('ajaj58000@gmail.com', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
             IconButton(
               icon: Icon(Icons.copy_rounded, size: 18),
-              onPressed: () { Clipboard.setData(ClipboardData(text: 'ajaj58000@gmail.com')); toast(context, T('copied')); },
+              onPressed: () { Clipboard.setData(ClipboardData(text: 'ajaj58000@gmail.com')); toast(context, T('copied'), kind: ToastKind.done); },
             ),
           ]),
         ),
@@ -229,7 +229,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         Navigator.pop(context);
       }
     } catch (_) {
-      if (mounted) toast(context, T('current_pw_wrong'));
+      if (mounted) toast(context, T('current_pw_wrong'), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -307,9 +307,9 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
       await s.api.changeEmail(e);
       final me = await s.api.me();
       s.setMe(me);
-      if (mounted) { toast(context, T('email_changed')); Navigator.pop(context); }
+      if (mounted) { toast(context, T('email_changed'), kind: ToastKind.done); Navigator.pop(context); }
     } catch (e2) {
-      if (mounted) toast(context, s.err(e2));
+      if (mounted) toast(context, s.err(e2), kind: ToastKind.error);
     } finally {
       if (mounted) setState(() => busy = false);
     }

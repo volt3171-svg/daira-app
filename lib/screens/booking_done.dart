@@ -32,7 +32,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       if (mounted) setState(() => card = c);
     } catch (e) {
       if (!mounted) return;
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -113,7 +113,7 @@ class BookingDoneView extends StatelessWidget {
               if (meth.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 6),
                 child: Text(meth, style: TextStyle(fontSize: 12, color: muted))),
               const Spacer(),
-              TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: numTxt)); toast(context, T('copied')); },
+              TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: numTxt)); toast(context, T('copied'), kind: ToastKind.done); },
                 icon: const Icon(Icons.copy_rounded, size: 16), label: Text(T('copy_number'), style: const TextStyle(fontSize: 12))),
             ]))
             else Padding(padding: const EdgeInsets.only(top: 6), child: Text(T('no_pay_number'),
@@ -144,7 +144,7 @@ class BookingDoneView extends StatelessWidget {
               ),
               onPressed: () async {
                 final ok = await _call(phone);
-                if (!ok && context.mounted) toast(context, T('copied'));
+                if (!ok && context.mounted) toast(context, T('copied'), kind: ToastKind.done);
               },
               icon: const Icon(Icons.phone_outlined, size: 18, color: kMintText),
               label: Text(phone, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kCream)),
@@ -162,7 +162,7 @@ class BookingDoneView extends StatelessWidget {
             ),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: link.isNotEmpty ? link : '${c['pitch'] ?? ''}'));
-              toast(context, T('copied'));
+              toast(context, T('copied'), kind: ToastKind.done);
             },
             child: Text(T('copy_place_link_short'),
                 style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kCream)),

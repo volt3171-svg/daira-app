@@ -35,7 +35,7 @@ class _EventsTabState extends State<EventsTab> {
     final s = context.read<AppState>();
     setState(() => busy = true);
     try { final r = await s.api.events(type: type ?? '', q: q.text.trim()); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -110,7 +110,7 @@ class _EventScreenState extends State<EventScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.eventDetail(widget.id); if (mounted) setState(() => e = r); }
-    catch (x) { if (mounted) toast(context, s.err(x)); }
+    catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
   }
 
   Future<void> _toggle() async {
@@ -120,13 +120,13 @@ class _EventScreenState extends State<EventScreen> {
     try {
       if (st == 'registered' || st == 'waitlisted') {
         await s.api.unregisterEvent(widget.id);
-        if (mounted) toast(context, s.t('unregistered'));
+        if (mounted) toast(context, s.t('unregistered'), kind: ToastKind.error);
       } else {
         final r = await s.api.registerEvent(widget.id);
-        if (mounted) toast(context, r == 'waitlisted' ? s.t('on_waitlist') : s.t('registered_ok'));
+        if (mounted) toast(context, r == 'waitlisted' ? s.t('on_waitlist') : s.t('registered_ok'), kind: ToastKind.done);
       }
       load();
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -206,7 +206,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.myEvents(); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
   }
 
   @override

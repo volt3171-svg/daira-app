@@ -48,7 +48,7 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
                 final c = await s.api.startDm('${u['id']}');
                 if (!mounted) return;
                 Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: {'id': c, 'other_id': u['id'], 'name': u['name'], 'photo': u['photo']})));
-              } catch (e) { toast(context, s.err(e)); }
+              } catch (e) { toast(context, s.err(e), kind: ToastKind.error); }
             });
         })),
       ]),
@@ -65,6 +65,25 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  String? _friendBanner;
+  String _friendOther = '';
+  bool _friendBusy = false;
+
+  Future<void> _sendFriendRequest() async {
+    final s = context.read<AppState>();
+    setState(() => _friendBusy = true);
+    try {
+      final r = await s.api.friendRequest(_friendOther);
+      if (!mounted) return;
+      setState(() { _friendBusy = false; _friendBanner = null; });
+      toast(context, r == 'sent' ? s.t('request_sent_ok') : s.t('requested'), kind: ToastKind.done);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _friendBusy = false);
+      toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
   final List<Map<String, dynamic>> msgs = []; // oldest -> newest
   final input = TextEditingController();
   final scroll = ScrollController();
@@ -110,7 +129,7 @@ class _ChatScreenState extends State<ChatScreen> {
       msgs..clear()..addAll(List<Map<String, dynamic>>.from(r.map((x) => Map<String, dynamic>.from(x))));
       more = r.length >= 40;
       s.api.markRead(cid).catchError((_) {});
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     if (mounted) setState(() => loading = false);
   }
 
@@ -136,22 +155,10 @@ class _ChatScreenState extends State<ChatScreen> {
       final code = e is ApiError ? e.code : 'error';
       if (mounted) {
         if (code == 'friends_only') {
-          // مش صاحب لسه: نقولها بالمصري ونديله زر يبعت الطلب من نفس الشاشة
-          final other = '${widget.conv['other_id'] ?? ''}';
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(s.t('friends_only')),
-            duration: const Duration(seconds: 6),
-            action: other.isEmpty ? null : SnackBarAction(
-              label: s.t('send_request'),
-              onPressed: () async {
-                try {
-                  final r = await s.api.friendRequest(other);
-                  if (mounted) toast(context, r == 'sent' ? s.t('request_sent_ok') : s.t('requested'));
-                } catch (e2) { if (mounted) toast(context, s.err(e2)); }
-              }),
-          ));
+          // مش صاحب لسه: بانر جوه الشاشة بيفضل لحد ما يبعت الطلب أو يقفله
+          setState(() { _friendBanner = s.t('friends_only'); _friendOther = '${widget.conv['other_id'] ?? ''}'; });
         } else {
-          toast(context, s.err(e));
+          toast(context, s.err(e), kind: ToastKind.error);
         }
       }
     }
@@ -225,6 +232,14 @@ class _ChatScreenState extends State<ChatScreen> {
             final showName = isGroup && !mine && (prev == null || prev['sender_id'] != m['sender_id']);
             return Bubble(m: m, mine: mine, showName: showName, onLong: () => messageMenu(m, mine));
           })),
+        if (_friendBanner != null)
+          InlineBanner(
+            message: _friendBanner!,
+            actionLabel: s.t('send_request'),
+            busy: _friendBusy,
+            onAction: _friendOther.isEmpty ? null : _sendFriendRequest,
+            onClose: () => setState(() => _friendBanner = null),
+          ),
         ChatComposer(controller: input, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send()),
       ])),
     );

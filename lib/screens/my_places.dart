@@ -33,7 +33,7 @@ Future<bool> promptNewUnit(BuildContext context, Map<String, dynamic> place) asy
       'price_per_hour': res['price'], 'city': place['city'] ?? '', 'area': place['area'] ?? ''});
     return true;
   } catch (e) {
-    if (context.mounted) toast(context, s.err(e));
+    if (context.mounted) toast(context, s.err(e), kind: ToastKind.error);
     return false;
   }
 }
@@ -129,7 +129,7 @@ class _MyPlacesScreenState extends State<MyPlacesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => places ??= []);
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -151,7 +151,7 @@ class _MyPlacesScreenState extends State<MyPlacesScreen> {
     try {
       await s.api.deletePlace((p['id'] as num).toInt());
       if (!mounted) return;
-      toast(context, s.t('place_deleted'));
+      toast(context, s.t('place_deleted'), kind: ToastKind.done);
       load();
     } catch (e) {
       if (!mounted) return;
@@ -159,10 +159,10 @@ class _MyPlacesScreenState extends State<MyPlacesScreen> {
         var n = 0;
         try { n = await s.api.placeBlockingBookings((p['id'] as num).toInt()); } catch (_) {}
         if (!mounted) return;
-        toast(context, n > 0 ? TP(n == 1 ? 'place_blocked_one' : 'place_blocked_n', {'n': '$n'}) : s.t('place_has_bookings'));
+        toast(context, n > 0 ? TP(n == 1 ? 'place_blocked_one' : 'place_blocked_n', {'n': '$n'}) : s.t('place_has_bookings'), kind: ToastKind.error);
         return;
       }
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -231,7 +231,7 @@ class _OwnerPlaceScreenState extends State<OwnerPlaceScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => units ??= []);
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -275,11 +275,11 @@ class _OwnerPlaceScreenState extends State<OwnerPlaceScreen> {
     try {
       await s.api.deleteUnit((u['id'] as num).toInt());
       if (!mounted) return;
-      toast(context, s.t('unit_deleted'));
+      toast(context, s.t('unit_deleted'), kind: ToastKind.done);
       load();
     } catch (e) {
       if (!mounted) return;
-      toast(context, '$e'.contains('has_bookings') ? s.t('unit_has_bookings') : s.err(e));
+      toast(context, '$e'.contains('has_bookings') ? s.t('unit_has_bookings') : s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -292,9 +292,9 @@ class _OwnerPlaceScreenState extends State<OwnerPlaceScreen> {
       final r = await s.api.slotsWeek((u['id'] as num).toInt());
       if (!mounted) return;
       final n = (r['inserted'] as num?)?.toInt() ?? 0;
-      toast(context, n > 0 ? TP('slots_week_done', {'n': n}) : s.t('slots_week_already'));
+      toast(context, n > 0 ? TP('slots_week_done', {'n': n}) : s.t('slots_week_already'), kind: ToastKind.error);
       load();
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   @override
@@ -351,7 +351,7 @@ class OwnerPlaceView extends StatelessWidget {
             child: Text(where, style: TextStyle(fontSize: 12.5, color: t.hintColor))),
           if (phone.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Align(alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
-              onPressed: () { Clipboard.setData(ClipboardData(text: phone)); toast(context, s.t('copied')); },
+              onPressed: () { Clipboard.setData(ClipboardData(text: phone)); toast(context, s.t('copied'), kind: ToastKind.done); },
               icon: const Icon(Icons.phone_outlined, size: 18),
               label: Text(phone, textDirection: TextDirection.ltr)))),
           if ('${place['review_note'] ?? ''}'.trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4),
@@ -473,7 +473,7 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => slots ??= []);
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -481,9 +481,9 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
     final s = context.read<AppState>();
     try {
       await s.api.ownerSlotSave(body);
-      if (mounted) { toast(context, s.t('slot_saved')); load(); }
+      if (mounted) { toast(context, s.t('slot_saved'), kind: ToastKind.done); load(); }
     } catch (e) {
-      if (mounted) toast(context, s.err(e));
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -547,8 +547,8 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
       if (!await confirmDialog(context, s, s.t('slot_delete_q'))) return;
       try {
         await s.api.ownerSlotSave({'id': id, 'delete': true});
-        if (mounted) { toast(context, s.t('slot_deleted')); load(); }
-      } catch (e) { if (mounted) toast(context, s.err(e)); }
+        if (mounted) { toast(context, s.t('slot_deleted'), kind: ToastKind.done); load(); }
+      } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
       return;
     }
     final tv = timeText.trim();
@@ -566,9 +566,9 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
       final r = await s.api.slotsWeek(unitId);
       if (!mounted) return;
       final n = (r['inserted'] as num?)?.toInt() ?? 0;
-      toast(context, n > 0 ? TP('slots_week_done', {'n': n}) : s.t('slots_week_already'));
+      toast(context, n > 0 ? TP('slots_week_done', {'n': n}) : s.t('slots_week_already'), kind: ToastKind.error);
       load();
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   @override
@@ -723,7 +723,7 @@ class _OwnerRequestsScreenState extends State<OwnerRequestsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => list ??= []);
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -731,9 +731,9 @@ class _OwnerRequestsScreenState extends State<OwnerRequestsScreen> {
     final s = context.read<AppState>();
     try {
       await s.api.ownerSetBookingStatus((b['id'] as num).toInt(), status, reason);
-      if (mounted) { toast(context, s.t(status == 'confirmed' ? 'req_confirmed' : 'req_rejected')); load(); }
+      if (mounted) { toast(context, s.t(status == 'confirmed' ? 'req_confirmed' : 'req_rejected'), kind: ToastKind.done); load(); }
     } catch (e) {
-      if (mounted) toast(context, s.err(e));
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 
@@ -743,13 +743,13 @@ class _OwnerRequestsScreenState extends State<OwnerRequestsScreen> {
     try {
       final c = await s.api.bookingContact((b['id'] as num).toInt());
       final other = '${c['other_id'] ?? ''}';
-      if (other.isEmpty || c['is_self'] == true) { toast(context, s.t('contact_self')); return; }
+      if (other.isEmpty || c['is_self'] == true) { toast(context, s.t('contact_self'), kind: ToastKind.error); return; }
       final conv = await s.api.startDm(other);
       if (!mounted) return;
       final line = TP('booking_chat_line', {'day': _dmy(b['play_date']), 'time': clock12(b['starts_at']), 'place': '${b['pitch'] ?? ''}'});
       Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(
         conv: {'id': conv, 'other_id': other, 'name': '${c['other_name'] ?? ''}'}, draft: line)));
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   /// ورقة تأكيد: بتوريه اللي بيتأكد منه قبل ما يدوس.
@@ -862,7 +862,7 @@ class OwnerRequestsView extends StatelessWidget {
                       maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (phone.isNotEmpty) TextButton.icon(
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
-                      onPressed: () { Clipboard.setData(ClipboardData(text: phone)); toast(context, s.t('copied')); },
+                      onPressed: () { Clipboard.setData(ClipboardData(text: phone)); toast(context, s.t('copied'), kind: ToastKind.done); },
                       icon: const Icon(Icons.phone_outlined, size: 16),
                       label: Text(phone, textDirection: TextDirection.ltr)),
                   ]),
@@ -958,7 +958,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
 
   Future<void> save() async {
     final s = context.read<AppState>();
-    if (name.text.trim().isEmpty) { toast(context, s.t('place_name_required')); return; }
+    if (name.text.trim().isEmpty) { toast(context, s.t('place_name_required'), kind: ToastKind.error); return; }
     setState(() => busy = true);
     final days = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
     final hours = <String, dynamic>{};
@@ -989,17 +989,17 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
         } catch (e) {
           if (!mounted) return;
           setState(() => busy = false);
-          toast(context, s.err(e));
+          toast(context, s.err(e), kind: ToastKind.error);
           return;
         }
       }
       if (!mounted) return;
-      toast(context, s.t('place_saved'));
+      toast(context, s.t('place_saved'), kind: ToastKind.done);
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() => busy = false);
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 

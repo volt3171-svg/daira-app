@@ -1,0 +1,46 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:app/widgets.dart';
+
+Future<void> loadPreviewFonts() async {
+  for (final entry in {
+    'Noto Sans Arabic': ['assets/fonts/NotoSansArabic-Regular.ttf', 'assets/fonts/NotoSansArabic-Bold.ttf'],
+    'Noto Sans': ['assets/fonts/NotoSans-Regular.ttf', 'assets/fonts/NotoSans-Bold.ttf'],
+  }.entries) {
+    final loader = FontLoader(entry.key);
+    for (final f in entry.value) {
+      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+  final icons = FontLoader('MaterialIcons');
+  icons.addFont(Future.value(ByteData.sublistView(File(
+      '/home/sandbox/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync())));
+  await icons.load();
+}
+
+/// نفس ثيم التطبيق، بس بخط عربي واحد لكل الأوزان لأن هارنس الاختبار مابيسجّلش أوزان.
+ThemeData harnessTheme() {
+  final t = buildTheme(Brightness.dark, step: 2);
+  const ar = TextStyle(fontFamily: 'Noto Sans Arabic', fontFamilyFallback: ['Noto Sans'], fontWeight: FontWeight.w700);
+  TextStyle? norm(TextStyle? st) => st?.copyWith(
+      fontFamily: 'Noto Sans Arabic',
+      fontFamilyFallback: const ['Noto Sans'],
+      fontWeight: (st.fontWeight ?? FontWeight.w400).index >= FontWeight.w600.index ? FontWeight.w700 : FontWeight.w400);
+  final base = t.textTheme.apply(fontFamily: 'Noto Sans Arabic', fontFamilyFallback: const ['Noto Sans']);
+  return t.copyWith(
+    textTheme: base.copyWith(
+      displayLarge: norm(base.displayLarge), displayMedium: norm(base.displayMedium), displaySmall: norm(base.displaySmall),
+      headlineLarge: norm(base.headlineLarge), headlineMedium: norm(base.headlineMedium), headlineSmall: norm(base.headlineSmall),
+      titleLarge: norm(base.titleLarge), titleMedium: norm(base.titleMedium), titleSmall: norm(base.titleSmall),
+      bodyLarge: norm(base.bodyLarge), bodyMedium: norm(base.bodyMedium), bodySmall: norm(base.bodySmall),
+      labelLarge: norm(base.labelLarge), labelMedium: norm(base.labelMedium), labelSmall: norm(base.labelSmall),
+    ),
+    appBarTheme: t.appBarTheme.copyWith(
+        titleTextStyle: (t.appBarTheme.titleTextStyle ?? const TextStyle())
+            .copyWith(fontFamily: 'Noto Sans Arabic', fontFamilyFallback: const ['Noto Sans'], fontWeight: FontWeight.w700)),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(textStyle: ar.copyWith(fontSize: 13))),
+  );
+}

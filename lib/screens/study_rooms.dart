@@ -68,7 +68,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => rooms ??= []);
-        toast(context, s.err(e));
+        toast(context, s.err(e), kind: ToastKind.error);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -105,7 +105,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
         builder: (_) => StudyRoomScreen(roomId: (room['id'] as num).toInt(), initial: room)));
       if (mounted) load();
     } catch (e) {
-      if (mounted) toast(context, roomErr(s, e));
+      if (mounted) toast(context, roomErr(s, e), kind: ToastKind.error);
     }
   }
 
@@ -207,7 +207,7 @@ class _StudyRoomFormScreenState extends State<StudyRoomFormScreen> {
   Future<void> _submit() async {
     final s = context.read<AppState>();
     if (name.text.trim().length < 2) {
-      toast(context, s.t('room_bad_name'));
+      toast(context, s.t('room_bad_name'), kind: ToastKind.error);
       return;
     }
     setState(() => busy = true);
@@ -219,7 +219,7 @@ class _StudyRoomFormScreenState extends State<StudyRoomFormScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => busy = false);
-      toast(context, roomErr(s, e));
+      toast(context, roomErr(s, e), kind: ToastKind.error);
     }
   }
 
@@ -344,7 +344,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
       final r = await s.api.studyRoomJoin(widget.roomId);
       if (mounted) setState(() => room = r);
     } catch (e) {
-      if (mounted) toast(context, roomErr(s, e));
+      if (mounted) toast(context, roomErr(s, e), kind: ToastKind.error);
     }
   }
 
@@ -363,7 +363,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
       final r = await s.api.studyRoomFocus(widget.roomId, on);
       if (mounted) setState(() { room = r; busy = false; });
     } catch (e) {
-      if (mounted) { setState(() => busy = false); toast(context, roomErr(s, e)); }
+      if (mounted) { setState(() => busy = false); toast(context, roomErr(s, e), kind: ToastKind.error); }
     }
   }
 
@@ -375,7 +375,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
       final r = await s.api.studyRoomNoteAdd(widget.roomId, body);
       if (mounted) { note.clear(); setState(() => room = r); }
     } catch (e) {
-      if (mounted) toast(context, roomErr(s, e));
+      if (mounted) toast(context, roomErr(s, e), kind: ToastKind.error);
     }
   }
 
@@ -385,10 +385,10 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
     try {
       await s.api.studyRoomLeave(widget.roomId);
       if (!mounted) return;
-      toast(context, s.t('room_left'));
+      toast(context, s.t('room_left'), kind: ToastKind.done);
       Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) { setState(() => busy = false); toast(context, roomErr(s, e)); }
+      if (mounted) { setState(() => busy = false); toast(context, roomErr(s, e), kind: ToastKind.error); }
     }
   }
 
@@ -482,7 +482,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             const Spacer(),
             TextButton.icon(onPressed: () {
               Clipboard.setData(ClipboardData(text: code));
-              toast(context, s.t('copied'));
+              toast(context, s.t('copied'), kind: ToastKind.done);
             }, icon: const Icon(Icons.copy_rounded, size: 16), label: Text(s.t('copy_code'))),
           ]))),
         ],

@@ -52,7 +52,7 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
       final r = await s.api.spots(q: q.text.trim(), wifi: wifi, power: power, noise: noise, free: free);
       if (mounted) setState(() => list = r);
     } catch (e) {
-      if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); }
+      if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); }
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -151,7 +151,7 @@ class _SpotScreenState extends State<SpotScreen> {
     try {
       final r = await s.api.spotDetail(widget.id);
       if (mounted) setState(() { d = r; picked = ((r['my_rating']?['stars']) ?? 0) as int; });
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
   }
 
   Future<void> _fav() async {
@@ -160,14 +160,14 @@ class _SpotScreenState extends State<SpotScreen> {
     setState(() => busy = true);
     try {
       final v = await s.api.setSpotFavorite(widget.id, on);
-      if (mounted) { setState(() => d!['my_fav'] = v); toast(context, s.t(v ? 'fav_added' : 'fav_removed')); }
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+      if (mounted) { setState(() => d!['my_fav'] = v); toast(context, s.t(v ? 'fav_added' : 'fav_removed'), kind: ToastKind.done); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
   Future<void> _rate() async {
     final s = context.read<AppState>();
-    if (picked < 1) { toast(context, s.t('rate_spot')); return; }
+    if (picked < 1) { toast(context, s.t('rate_spot'), kind: ToastKind.error); return; }
     final c = TextEditingController(text: '${d?['my_rating']?['comment'] ?? ''}');
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text(s.t('rate_spot')),
@@ -183,9 +183,9 @@ class _SpotScreenState extends State<SpotScreen> {
     setState(() => busy = true);
     try {
       await s.api.rateSpot(widget.id, picked, c.text.trim());
-      if (mounted) toast(context, s.t('rating_saved'));
+      if (mounted) toast(context, s.t('rating_saved'), kind: ToastKind.done);
       load();
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -201,8 +201,8 @@ class _SpotScreenState extends State<SpotScreen> {
     if (ok != true) return;
     try {
       await s.api.reportSpotRating(ratingId, c.text.trim());
-      if (mounted) toast(context, s.t('report_sent'));
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+      if (mounted) toast(context, s.t('report_sent'), kind: ToastKind.done);
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
   }
 
   @override
@@ -236,7 +236,7 @@ class _SpotScreenState extends State<SpotScreen> {
           if (('${v['map_url'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
             TextButton.icon(onPressed: () async {
               await Clipboard.setData(ClipboardData(text: '${v['map_url']}'));
-              if (mounted) toast(context, s.t('copied'));
+              if (mounted) toast(context, s.t('copied'), kind: ToastKind.done);
             }, icon: const Icon(Icons.map_outlined, size: 18), label: Text(s.t('map'))),
           ])),
           if (('${v['description'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${v['description']}', style: const TextStyle(height: 1.45))),
@@ -302,7 +302,7 @@ class _MyFavoriteSpotsScreenState extends State<MyFavoriteSpotsScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.myFavoriteSpots(); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
   }
 
   @override

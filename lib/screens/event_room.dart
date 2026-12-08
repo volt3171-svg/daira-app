@@ -65,7 +65,7 @@ class _EventRoomScreenState extends State<EventRoomScreen> with SingleTickerProv
       await s.api.eventChatSend(widget.id, text);
       await _loadChat();
       _scroll.animateTo(0, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -184,14 +184,14 @@ class _EventRoomScreenState extends State<EventRoomScreen> with SingleTickerProv
     try {
       await s.api.adminMatchResult((m['id'] as num).toInt(), int.tryParse(a.text.trim()) ?? 0, int.tryParse(b.text.trim()) ?? 0);
       await _loadBracket();
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
   }
 
   Future<void> _generate() async {
     final s = context.read<AppState>();
     setState(() => busy = true);
     try { await s.api.adminGenerateBracket(widget.id); await _loadBracket(); if (mounted) toast(context, T('bracket_made')); }
-    catch (x) { if (mounted) toast(context, s.err(x)); }
+    catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 }

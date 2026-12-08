@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -120,10 +121,7 @@ class Avatar extends StatelessWidget {
   }
 }
 
-void toast(BuildContext c, String m) => ScaffoldMessenger.of(c).showSnackBar(SnackBar(
-      content: Text(m), behavior: SnackBarBehavior.floating, duration: const Duration(milliseconds: 2200),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
+void toast(BuildContext c, String m, {ToastKind kind = ToastKind.info}) => showToast(c, m, kind: kind);
 
 /// الساعة 12/12 في كل التطبيق. بالعربي ص/م، وبالإنجليزي AM/PM.
 String hm12(int hour, int minute, {bool arabicDigits = false}) {
@@ -251,11 +249,11 @@ Future<void> reportDialog(BuildContext c, AppState s, String type, Object id) as
       FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(s.t('report'))),
     ]));
   if (ok != true) return;
-  if (ctrl.text.trim().length < 3) { if (c.mounted) toast(c, s.t('reason_required')); return; }
+  if (ctrl.text.trim().length < 3) { if (c.mounted) toast(c, s.t('reason_required'), kind: ToastKind.error); return; }
   try {
     await s.api.rpc('create_report', {'p_type': type, 'p_id': '$id', 'p_reason': ctrl.text.trim()});
-    if (c.mounted) toast(c, s.t('report_sent'));
-  } catch (e) { if (c.mounted) toast(c, s.err(e)); }
+    if (c.mounted) toast(c, s.t('report_sent'), kind: ToastKind.done);
+  } catch (e) { if (c.mounted) toast(c, s.err(e), kind: ToastKind.error); }
 }
 
 class EmptyState extends StatelessWidget {
@@ -510,4 +508,175 @@ class _AiMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// A short message that appears at the bottom of the screen for a moment.
+/// بانر جوه الشاشة بيفضل لحد ما المستخدم يدوس على الزر أو يقفله.
+/// بيتحط فوق شريط الكتابة، بخط رفيع بلون الحالة، ومن غير أي أحمر لو مفيش خطأ.
+class InlineBanner extends StatelessWidget {
+  final String message;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final VoidCallback onClose;
+  final IconData icon;
+  final bool busy;
+  final Color? accent;
+  const InlineBanner({
+    super.key,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+    required this.onClose,
+    this.icon = Icons.lock_outline_rounded,
+    this.busy = false,
+    this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final a = accent ?? kMintText;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+        decoration: BoxDecoration(
+          color: cardColorOf(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: a.withValues(alpha: 0.35)),
+        ),
+        child: Row(children: [
+          Container(
+            width: 26, height: 26,
+            decoration: BoxDecoration(color: a.withValues(alpha: 0.14), shape: BoxShape.circle),
+            child: Icon(icon, size: 15, color: a),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message, style: const TextStyle(fontSize: 12, height: 1.5))),
+          const SizedBox(width: 8),
+          if (onAction != null)
+            FilledButton(
+              onPressed: busy ? null : onAction,
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: busy
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(actionLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          IconButton(
+            onPressed: onClose,
+            icon: const Icon(Icons.close_rounded, size: 17),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            color: Theme.of(context).hintColor,
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+enum ToastKind { info, done, error }
+
+void showToast(BuildContext context, String message, {ToastKind kind = ToastKind.info}) {
+  final text = message.trim();
+  if (text.isEmpty) return;
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  late OverlayEntry entry;
+  entry = OverlayEntry(builder: (_) => _ToastHost(
+        message: text,
+        kind: kind,
+        onDone: () { if (entry.mounted) entry.remove(); },
+      ));
+  overlay.insert(entry);
+}
+
+class _ToastHost extends StatefulWidget {
+  const _ToastHost({required this.message, required this.kind, required this.onDone});
+  final String message;
+  final ToastKind kind;
+  final VoidCallback onDone;
+  @override
+  State<_ToastHost> createState() => _ToastHostState();
+}
+
+class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.forward();
+    _timer = Timer(const Duration(milliseconds: 1500), _close);
+  }
+
+  Future<void> _close() async {
+    if (!mounted) return;
+    await _c.reverse();
+    if (mounted) widget.onDone();
+  }
+
+  @override
+  void dispose() { _timer?.cancel(); _c.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = switch (widget.kind) {
+      ToastKind.done => kMintText,
+      ToastKind.error => kDanger,
+      ToastKind.info => Theme.of(context).hintColor,
+    };
+    final icon = switch (widget.kind) {
+      ToastKind.done => Icons.check_rounded,
+      ToastKind.error => Icons.close_rounded,
+      ToastKind.info => Icons.info_outline_rounded,
+    };
+    final bottom = MediaQuery.of(context).padding.bottom + 26;
+    return Positioned(
+      left: 18, right: 18, bottom: bottom,
+      child: FadeTransition(
+        opacity: _c,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 0.18), end: Offset.zero)
+              .animate(CurvedAnimation(parent: _c, curve: Curves.easeOut)),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Material(
+              color: Colors.transparent,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 330),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF121A17),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: accent.withValues(alpha: 0.5)),
+                      boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6))],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 24, height: 24,
+                        decoration: BoxDecoration(color: accent.withValues(alpha: 0.16), shape: BoxShape.circle),
+                        child: Icon(icon, size: 15, color: accent),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(widget.message, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xFFE9F1EE)))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

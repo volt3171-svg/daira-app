@@ -53,7 +53,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => busy = false);
-      toast(context, s.err(e));
+      toast(context, s.err(e), kind: ToastKind.error);
     }
   }
 

@@ -231,7 +231,7 @@ class _AiScreenState extends State<AiScreen> {
     try {
       await s.api.reportAiAnswer(convId!, msgId, ctl.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('report_sent'))));
+      showToast(context, s.t('report_sent'), kind: ToastKind.done);
     } catch (_) {}
   }
 
@@ -340,7 +340,9 @@ class _AiScreenState extends State<AiScreen> {
 
 /// My study library: only this user's saved conversations (RLS).
 class AiLibraryScreen extends StatefulWidget {
-  const AiLibraryScreen({super.key});
+  const AiLibraryScreen({super.key, this.loader});
+  /// Optional data source, used by tests and previews; the app uses the API.
+  final Future<List<Map<String, dynamic>>> Function(dynamic state)? loader;
   @override
   State<AiLibraryScreen> createState() => _AiLibraryScreenState();
 }
@@ -354,37 +356,114 @@ class _AiLibraryScreenState extends State<AiLibraryScreen> {
 
   Future<void> load() async {
     final s = context.read<AppState>();
-    try { final r = await s.api.aiConversations(); if (mounted) setState(() { rows = r; loading = false; }); }
+    try { final r = await (widget.loader?.call(s) ?? s.api.aiConversations()); if (mounted) setState(() { rows = r; loading = false; }); }
     catch (_) { if (mounted) setState(() => loading = false); }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    return Scaffold(appBar: AppBar(title: Text(s.t('ai_library'))), body: loading
-      ? const Center(child: CircularProgressIndicator())
-      : rows.isEmpty ? Center(child: Text(s.t('ai_empty_lib'), style: TextStyle(color: Theme.of(context).hintColor)))
-      : ListView.separated(padding: const EdgeInsets.all(14), itemCount: rows.length, separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (c, i) {
-            final r = rows[i];
-            final id = (r['id'] as num).toInt();
-            return Card(child: ListTile(
-              leading: const Icon(Icons.chat_bubble_outline_rounded, color: kPrimary),
-              title: Text('${r['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              subtitle: Text('${r['updated_at'] ?? ''}'.split('T').first, style: const TextStyle(fontSize: 11.5)),
-              onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => AiScreen(conversationId: id))); load(); },
-              trailing: IconButton(icon: const Icon(Icons.delete_outline, size: 20), tooltip: s.t('ai_delete'), onPressed: () async {
-                await s.api.aiDeleteConversation(id);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('ai_deleted'))));
-                load();
-              }),
-            ));
-          }),
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('ai_library'))),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : rows.isEmpty
+              ? _emptyState(context, s)
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                  itemCount: rows.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (c, i) => _card(context, s, rows[i]),
+                ),
+    );
+  }
+
+  Widget _emptyState(BuildContext context, dynamic s) {
+    final hint = Theme.of(context).hintColor;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 72, height: 72,
+            decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.10), shape: BoxShape.circle),
+            child: const Icon(Icons.forum_outlined, size: 32, color: kPrimary),
+          ),
+          const SizedBox(height: 16),
+          Text(s.t('ai_empty_lib'), textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(s.t('ai_empty_lib_sub'), textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, height: 1.6, color: hint)),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen()));
+              load();
+            },
+            icon: const Icon(Icons.add_comment_outlined, size: 18),
+            label: Text(s.t('ai_start_chat')),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, dynamic s, Map<String, dynamic> r) {
+    final id = (r['id'] as num).toInt();
+    final theme = Theme.of(context);
+    final date = '${r['updated_at'] ?? ''}'.split('T').first;
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: theme.cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.5)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => AiScreen(conversationId: id)));
+          load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          child: Row(children: [
+            Container(
+              width: 38, height: 38,
+              decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.chat_bubble_outline_rounded, size: 19, color: kPrimary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('${r['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              if (date.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(date, style: TextStyle(fontSize: 11.5, color: theme.hintColor)),
+              ],
+            ])),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, size: 19),
+              tooltip: s.t('ai_delete'),
+              onPressed: () async {
+                setState(() => rows = rows.where((e) => (e['id'] as num).toInt() != id).toList());
+                try {
+                  await s.api.aiDeleteConversation(id);
+                } catch (_) {
+                  if (!mounted) return;
+                  showToast(context, s.t('error'), kind: ToastKind.error);
+                  load();
+                }
+              },
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
-
 
 /// Three dots that pulse while the answer is still coming.
 class _TypingDots extends StatefulWidget {

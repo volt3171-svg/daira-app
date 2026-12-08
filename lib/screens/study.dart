@@ -78,14 +78,14 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
         });
         if (running != null) _startTick(); else tick?.cancel();
       }
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   Future<void> _start() async {
     final s = context.read<AppState>();
     setState(() => busy = true);
     try { await s.api.studyStart(); await load(); }
-    catch (x) { if (mounted) toast(context, s.err(x)); }
+    catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -95,9 +95,9 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
     try {
       final r = await s.api.studyStop();
       final ok = '${r['status']}' == 'saved';
-      if (mounted) toast(context, ok ? '${s.t('study_saved')} · ${_dur((r['minutes'] as num).toInt(), s)}' : s.t('study_discarded'));
+      if (mounted) toast(context, ok ? '${s.t('study_saved')} · ${_dur((r['minutes'] as num).toInt(), s)}' : s.t('study_discarded'), kind: ToastKind.done);
       await load();
-    } catch (x) { if (mounted) toast(context, s.err(x)); }
+    } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }
   }
 

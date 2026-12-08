@@ -54,7 +54,7 @@ class _FootballTabState extends State<FootballTab> {
       try { empty = await s.api.placesNoUnits(); } catch (_) {}
       if (mounted) setState(() { list = r; noUnits = empty; });
     } catch (e) {
-      if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); }
+      if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); }
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -188,7 +188,7 @@ class _PitchScreenState extends State<PitchScreen> {
       final r = await s.api.pitchSlots((widget.pitch['id'] as num).toInt(), _dateKey(day));
       if (mounted) setState(() => slots = r);
     } catch (e) {
-      if (mounted) { setState(() => slots ??= []); toast(context, s.err(e)); }
+      if (mounted) { setState(() => slots ??= []); toast(context, s.err(e), kind: ToastKind.error); }
     } finally { if (mounted) setState(() => busy = false); }
   }
 
@@ -248,7 +248,7 @@ class _PitchScreenState extends State<PitchScreen> {
       if (!mounted) return;
       load();
       await _confirmation(id);
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   /// بعد الحجز: شاشة التأكيد الكاملة.
@@ -281,9 +281,9 @@ class _PitchScreenState extends State<PitchScreen> {
           if ((p['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p['description'], style: const TextStyle(height: 1.4))),
           if (fac.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(fac.map((f) => s.t('fac_$f')).join(' · '), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))),
           if ((p['phone'] ?? '').toString().isNotEmpty || (p['map_url'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, children: [
-            if ((p['phone'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: '${p['phone']}')); toast(context, s.t('copied')); },
+            if ((p['phone'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: '${p['phone']}')); toast(context, s.t('copied'), kind: ToastKind.done); },
               icon: const Icon(Icons.phone_outlined, size: 18), label: Text('${p['phone']}', textDirection: TextDirection.ltr)),
-            if ((p['map_url'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: '${p['map_url']}')); toast(context, s.t('copied')); },
+            if ((p['map_url'] ?? '').toString().isNotEmpty) TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: '${p['map_url']}')); toast(context, s.t('copied'), kind: ToastKind.done); },
               icon: const Icon(Icons.map_outlined, size: 18), label: Text(s.t('map'))),
           ])),
         ]))),
@@ -359,7 +359,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Future<void> load() async {
     final s = context.read<AppState>();
     try { final r = await s.api.myBookings(); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e)); } }
+    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
   }
 
 
@@ -383,7 +383,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     try {
       await s.api.ratePitch(bookingId: (b['id'] as num).toInt(), stars: stars, comment: ctl.text.trim());
       if (mounted) { toast(context, T('thanks_rating')); load(); }
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   /// شات خاص مع صاحب المكان بخصوص الحجز.
@@ -392,13 +392,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     try {
       final c = await s.api.bookingContact((b['id'] as num).toInt());
       final other = '${c['other_id'] ?? ''}';
-      if (other.isEmpty || c['is_self'] == true) { toast(context, s.t('contact_self')); return; }
+      if (other.isEmpty || c['is_self'] == true) { toast(context, s.t('contact_self'), kind: ToastKind.error); return; }
       final conv = await s.api.startDm(other);
       if (!mounted) return;
       final line = TP('booking_chat_line', {'day': shortDate(b['play_date']), 'time': startText(b['starts_at']), 'place': '${b['pitch_name'] ?? ''}'});
       Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(
         conv: {'id': conv, 'other_id': other, 'name': '${c['other_name'] ?? ''}'}, draft: line)));
-    } catch (e) { if (mounted) toast(context, s.err(e)); }
+    } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
   Color _statusColor(String st) => st == 'confirmed' ? kMint : st == 'cancelled' ? kPink : st == 'completed' ? kPrimary : const Color(0xFFFFB020);
@@ -441,8 +441,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               if (canCancel) Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(
                 onPressed: () async {
                   if (!await confirmDialog(context, s, s.t('confirm'))) return;
-                  try { await s.api.cancelBooking((b['id'] as num).toInt()); if (mounted) { toast(context, s.t('cancelled_ok')); load(); } }
-                  catch (e) { if (mounted) toast(context, s.err(e)); }
+                  try { await s.api.cancelBooking((b['id'] as num).toInt()); if (mounted) { toast(context, s.t('cancelled_ok'), kind: ToastKind.done); load(); } }
+                  catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
                 },
                 icon: const Icon(Icons.cancel_outlined, size: 18, color: kPink), label: Text(s.t('cancel_booking'), style: const TextStyle(color: kPink))))),
             ])));
@@ -486,7 +486,7 @@ class PitchPayCard extends StatelessWidget {
           if (meth.isNotEmpty) Padding(padding: const EdgeInsetsDirectional.only(start: 8),
             child: Text(meth, style: TextStyle(fontSize: 12, color: t.hintColor))),
           const Spacer(),
-          TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: num)); toast(context, s.t('copied')); },
+          TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: num)); toast(context, s.t('copied'), kind: ToastKind.done); },
             icon: const Icon(Icons.copy_rounded, size: 16), label: Text(s.t('copy_number'), style: const TextStyle(fontSize: 12))),
         ])) else Padding(padding: const EdgeInsets.only(top: 6), child: Text(s.t('no_pay_number'),
           style: TextStyle(fontSize: 12, color: t.hintColor))),

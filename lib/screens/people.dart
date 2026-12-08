@@ -89,7 +89,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
     } catch (e) { if (mounted) _toast(s.err(e)); }
   }
 
-  void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _toast(String m, {ToastKind kind = ToastKind.error}) => showToast(context, m, kind: kind);
 
   Widget _avatar(Map<String, dynamic> u) => Avatar(photo: u['photo'], name: '${u['name'] ?? ''}', size: 46);
 
@@ -187,16 +187,16 @@ Future<bool> showUsernameDialog(BuildContext context) async {
     final want = ctl.text.trim().replaceAll('@', '');
     final av = await s.api.usernameAvailable(want);
     if (av['ok'] != true) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('${av['reason']}'))));
+      if (context.mounted) showToast(context, s.t('${av['reason']}'), kind: ToastKind.error);
       return false;
     }
     await s.api.setUsername(want);
     final me = await s.api.me();
     s.setMe(me);
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('username_saved'))));
+    if (context.mounted) showToast(context, s.t('username_saved'), kind: ToastKind.done);
     return true;
   } catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.err(e))));
+    if (context.mounted) showToast(context, s.err(e), kind: ToastKind.error);
     return false;
   }
 }
