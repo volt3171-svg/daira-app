@@ -58,6 +58,8 @@ class _MenuPage extends StatelessWidget {
         ? [for (final c in custom!) _Item(c.icon, c.label, c.value, danger: c.danger)]
         : <_Item>[
       if (hasText) const _Item(Icons.copy_rounded, 'انسخ', 'copy'),
+      const _Item(Icons.reply_rounded, 'رد', 'reply'),
+      const _Item(Icons.shortcut_rounded, 'إعادة توجيه', 'forward'),
       if (hasText) const _Item(Icons.ios_share_rounded, 'ابعتها لحد تاني', 'share'),
       if (hasImage) const _Item(Icons.download_rounded, 'احفظ الصورة', 'save'),
       const _Item(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),

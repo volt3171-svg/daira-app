@@ -32,6 +32,8 @@ class MessageActionsSheet extends StatelessWidget {
             decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)),
           ),
           if (hasText) row(Icons.copy_rounded, 'انسخ', 'copy'),
+          row(Icons.reply_rounded, 'رد', 'reply'),
+          row(Icons.shortcut_rounded, 'إعادة توجيه', 'forward'),
           if (hasText) row(Icons.ios_share_rounded, 'ابعتها لحد تاني', 'share'),
           if (hasImage) row(Icons.download_rounded, 'احفظ الصورة', 'save'),
           row(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),

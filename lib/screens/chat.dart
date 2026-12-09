@@ -90,6 +90,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   final List<Map<String, dynamic>> msgs = []; // oldest -> newest
   final input = TextEditingController();
+  final inputFocus = FocusNode();
+  Map<String, dynamic>? replyTo;
   final scroll = ScrollController();
   StreamSubscription? sub;
   bool loading = true, sending = false, more = true;
@@ -143,7 +145,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   @override
-  void dispose() { sub?.cancel(); typingTimer?.cancel(); scroll.dispose(); super.dispose(); }
+  void dispose() { inputFocus.dispose(); sub?.cancel(); typingTimer?.cancel(); scroll.dispose(); super.dispose(); }
 
   Future<void> load() async {
     final s = context.read<AppState>();
@@ -172,8 +174,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty && image == null) return;
     setState(() => sending = true);
     try {
-      final m = await s.api.sendMessage(cid, text, image: image);
+      final m = await s.api.sendMessage(cid, text, image: image, replyTo: (replyTo?['id'] as num?)?.toInt());
       input.clear();
+      replyTo = null;
       if (!msgs.any((x) => x['id'] == m['id'])) msgs.add(Map<String, dynamic>.from(m));
     } catch (e) {
       final code = e is ApiError ? e.code : 'error';
@@ -216,6 +219,17 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!hasText) return;
       await Clipboard.setData(ClipboardData(text: m['text']));
       if (mounted) toast(context, s.t('copied'));
+      return;
+    }
+    if (pick == 'reply') {
+      if (m['deleted'] == true) return;
+      setState(() => replyTo = Map<String, dynamic>.from(m));
+      inputFocus.requestFocus();
+      return;
+    }
+    if (pick == 'forward') {
+      if (m['deleted'] == true) return;
+      await pickForwardTargets(context, m, exceptConv: cid);
       return;
     }
     if (pick == 'share') {
@@ -326,7 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onAction: _friendOther.isEmpty ? null : _sendFriendRequest,
             onClose: () => setState(() => _friendBanner = null),
           ),
-        ChatComposer(controller: input, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send()),
+        ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(), replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null)),
       ])),
     );
   }
@@ -339,7 +353,10 @@ class ChatComposer extends StatelessWidget {
   final String hint;
   final VoidCallback onPick;
   final VoidCallback onSend;
-  const ChatComposer({super.key, required this.controller, required this.sending, required this.hint, required this.onPick, required this.onSend});
+  final Map<String, dynamic>? replyTo;
+  final VoidCallback? onCancelReply;
+  final FocusNode? focus;
+  const ChatComposer({super.key, required this.controller, required this.sending, required this.hint, required this.onPick, required this.onSend, this.replyTo, this.onCancelReply, this.focus});
 
   @override
   Widget build(BuildContext context) {
@@ -348,7 +365,9 @@ class ChatComposer extends StatelessWidget {
     final line = (dark ? Colors.white : Colors.black).withValues(alpha: 0.06);
     return Container(
       decoration: BoxDecoration(color: dark ? const Color(0xFF14161F) : Colors.white, border: Border(top: BorderSide(color: line))),
-      child: SafeArea(top: false, child: Padding(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (replyTo != null) _ReplyBar(m: replyTo!, onCancel: onCancelReply),
+        SafeArea(top: false, child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Container(
@@ -367,6 +386,7 @@ class ChatComposer extends StatelessWidget {
             decoration: BoxDecoration(color: fieldBg, borderRadius: BorderRadius.circular(22)),
             child: TextField(
               controller: controller,
+              focusNode: focus,
               minLines: 1, maxLines: 4, maxLength: 2000,
               textInputAction: TextInputAction.newline,
               style: const TextStyle(fontSize: 15, height: 1.4),
@@ -400,6 +420,64 @@ class ChatComposer extends StatelessWidget {
           ),
         ]),
       )),
+      ]),
+    );
+  }
+}
+
+/// الرسالة المقتبسة فوق مربع الكتابة.
+class _ReplyBar extends StatelessWidget {
+  final Map<String, dynamic> m;
+  final VoidCallback? onCancel;
+  const _ReplyBar({required this.m, this.onCancel});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final hasImg = m['image'] != null;
+    final txt = '${m['text'] ?? ''}'.trim();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 0),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 4, 6),
+        decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(12)),
+        child: IntrinsicHeight(
+          child: Row(children: [
+            Container(width: 3, decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 8),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('${m['sender_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text(txt.isEmpty && hasImg ? T('photo_msg') : txt, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: t.hintColor)),
+            ])),
+            IconButton(onPressed: onCancel, icon: Icon(Icons.close_rounded, size: 18, color: t.hintColor), visualDensity: VisualDensity.compact),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// الرسالة المقتبسة جوه الفقاعة.
+class _QuoteBlock extends StatelessWidget {
+  final String name, snip;
+  final bool image, mine;
+  final Color fg;
+  const _QuoteBlock({required this.name, required this.snip, required this.image, required this.mine, required this.fg});
+  @override
+  Widget build(BuildContext context) {
+    final label = snip.trim().isEmpty && image ? T('photo_msg') : snip.trim();
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 8, 5),
+      decoration: BoxDecoration(color: mine ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
+      child: IntrinsicHeight(
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 3, decoration: BoxDecoration(color: mine ? Colors.white : kMint, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 8),
+          Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (name.isNotEmpty) Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mine ? Colors.white : kMint, fontWeight: FontWeight.w700, fontSize: 12)),
+            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: 0.88), fontSize: 13, height: 1.3)),
+          ])),
+        ]),
+      ),
     );
   }
 }
@@ -443,6 +521,10 @@ class Bubble extends StatelessWidget {
               bottomStart: Radius.circular(mine ? 18 : 4), bottomEnd: Radius.circular(mine ? 4 : 18))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (showName) Text(m['sender_name'] ?? '', style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13)),
+            if (m['reply_to'] != null && m['deleted'] != true) Padding(
+              padding: EdgeInsets.fromLTRB(hasImage ? 6 : 0, hasImage ? 6 : 0, hasImage ? 6 : 0, 6),
+              child: _QuoteBlock(name: '${m['reply_name'] ?? ''}', snip: '${m['reply_snip'] ?? ''}', image: m['reply_image'] == true, mine: mine, fg: fg),
+            ),
             // الصورة جوه الفقاعة زي واتساب: هامش صغير حوالينها، الكابشن تحتها،
             // والوقت في الركن تحت جوه نفس الفقاعة. مفيش خط إطار.
             if (hasImage) GestureDetector(
@@ -477,6 +559,109 @@ class Bubble extends StatelessWidget {
   }
 }
 
+
+const int kForwardMax = 5;
+
+/// اختيار الشات (أو أكتر، لحد 5) وإعادة توجيه الرسالة ليهم. من غير علامة «محوّلة»، بتتبعت كرسالة عادية منه.
+Future<void> pickForwardTargets(BuildContext context, Map<String, dynamic> m, {int? exceptConv}) async {
+  final s = context.read<AppState>();
+  final picked = await showModalBottomSheet<List<int>>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (ctx) => _ForwardSheet(convs: s.convs.where((c) => c['id'] != exceptConv && !('${c['other_id'] ?? ''}' == 'a11a50f0-0000-4000-8000-000000000001') && !(c['type'] != 'group' && c['other_id'] == null)).toList()),
+  );
+  if (picked == null || picked.isEmpty || !context.mounted) return;
+  var ok = 0;
+  for (final id in picked) {
+    try {
+      await s.api.forwardMessage(id, m);
+      ok++;
+    } catch (_) {}
+  }
+  if (!context.mounted) return;
+  if (ok == picked.length) {
+    toast(context, ok == 1 ? T('forwarded_one') : TP('forwarded_n', {'n': '$ok'}), kind: ToastKind.done);
+  } else {
+    toast(context, T('forward_failed'), kind: ToastKind.error);
+  }
+  s.refreshConvs();
+}
+
+class _ForwardSheet extends StatefulWidget {
+  final List<dynamic> convs;
+  const _ForwardSheet({required this.convs});
+  @override
+  State<_ForwardSheet> createState() => _ForwardSheetState();
+}
+
+class _ForwardSheetState extends State<_ForwardSheet> {
+  final sel = <int>[];
+  final _q = TextEditingController();
+  @override
+  void dispose() { _q.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final q = _q.text.trim();
+    final list = widget.convs.where((c) => q.isEmpty || '${c['name'] ?? ''}'.contains(q)).toList();
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: Column(children: [
+            const SizedBox(height: 14),
+            Text(T('forward_to'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              child: TextField(controller: _q, onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(hintText: T('search_chats'), prefixIcon: const Icon(Icons.search_rounded), isDense: true)),
+            ),
+            Expanded(
+              child: list.isEmpty
+                  ? Center(child: Text(T('no_chats'), style: TextStyle(color: t.hintColor)))
+                  : ListView(children: [
+                      for (final c in list)
+                        CheckboxListTile(
+                          value: sel.contains((c['id'] as num).toInt()),
+                          onChanged: (v) {
+                            final id = (c['id'] as num).toInt();
+                            setState(() {
+                              if (v == true) {
+                                if (sel.length < kForwardMax) sel.add(id); else toast(context, TP('forward_max', {'n': '$kForwardMax'}));
+                              } else { sel.remove(id); }
+                            });
+                          },
+                          secondary: c['type'] == 'group'
+                              ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: '${c['name'] ?? ''}', size: 42)
+                              : Avatar(photo: c['photo'], name: '${c['name'] ?? ''}', size: 42),
+                          title: Text('${c['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          tileColor: sel.contains((c['id'] as num).toInt()) ? t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35) : null,
+                          activeColor: kMint,
+                        ),
+                    ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: sel.isEmpty ? null : () => Navigator.pop(context, List<int>.from(sel)),
+                  child: Text(sel.isEmpty ? T('forward_send') : TP('forward_send_n', {'n': '${sel.length}'})),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
 
 /// خلفية الشات: تدرّج هادي جداً + نقط خفيفة، بتتظبط مع الفاتح والغامق، وبتفضل تحت الفقاعات.
 class ChatWallpaper extends StatelessWidget {

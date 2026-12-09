@@ -804,7 +804,7 @@ class Api {
     return list.reversed.toList();
   }
 
-  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image}) async {
+  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, int? replyTo}) async {
     String? path;
     if (image != null) {
       final ext = image.path.split('.').last;
@@ -815,8 +815,29 @@ class Api {
       'sender_id': uid,
       'text': text,
       if (path != null) 'image': path,
+      if (replyTo != null) 'reply_to': replyTo,
     }).select().single();
     return Map<String, dynamic>.from(row);
+  }
+
+  /// إعادة توجيه رسالة لشات تاني: نص، أو صورة (بتتنسخ لمجلد الشات الجديد عشان اللي هناك يقدر يشوفها).
+  Future<void> forwardMessage(int convId, Map<String, dynamic> m) async {
+    final text = '${m['text'] ?? ''}';
+    String? path;
+    final src = m['image'];
+    if (src != null && '$src'.isNotEmpty) {
+      final bytes = await sb.storage.from('chat').download('$src');
+      final ext = '$src'.contains('.') ? '$src'.split('.').last.toLowerCase() : 'jpg';
+      path = '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final type = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+      await _run(() => sb.storage.from('chat').uploadBinary(path!, bytes, fileOptions: FileOptions(contentType: type, upsert: true)));
+    }
+    await sb.from('messages').insert({
+      'conv_id': convId,
+      'sender_id': uid,
+      'text': text,
+      if (path != null) 'image': path,
+    });
   }
 
   Future<Map<String, dynamic>> setPhoto(XFile x) async {
