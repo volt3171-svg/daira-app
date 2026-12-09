@@ -17,7 +17,9 @@ Future<String?> showMessageContextMenu(
     barrierDismissible: true,
     barrierLabel: 'menu',
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: const Duration(milliseconds: 240),
+    // من غير ده الصفحة كلها بتعمل fade افتراضي: نسخة الرسالة بتتخيّل فوق الأصلية (شبح) والغبش بيطلع فجأة.
+    transitionBuilder: (c, a, b, child) => child,
     pageBuilder: (c, a, b) => _MenuPage(anchor: anchor, bubble: bubble, mine: mine, hasText: hasText, hasImage: hasImage),
   );
 }
@@ -38,7 +40,8 @@ class _MenuPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = ModalRoute.of(context)!.animation!;
-    final curved = CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
+    final curved = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final soft = CurvedAnimation(parent: a, curve: Curves.easeInOut);
     final size = MediaQuery.of(context).size;
     final pad = MediaQuery.of(context).padding;
     final items = <_Item>[
@@ -70,10 +73,10 @@ class _MenuPage extends StatelessWidget {
           child: GestureDetector(
             onTap: () => Navigator.pop(context),
             child: AnimatedBuilder(
-              animation: a,
+              animation: soft,
               builder: (_, __) => BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 16 * a.value, sigmaY: 16 * a.value),
-                child: ColoredBox(color: Colors.black.withValues(alpha: 0.52 * a.value)),
+                filter: ui.ImageFilter.blur(sigmaX: 16 * soft.value, sigmaY: 16 * soft.value),
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.52 * soft.value)),
               ),
             ),
           ),
@@ -82,10 +85,14 @@ class _MenuPage extends StatelessWidget {
           left: anchor.left, top: bubbleTop, width: anchor.width,
           child: ScaleTransition(
             scale: Tween<double>(begin: 1, end: 1.035).animate(curved),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 10))],
+            child: AnimatedBuilder(
+              animation: soft,
+              builder: (_, child) => DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45 * soft.value), blurRadius: 28, offset: const Offset(0, 10))],
+                ),
+                child: child,
               ),
               child: IgnorePointer(child: bubble),
             ),
@@ -94,7 +101,7 @@ class _MenuPage extends StatelessWidget {
         Positioned(
           left: left, top: top, width: menuW,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.85, end: 1).animate(curved),
+            scale: Tween<double>(begin: 0.9, end: 1).animate(curved),
             alignment: anchor.center.dx < size.width / 2 ? Alignment.topLeft : Alignment.topRight,
             child: FadeTransition(
               opacity: CurvedAnimation(parent: a, curve: const Interval(0, 0.6)),
