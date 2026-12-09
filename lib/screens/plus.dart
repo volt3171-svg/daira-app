@@ -184,7 +184,7 @@ class _PlusScreenState extends State<PlusScreen> {
                       if (payTarget.isNotEmpty) TextButton(onPressed: () => _copy(payTarget), child: Text(s.t('copied_copy'))),
                     ])),
                   const SizedBox(height: 12),
-                  TextField(controller: refC, decoration: InputDecoration(labelText: s.t('plus_ref'), border: const OutlineInputBorder()),
+                  TextField(controller: refC, decoration: InputDecoration(labelText: s.t('plus_ref')),
                     textInputAction: TextInputAction.done),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(onPressed: sending ? null : _pick,

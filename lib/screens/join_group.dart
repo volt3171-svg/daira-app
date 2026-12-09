@@ -68,7 +68,7 @@ class _JoinGroupScreenState extends State<JoinGroupScreen> {
           textCapitalization: TextCapitalization.characters,
           textDirection: TextDirection.ltr,
           style: const TextStyle(fontFamily: 'monospace', fontSize: 20, letterSpacing: 4),
-          decoration: InputDecoration(hintText: 'ABC123', filled: true, fillColor: cardColorOf(context), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+          decoration: InputDecoration(hintText: 'ABC123', filled: true, fillColor: cardColorOf(context), border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none)),
           onSubmitted: (_) => _look(),
         ),
         const SizedBox(height: 12),

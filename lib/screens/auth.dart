@@ -258,7 +258,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           obscureText: secret,
           keyboardType: kind,
           textDirection: secret ? TextDirection.ltr : null,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label),
         ),
       );
 

@@ -235,13 +235,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     }
   }
 
+  // عين صغيرة جوه كل حقل بدل الـ checkbox: بتوري وتخفي الباسورد.
   Widget _field(TextEditingController c, String label) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextField(
           controller: c,
           obscureText: !show,
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+          decoration: InputDecoration(
+            labelText: label,
+            suffixIcon: IconButton(
+              tooltip: T('show_password'),
+              icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  size: 20, color: Theme.of(context).hintColor),
+              onPressed: () => setState(() => show = !show),
+            ),
+          ),
         ),
       );
 
@@ -257,14 +266,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         _field(cur, T('current_pw')),
         _field(nw, T('new_password')),
         _field(cf, T('confirm_new_pw')),
-        Row(children: [
-          Checkbox(value: show, activeColor: kMint, onChanged: (v) => setState(() => show = v ?? false)),
-          Text(T('show_password'), style: TextStyle(fontSize: 13.5, color: t.hintColor)),
-        ]),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: busy ? null : _save,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           child: busy
               ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : Text(T('save_password'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
@@ -328,7 +332,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
           controller: email,
           keyboardType: TextInputType.emailAddress,
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(labelText: T('email_new'), border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: T('email_new')),
         ),
         const SizedBox(height: 16),
         FilledButton(

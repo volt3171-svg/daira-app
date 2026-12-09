@@ -347,7 +347,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
               onChanged: _onQ,
               decoration: InputDecoration(hintText: T('search_name_or_user'), prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   filled: true, fillColor: cardColorOf(context),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none)),
             ),
           ),
           const SizedBox(height: 6),

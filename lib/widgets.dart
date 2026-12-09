@@ -77,8 +77,18 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     appBarTheme: AppBarTheme(backgroundColor: scheme.surface, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
     cardTheme: CardThemeData(color: card, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
-    inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: card,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+    // ستايل واحد لكل حقول الكتابة في التطبيق: حواف مدورة، تعبئة ناعمة، ومفيش
+    // إطار أبيض صارخ. وقت التركيز بيظهر إطار رفيع مينت بنفس السماكة فمفيش قفزة.
+    inputDecorationTheme: InputDecorationTheme(
+        filled: true, fillColor: dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7),
+        hintStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 14),
+        labelStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 13.5),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+        disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: kMintText.withValues(alpha: 0.55), width: 1.4)),
+        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: kPink, width: 1.2)),
+        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: kPink, width: 1.4)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         // اللابل بيفضل مكانه: مفيش لابل بيطير لفوق وقت الكتابة
         floatingLabelBehavior: FloatingLabelBehavior.never),

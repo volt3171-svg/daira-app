@@ -77,12 +77,12 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         TextField(
           controller: name, maxLength: 60,
           decoration: InputDecoration(labelText: T('group_name_2'), filled: true, fillColor: cardColorOf(context),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none)),
         ),
         TextField(
           controller: desc, maxLines: 3, maxLength: 300,
           decoration: InputDecoration(labelText: T('group_desc'), hintText: T('group_purpose'), filled: true, fillColor: cardColorOf(context),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none)),
         ),
         const SizedBox(height: 6),
         Container(
