@@ -37,7 +37,8 @@ class _ChatsTab2State extends State<ChatsTab2> {
     final q = _q.text.trim();
     var list = s.convs.where((c) => seg == 0 ? c['type'] != 'group' : c['type'] == 'group').toList();
     if (q.isNotEmpty) list = list.where((c) => _name(c).contains(q)).toList();
-    final pinned = list.where((c) => seg == 0 && _isAssistant(c)).toList();
+    final pinned = list.where((c) => (seg == 0 && _isAssistant(c)) || c['pinned_at'] != null).toList()
+      ..sort((a, b) => (_isAssistant(b) ? 1 : 0) - (_isAssistant(a) ? 1 : 0));
     final rest = list.where((c) => !pinned.contains(c)).toList();
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -87,6 +88,68 @@ class _ChatsTab2State extends State<ChatsTab2> {
     );
   }
 
+  Future<void> _menu(BuildContext context, AppState s, Map c) async {
+    final pinnedNow = c['pinned_at'] != null;
+    final isDm = c['type'] != 'group';
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(height: 8),
+          ListTile(
+            leading: Icon(pinnedNow ? Icons.push_pin_outlined : Icons.push_pin_rounded),
+            title: Text(pinnedNow ? T('unpin_chat') : T('pin_chat')),
+            onTap: () => Navigator.pop(ctx, 'pin'),
+          ),
+          if (isDm)
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: kPink),
+              title: Text(T('clear_chat'), style: const TextStyle(color: kPink, fontWeight: FontWeight.w700)),
+              onTap: () => Navigator.pop(ctx, 'clear'),
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (pick == null || !context.mounted) return;
+    final id = (c['id'] as num).toInt();
+    if (pick == 'pin') {
+      final count = s.convs.where((x) => x['pinned_at'] != null).length;
+      if (!pinnedNow && count >= 3) {
+        toast(context, T('pin_limit'));
+        return;
+      }
+      try {
+        await s.api.rpc('set_chat_pin', {'p_conv': id, 'p_pin': !pinnedNow});
+        await s.refreshConvs();
+      } catch (e) {
+        if (context.mounted) toast(context, '$e'.contains('pin_limit') ? T('pin_limit') : s.err(e), kind: ToastKind.error);
+      }
+      return;
+    }
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(T('clear_chat_q')),
+        content: Text(T('clear_chat_body')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(s.t('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: Text(T('clear_chat'), style: const TextStyle(color: kPink, fontWeight: FontWeight.w700))),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await s.api.rpc('clear_chat', {'p_conv': id});
+      await s.refreshConvs();
+      if (context.mounted) toast(context, T('clear_chat_done'), kind: ToastKind.done);
+    } catch (e) {
+      if (context.mounted) toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
   Widget _section(BuildContext context, String label) => Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 2),
       child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Theme.of(context).hintColor)));
@@ -110,6 +173,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
             ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: name, size: 50)
             : Avatar(photo: c['photo'], name: name, size: 50);
     return InkWell(
+      onLongPress: _isAssistant(c) ? null : () => _menu(context, s, c),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: Map<String, dynamic>.from(c)))).then((_) => s.refreshConvs()),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -130,7 +194,10 @@ class _ChatsTab2State extends State<ChatsTab2> {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? kMintText : dim)),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              if (c['pinned_at'] != null) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.push_pin_rounded, size: 12, color: dim)),
+              Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? kMintText : dim)),
+            ]),
             const SizedBox(height: 6),
             unread > 0 ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle)) : const SizedBox(height: 10),
           ]),
