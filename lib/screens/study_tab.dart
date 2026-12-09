@@ -192,7 +192,7 @@ class StudyView extends StatelessWidget {
           ])),
         ]),
         const SizedBox(height: 10),
-        if (list == null) const Padding(padding: EdgeInsets.symmetric(vertical: 26), child: Center(child: CircularProgressIndicator()))
+        if (list == null) const Padding(padding: EdgeInsets.symmetric(vertical: 26), child: Center(child: DairaLoader(size: 44)))
         else if (list.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 20),
           child: Center(child: Text(s.t('no_spots'), style: TextStyle(color: t.hintColor))))
         else for (final p in list.take(6)) Padding(padding: const EdgeInsets.only(bottom: 10), child: _spotCard(context, s, p)),
@@ -469,7 +469,7 @@ class _StudyRankScreenState extends State<StudyRankScreen> {
     final rows = (rank?['rows'] as List? ?? const []).cast<Map>();
     return Scaffold(
       appBar: AppBar(title: Text(s.t('study_rank'))),
-      body: rank == null ? const Center(child: CircularProgressIndicator())
+      body: rank == null ? const Center(child: DairaLoader())
         : ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 24), children: [
             if ('${rank!['city'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8),
               child: Text('${rank!['city']}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))),

@@ -133,7 +133,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
       ),
       body: TabBarView(controller: tabs, children: [
         RefreshIndicator(onRefresh: _load, child: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : ListView(padding: const EdgeInsets.all(12), children: [
               if (requests.isNotEmpty) ...[
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4), child: Text(s.t('requests'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
@@ -156,7 +156,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
           TextField(controller: _q, decoration: InputDecoration(hintText: s.t('people_hint'), prefixIcon: const Icon(Icons.search)),
             onChanged: (v) { _t?.cancel(); _t = Timer(const Duration(milliseconds: 350), () => _search(v)); }),
           const SizedBox(height: 10),
-          if (searching) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+          if (searching) const Padding(padding: EdgeInsets.all(20), child: Center(child: DairaLoader(size: 44))),
           if (!searching && results.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Text(s.t('search_people'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
           for (final u in results) _row(s, u),
         ]),

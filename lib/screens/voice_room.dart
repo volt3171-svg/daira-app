@@ -6,6 +6,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../api.dart';
 import '../strings.dart';
+import '../widgets.dart';
 
 /// اسم الغرفة على جيتسي. بيتغيّر مع كل ساعة عشان الرابط ميتعادش استخدامه،
 /// وكل اللي في نفس الغرفة في نفس الساعة بيدخلوا نفس المكان.
@@ -107,7 +108,7 @@ class _VoiceRoomScreenState extends State<VoiceRoomScreen> {
                   ),
                 )
               : (_c == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: DairaLoader())
                   : WebViewWidget(controller: _c!)),
     );
   }

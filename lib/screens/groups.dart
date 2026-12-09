@@ -126,7 +126,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    if (g == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (g == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
     final admin = g!['my_role'] == 'admin';
     final members = g!['member_list'] as List;
     return Scaffold(

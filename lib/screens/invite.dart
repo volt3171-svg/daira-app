@@ -56,7 +56,7 @@ class _InviteScreenState extends State<InviteScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('invite_title'))),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
               Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
                 Text(s.t('invite_your_code'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),

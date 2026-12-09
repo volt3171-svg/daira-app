@@ -85,7 +85,7 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
         ])),
         if (busy) const LinearProgressIndicator(minHeight: 2),
         Expanded(child: RefreshIndicator(onRefresh: load, child: list == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : list!.isEmpty
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.menu_book_outlined, s.t(q.text.trim().isEmpty ? 'no_spots' : 'no_nearby')))])
             : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
@@ -209,7 +209,7 @@ class _SpotScreenState extends State<SpotScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final v = d;
-    if (v == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (v == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
     final ratings = (v['ratings'] as List?)?.cast<Map>() ?? const [];
     final avg = (v['avg_stars'] is num) ? (v['avg_stars'] as num).toDouble() : 0.0;
     return Scaffold(
@@ -311,7 +311,7 @@ class _MyFavoriteSpotsScreenState extends State<MyFavoriteSpotsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_favs'))),
       body: RefreshIndicator(onRefresh: load, child: list == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : list!.isEmpty
           ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.bookmark_border_rounded, s.t('no_favs')))])
           : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {

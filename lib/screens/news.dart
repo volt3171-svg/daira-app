@@ -25,7 +25,7 @@ class _NewsTabState extends State<NewsTab> {
     final s = context.watch<AppState>();
     return Scaffold(
       appBar: AppBar(title: Text(s.t('news'))),
-      body: RefreshIndicator(onRefresh: load, child: posts == null ? const Center(child: CircularProgressIndicator())
+      body: RefreshIndicator(onRefresh: load, child: posts == null ? const Center(child: DairaLoader())
         : posts!.isEmpty ? ListView(children: [SizedBox(height: 420, child: EmptyState(Icons.campaign_outlined, s.t('no_news')))])
         : ListView.separated(padding: const EdgeInsets.all(12), itemCount: posts!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
           final p = posts![i];

@@ -81,7 +81,7 @@ class _FootballTabState extends State<FootballTab> {
           child: KindFilter(kind: kind, onChanged: (k) => setState(() => kind = k))),
         if (busy) const LinearProgressIndicator(minHeight: 2),
         Expanded(child: RefreshIndicator(onRefresh: load, child: list == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : (shownList.isEmpty && shownNo.isEmpty)
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.sports_soccer, s.t('no_pitches')))])
             : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), children: [
@@ -410,7 +410,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_bookings')), actions: const [NotifBell()]),
       body: RefreshIndicator(onRefresh: load, child: list == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : list!.isEmpty
           ? ListView(children: [SizedBox(height: 400, child: EmptyState(Icons.event_busy_rounded, s.t('no_bookings')))])
           : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {

@@ -133,7 +133,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
       body: RefreshIndicator(onRefresh: load, child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
         children: [
-          if (list == null) const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: CircularProgressIndicator()))
+          if (list == null) const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: DairaLoader(size: 44)))
           else if (list.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 40),
             child: Center(child: Text(s.t('rooms_none'), textAlign: TextAlign.center,
               style: TextStyle(color: t.hintColor, height: 1.6))))

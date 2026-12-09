@@ -813,3 +813,69 @@ class _AppBgPainter extends CustomPainter {
   bool shouldRepaint(covariant _AppBgPainter old) => false;
 }
 
+/// أنيميشن التحميل: ٣ مربعات بإطار جوّه بعض. كل مربع بيبدأ صغير وشفاف،
+/// بيكبر لـ١٠٠٪ ويلف ٩٠ درجة، وبعدين بيختفي. كل مربع متأخر ثلث المدة عن
+/// اللي قبله، فالتتابع مستمر من غير ما يبان فاصل.
+class DairaLoader extends StatefulWidget {
+  final double size;
+  final Color? color;
+  const DairaLoader({super.key, this.size = 72, this.color});
+  @override
+  State<DairaLoader> createState() => _DairaLoaderState();
+}
+
+class _DairaLoaderState extends State<DairaLoader> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..repeat();
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final col = widget.color ?? (dark ? Colors.white : const Color(0xFF14181F));
+    return SizedBox(
+      width: widget.size, height: widget.size,
+      child: AnimatedBuilder(
+        animation: c,
+        builder: (_, __) => CustomPaint(painter: _LoaderPainter(c.value, col)),
+      ),
+    );
+  }
+}
+
+class _LoaderPainter extends CustomPainter {
+  final double t;
+  final Color color;
+  _LoaderPainter(this.t, this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final side = s.shortestSide;
+    final stroke = side * 0.035;
+    final mid = s.center(Offset.zero);
+    for (var i = 0; i < 3; i++) {
+      var u = (t - i / 3) % 1.0;
+      if (u < 0) u += 1;
+      final grow = Curves.easeOutCubic.transform((u / 0.8).clamp(0.0, 1.0));
+      final scale = 0.15 + 0.85 * grow;
+      final rot = math.pi / 2 * grow;
+      final op = (u < 0.12 ? u / 0.12 : (u > 0.6 ? (1 - (u - 0.6) / 0.4) : 1.0)).clamp(0.0, 1.0);
+      final side2 = (side - stroke) * scale;
+      canvas.save();
+      canvas.translate(mid.dx, mid.dy);
+      canvas.rotate(rot);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: side2, height: side2),
+          Radius.circular(side2 * 0.12),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeJoin = StrokeJoin.round
+          ..color = color.withValues(alpha: op),
+      );
+      canvas.restore();
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _LoaderPainter old) => old.t != t || old.color != color;
+}

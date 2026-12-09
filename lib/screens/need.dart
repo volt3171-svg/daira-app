@@ -67,7 +67,7 @@ class _NeedListScreenState extends State<NeedListScreen> {
         Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(s.t('need_hint'), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)))),
         if (busy) const Padding(padding: EdgeInsets.only(top: 6), child: LinearProgressIndicator(minHeight: 2)),
         Expanded(child: RefreshIndicator(onRefresh: load, child: list == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : list!.isEmpty
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.group_add_outlined, s.t('no_need')))])
             : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
@@ -238,7 +238,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final d = p;
-    if (d == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (d == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
     final mine = d['mine'] == true;
     final taken = (d['taken'] ?? 0) as int, spots = (d['spots'] ?? 0) as int;
     final left = spots - taken;
@@ -346,7 +346,7 @@ class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_requests'))),
       body: RefreshIndicator(onRefresh: load, child: list == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : list!.isEmpty
           ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.assignment_outlined, s.t('no_need')))])
           : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {

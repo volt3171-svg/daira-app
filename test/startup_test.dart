@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:app/api.dart';
 import 'package:app/main.dart';
+import 'package:app/widgets.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -16,7 +17,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(MaterialApp), findsOneWidget);
     // البوابة: قبل ما يخلص init بنعرض سبينر، مش شاشة بيضا ولا كراش.
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(DairaLoader), findsOneWidget);
   });
 
   test('init finishes and marks ready without Supabase configured', () async {

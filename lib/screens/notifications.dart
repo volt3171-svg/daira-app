@@ -99,7 +99,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           IconButton(tooltip: s.t('notif_read_all'), icon: const Icon(Icons.done_all_rounded), onPressed: _readAll),
       ]),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : RefreshIndicator(onRefresh: load, child: items.isEmpty
               ? ListView(children: [Padding(padding: const EdgeInsets.symmetric(vertical: 44), child: EmptyState(Icons.notifications_none_rounded, s.t('notif_empty')))])
               : ListView.separated(

@@ -40,7 +40,7 @@ class _MentorsScreenState extends State<MentorsScreen> {
           controller: _q, decoration: InputDecoration(hintText: T('search_subject_hint'), prefixIcon: Icon(Icons.search)),
           onSubmitted: (_) => load())),
         Expanded(child: RefreshIndicator(onRefresh: load, child: list == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : list!.isEmpty
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.school_outlined, T('no_mentors_yet')))])
             : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (_, i) {
@@ -161,7 +161,7 @@ class _MentorScreenState extends State<MentorScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final d = m;
-    if (d == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (d == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
     final tags = (d['expertise'] as List?)?.cast<String>() ?? const <String>[];
     final req = d['my_request'] as Map?;
     final st = req?['status'];
@@ -239,7 +239,7 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
     final isMentor = d?['my_mentor'] != null;
     return DefaultTabController(length: isMentor ? 2 : 1, child: Scaffold(
       appBar: AppBar(title: Text(T('mentor_requests')), bottom: TabBar(tabs: [Tab(text: T('my_requests')), if (isMentor) Tab(text: T('my_requests_in'))])),
-      body: d == null ? const Center(child: CircularProgressIndicator()) : TabBarView(children: [
+      body: d == null ? const Center(child: DairaLoader()) : TabBarView(children: [
         _list(mine, false),
         if (isMentor) _list(inbox, true),
       ]),

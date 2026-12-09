@@ -178,7 +178,7 @@ class _MyPlacesScreenState extends State<MyPlacesScreen> {
         label: Text(s.t('place_new')),
       ),
       body: RefreshIndicator(onRefresh: load, child: places == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : places!.isEmpty
           ? ListView(children: [
               Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: EmptyState(Icons.storefront_rounded, s.t('no_my_places'))),
@@ -385,7 +385,7 @@ class OwnerPlaceView extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(child: Text(s.t('place_pending_note'), style: const TextStyle(fontSize: 12.5, color: kPink, height: 1.6))),
           ]))),
-        if (units == null) const Padding(padding: EdgeInsets.all(22), child: Center(child: CircularProgressIndicator()))
+        if (units == null) const Padding(padding: EdgeInsets.all(22), child: Center(child: DairaLoader(size: 44)))
         else if (units!.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(s.t('owner_place_hint'), style: TextStyle(fontSize: 12.5, color: t.hintColor, height: 1.6)))
         else for (final u in units!) _unitCard(context, s, u),
@@ -612,7 +612,7 @@ class OwnerSlotsView extends StatelessWidget {
             label: Text(s.t('slots_week_btn'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))))),
         if (slots != null) Padding(padding: const EdgeInsets.fromLTRB(8, 10, 8, 4), child: _dayStrip(context, s, grouped)),
         Expanded(child: slots == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 90), children: [
             if ((grouped[day] ?? const <Map<String, dynamic>>[]).isEmpty) ...[
               const SizedBox(height: 30),
@@ -829,7 +829,7 @@ class OwnerRequestsView extends StatelessWidget {
             selected: filter == f, onSelected: (_) => onFilter(f))),
         ])))),
       body: list == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : rows.isEmpty
           ? ListView(children: [
               const SizedBox(height: 40),

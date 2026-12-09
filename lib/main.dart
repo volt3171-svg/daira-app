@@ -118,7 +118,7 @@ class LammetnaApp extends StatelessWidget {
       darkTheme: buildTheme(Brightness.dark, step: s.appearance),
       builder: (context, child) => WindowSafe(child: child ?? const SizedBox.shrink()),
       home: !s.ready
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const Scaffold(body: Center(child: DairaLoader()))
           : !s.loggedIn
               ? const AuthScreen()
               : s.needsWelcome

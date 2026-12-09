@@ -93,7 +93,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    if (g == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (g == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
     final admin = g!['my_role'] == 'admin';
     final members = (g!['member_list'] as List?) ?? const [];
     final media = ((g!['media'] as List?) ?? const []);
@@ -263,7 +263,7 @@ class _SearchScreenState extends State<_SearchScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: TextField(controller: q, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (_) => run(), decoration: InputDecoration(hintText: T('search_messages'), filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none))),
-      body: busy ? const Center(child: CircularProgressIndicator()) : ListView(children: rows.map((m) => ListTile(
+      body: busy ? const Center(child: DairaLoader()) : ListView(children: rows.map((m) => ListTile(
         title: Text('${m['text'] ?? ''}', maxLines: 3, overflow: TextOverflow.ellipsis),
         subtitle: Text(fmtTime(m['created_at']), style: const TextStyle(fontSize: 11)),
       )).toList()),

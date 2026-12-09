@@ -43,7 +43,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       backgroundColor: kBgDark,
       body: SafeArea(
         child: card == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: DairaLoader())
             : BookingDoneView(card: card!, lang: s.lang, onDone: () => Navigator.pop(context)),
       ),
     );

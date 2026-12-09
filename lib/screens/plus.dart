@@ -103,7 +103,7 @@ class _PlusScreenState extends State<PlusScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('plus_title'))),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
               // current plan
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

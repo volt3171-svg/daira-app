@@ -200,7 +200,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
 
   List<Widget> _unitTiles(AppState s, ThemeData t) {
     if (units == null) {
-      return const [Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: CircularProgressIndicator()))];
+      return const [Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: DairaLoader(size: 44)))];
     }
     if (units!.isEmpty) {
       return [Padding(padding: const EdgeInsets.symmetric(vertical: 12),

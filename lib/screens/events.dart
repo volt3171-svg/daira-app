@@ -57,7 +57,7 @@ class _EventsTabState extends State<EventsTab> {
         ])),
         if (busy) const LinearProgressIndicator(minHeight: 2),
         Expanded(child: RefreshIndicator(onRefresh: load, child: list == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : list!.isEmpty
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.event_outlined, s.t('no_events')))])
             : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
@@ -134,7 +134,7 @@ class _EventScreenState extends State<EventScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final d = e;
-    if (d == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (d == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
     final st = d['my_status'];
     final parts = (d['participants'] as List?)?.cast<Map>() ?? const [];
     final open = d['registration_open'] == true;
@@ -215,7 +215,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_events'))),
       body: RefreshIndicator(onRefresh: load, child: list == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: DairaLoader())
         : list!.isEmpty
           ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.event_available_outlined, s.t('no_events')))])
           : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {

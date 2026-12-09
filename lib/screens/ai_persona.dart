@@ -66,7 +66,7 @@ class _AiPersonaScreenState extends State<AiPersonaScreen> {
           } catch (e) { if (mounted) showToast(context, s.err(e), kind: ToastKind.error); }
         }),
       ]),
-      body: loading ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(14), children: [
+      body: loading ? const Center(child: DairaLoader()) : ListView(padding: const EdgeInsets.all(14), children: [
         Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
             const Icon(Icons.auto_awesome_rounded, color: kPrimary, size: 20),

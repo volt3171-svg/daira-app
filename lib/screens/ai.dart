@@ -548,7 +548,7 @@ class _AiLibraryScreenState extends State<AiLibraryScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('ai_library'))),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: DairaLoader())
           : rows.isEmpty
               ? _emptyState(context, s)
               : ListView.separated(

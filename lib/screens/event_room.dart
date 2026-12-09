@@ -131,7 +131,7 @@ class _EventRoomScreenState extends State<EventRoomScreen> with SingleTickerProv
 
   Widget _bracketView(AppState s) {
     final b = bracket;
-    if (b == null) return const Center(child: CircularProgressIndicator());
+    if (b == null) return const Center(child: DairaLoader());
     final rounds = (b['rounds'] as List?)?.cast<Map>() ?? const [];
     if (rounds.isEmpty) {
       return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [

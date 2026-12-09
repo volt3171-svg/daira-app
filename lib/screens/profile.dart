@@ -299,7 +299,7 @@ class PointsLogScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     return Scaffold(appBar: AppBar(title: Text(s.t('points_history'))), body: FutureBuilder(future: s.api.pointsHistory(), builder: (_, snap) {
-      if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+      if (!snap.hasData) return const Center(child: DairaLoader());
       final log = (snap.data as Map)['log'] as List;
       if (log.isEmpty) return const EmptyState(Icons.history_rounded, '—');
       return ListView(children: log.map((l) => ListTile(
@@ -375,7 +375,7 @@ class _BlockedScreenState extends State<BlockedScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    return Scaffold(appBar: AppBar(title: Text(s.t('blocked_users'))), body: list == null ? const Center(child: CircularProgressIndicator()) : list!.isEmpty ? EmptyState(Icons.block_rounded, s.t('blocked_empty')) :
+    return Scaffold(appBar: AppBar(title: Text(s.t('blocked_users'))), body: list == null ? const Center(child: DairaLoader()) : list!.isEmpty ? EmptyState(Icons.block_rounded, s.t('blocked_empty')) :
       ListView(children: list!.map((u) => ListTile(leading: Avatar(photo: u['photo'], name: u['name']), title: Text(u['name']),
         trailing: TextButton(onPressed: () async { await s.api.unblock('${u['id']}'); load(); }, child: Text(s.t('unblock'))))).toList()));
   }

@@ -318,7 +318,7 @@ class _ChatScreenState extends State<ChatScreen> {
             : null,
       ),
       body: ChatWallpaper(child: Column(children: [
-        Expanded(child: loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(
+        Expanded(child: loading ? const Center(child: DairaLoader()) : ListView.builder(
           controller: scroll, reverse: true, padding: const EdgeInsets.fromLTRB(10, 8, 10, 8), itemCount: msgs.length,
           itemBuilder: (_, i) {
             final m = msgs[msgs.length - 1 - i];
