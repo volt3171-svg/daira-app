@@ -310,10 +310,8 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     if (e.isEmpty) return;
     setState(() => busy = true);
     try {
-      await s.api.changeEmail(e);
-      final me = await s.api.me();
-      s.setMe(me);
-      if (mounted) { toast(context, T('email_changed'), kind: ToastKind.done); Navigator.pop(context); }
+      await s.api.requestEmailChange(e);
+      if (mounted) { toast(context, T('email_change_sent'), kind: ToastKind.done); Navigator.pop(context); }
     } catch (e2) {
       if (mounted) toast(context, s.err(e2), kind: ToastKind.error);
     } finally {

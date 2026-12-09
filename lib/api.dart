@@ -265,7 +265,11 @@ class Api {
   Future<Map<String, dynamic>> usernameAvailable(String u) async =>
       Map<String, dynamic>.from(await rpc('username_available', {'p_username': u}) as Map);
 
-  Future<String> changeEmail(String e) async => '${await rpc('change_my_email', {'p_email': e})}';
+  /// تغيير الإيميل بيتم بتأكيد: سوبابيز بتبعت رسالة على الإيميل القديم
+  /// والجديد، والتغيير مبيحصلش غير لما التأكيد يتم. الرابط بيرجع للتطبيق.
+  Future<void> requestEmailChange(String e) async {
+    await sb.auth.updateUser(UserAttributes(email: e), emailRedirectTo: 'com.daira.app://confirm');
+  }
 
   /// The password-reset function answers 200 for expected failures, but a
   /// misconfigured mailer comes back as a non-2xx, so read the body from the
