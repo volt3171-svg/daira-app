@@ -58,6 +58,14 @@ void main() {
                   Bubble(m: img('wide.png'), mine: true, showName: false, readUpTo: null, onLong: () {}),
                   const SizedBox(height: 10),
                   Bubble(
+                    m: {'id': 2, 'text': 'دي رسالة نص عادي بس، عشان تشوف الشكل جانب بعضه.', 'created_at': now, 'sender_name': 'محمود'},
+                    mine: false,
+                    showName: false,
+                    readUpTo: null,
+                    onLong: () {},
+                  ),
+                  const SizedBox(height: 10),
+                  Bubble(
                     m: img('wide.png', text: 'شوف الصورة دي'),
                     mine: false,
                     showName: false,

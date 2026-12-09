@@ -353,32 +353,41 @@ class Bubble extends StatelessWidget {
     final text = (m['text'] ?? '') as String;
     final screenW = MediaQuery.of(context).size.width;
     final thumbW = (screenW * 0.55).clamp(140.0, 240.0);
-    final imageOnly = m['deleted'] != true && m['image'] != null && text.trim().isEmpty;
+    final hasImage = m['deleted'] != true && m['image'] != null;
+    final pad = hasImage ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 8, 12, 6);
+    final cap = hasImage ? const EdgeInsets.fromLTRB(12, 8, 12, 0) : EdgeInsets.zero;
+    final tpad = hasImage ? const EdgeInsets.fromLTRB(12, 2, 12, 8) : const EdgeInsets.fromLTRB(0, 2, 0, 0);
     return Align(
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: GestureDetector(
         onLongPress: onLong,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 3), constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
-          padding: imageOnly ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 8, 12, 6),
-          decoration: BoxDecoration(color: imageOnly ? Colors.transparent : bg, borderRadius: BorderRadiusDirectional.only(
+          padding: pad,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadiusDirectional.only(
               topStart: const Radius.circular(18), topEnd: const Radius.circular(18),
               bottomStart: Radius.circular(mine ? 18 : 4), bottomEnd: Radius.circular(mine ? 4 : 18))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (showName) Text(m['sender_name'] ?? '', style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13)),
-            if (m['image'] != null) Padding(padding: EdgeInsets.only(bottom: imageOnly ? 0 : 4, top: imageOnly ? 0 : 2), child: GestureDetector(
+            // الصورة جوه الفقاعة زي واتساب: هامش صغير حوالينها، الكابشن تحتها،
+            // والوقت في الركن تحت جوه نفس الفقاعة. مفيش خط إطار.
+            if (hasImage) GestureDetector(
                 onTap: () => openImageViewer(context, '${m['image']}'),
-                // الصورة بحد أقصى للعرض والطول، والنسبة بتتحفظ، ومفيش إطار حواليها.
                 child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: thumbW, maxHeight: 260),
-                    child: ClipRRect(borderRadius: BorderRadius.circular(16),
+                    child: ClipRRect(borderRadius: BorderRadiusDirectional.only(
+                        topStart: const Radius.circular(18), topEnd: const Radius.circular(18),
+                        bottomStart: Radius.zero, bottomEnd: Radius.zero),
                         child: SignedImage(bucket: 'chat', path: m['image'], cacheWidth: 700, fit: BoxFit.scaleDown,
-                            fallback: SizedBox(width: thumbW, height: 140, child: const Icon(Icons.image_rounded))))))),
-            if (text.isNotEmpty) Text(text, style: TextStyle(color: fg, fontSize: 16, height: 1.35)),
-            Align(alignment: AlignmentDirectional.centerEnd, widthFactor: 1, heightFactor: 1,
+                            fallback: SizedBox(width: thumbW, height: 140, child: const Icon(Icons.image_rounded)))))),
+            if (text.isNotEmpty) Padding(padding: cap,
+                child: Text(text, style: TextStyle(color: fg, fontSize: 16, height: 1.35))),
+            Padding(padding: tpad,
+                child: Align(alignment: AlignmentDirectional.centerEnd, widthFactor: 1, heightFactor: 1,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(fmtTime(m['created_at']), style: TextStyle(color: fg.withOpacity(0.6), fontSize: 11)),
-                  if (mine) ...[
+                  // في فقاعة الصورة الوقت بس؛ علامات القراءة في المحادثات بس.
+                  if (mine && !hasImage) ...[
                     const SizedBox(width: 4),
                     Icon(
                       ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? Icons.done_all_rounded : Icons.done_rounded,
@@ -386,7 +395,7 @@ class Bubble extends StatelessWidget {
                       color: ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? kInk : fg.withOpacity(0.6),
                     ),
                   ],
-                ])),
+                ]))),
           ]),
         ),
       ),
