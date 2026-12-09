@@ -51,21 +51,35 @@ class _MenuPage extends StatelessWidget {
       const _Item(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),
       if (mine) const _Item(Icons.delete_forever_rounded, 'حذف عند الكل', 'delete', danger: true),
     ];
-    const menuW = 248.0, rowH = 50.0, gap = 10.0;
+    const menuW = 182.0, rowH = 42.0, gap = 14.0, edge = 10.0;
     final menuH = items.length * rowH;
-    var top = anchor.bottom + gap;
-    final maxBottom = size.height - pad.bottom - 12;
+    final spaceL = anchor.left - edge - gap;
+    final spaceR = size.width - anchor.right - edge - gap;
+    final side = spaceR >= spaceL ? 1 : -1; // 1: يمين الرسالة، -1: شمالها
+    final fitsSide = (side == 1 ? spaceR : spaceL) >= menuW;
     var bubbleTop = anchor.top;
-    // لو القايمة مش جايبة تحت الرسالة، نطلّع الاتنين لفوق.
-    if (top + menuH > maxBottom) {
-      final shift = top + menuH - maxBottom;
-      bubbleTop = (anchor.top - shift).clamp(pad.top + 8, anchor.top);
-      top = bubbleTop + anchor.height + gap;
-      if (top + menuH > maxBottom) top = maxBottom - menuH;
+    double left, top;
+    Alignment origin;
+    if (fitsSide) {
+      // جنب الرسالة، على نص ارتفاعها، جوه الشاشة.
+      left = side == 1 ? anchor.right + gap : anchor.left - gap - menuW;
+      top = (anchor.center.dy - menuH / 2).clamp(pad.top + edge, size.height - pad.bottom - edge - menuH);
+      origin = side == 1 ? Alignment.centerLeft : Alignment.centerRight;
+    } else {
+      // رسالة عريضة مفيش جنبها مكان: القايمة تحتها (أو فوقها لو مفيش تحت).
+      top = anchor.bottom + gap;
+      final maxBottom = size.height - pad.bottom - edge;
+      if (top + menuH > maxBottom) {
+        final shift = top + menuH - maxBottom;
+        bubbleTop = (anchor.top - shift).clamp(pad.top + 8, anchor.top);
+        top = bubbleTop + anchor.height + gap;
+        if (top + menuH > maxBottom) top = maxBottom - menuH;
+      }
+      left = (anchor.center.dx < size.width / 2)
+          ? anchor.left.clamp(edge, size.width - menuW - edge)
+          : (anchor.right - menuW).clamp(edge, size.width - menuW - edge);
+      origin = anchor.center.dx < size.width / 2 ? Alignment.topLeft : Alignment.topRight;
     }
-    final left = (anchor.center.dx < size.width / 2)
-        ? anchor.left.clamp(12.0, size.width - menuW - 12)
-        : (anchor.right - menuW).clamp(12.0, size.width - menuW - 12);
     return Material(
       type: MaterialType.transparency,
       child: Stack(children: [
@@ -102,11 +116,11 @@ class _MenuPage extends StatelessWidget {
           left: left, top: top, width: menuW,
           child: ScaleTransition(
             scale: Tween<double>(begin: 0.9, end: 1).animate(curved),
-            alignment: anchor.center.dx < size.width / 2 ? Alignment.topLeft : Alignment.topRight,
+            alignment: origin,
             child: FadeTransition(
               opacity: CurvedAnimation(parent: a, curve: const Interval(0, 0.6)),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 child: BackdropFilter(
                   filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: Container(
@@ -119,12 +133,12 @@ class _MenuPage extends StatelessWidget {
                           child: SizedBox(
                             height: rowH,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
                               child: Row(children: [
                                 Expanded(child: Text(items[i].label, style: TextStyle(
-                                    fontSize: 15.5, fontWeight: FontWeight.w600,
+                                    fontSize: 13.5, fontWeight: FontWeight.w600,
                                     color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.95)))),
-                                Icon(items[i].icon, size: 20, color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.85)),
+                                Icon(items[i].icon, size: 17, color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.85)),
                               ]),
                             ),
                           ),

@@ -14,10 +14,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '_harness.dart';
 
 void main() {
-  for (final after in [false, true]) {
-    testWidgets('menu ${after ? 'after' : 'before'}', (tester) async {
+  for (final side in ['left', 'right']) {
+    const after = true;
+    testWidgets('menu $side', (tester) async {
       await loadPreviewFonts();
-      tester.view.physicalSize = const Size(1080, 2000);
+      tester.view.physicalSize = const Size(1176, 2550);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
       ui.Image? img;
@@ -43,7 +44,7 @@ void main() {
               body: SafeArea(child: ListView(padding: const EdgeInsets.all(12), children: [
                 Bubble(m: other, mine: false, showName: false, readUpTo: null, onLong: () {}),
                 const SizedBox(height: 8),
-                Bubble(key: key, m: msg, mine: false, showName: false, readUpTo: null, onLong: () {}),
+                Bubble(key: key, m: msg, mine: side == 'right', showName: false, readUpTo: null, onLong: () {}),
                 const SizedBox(height: 8),
                 Bubble(m: {'id': 3, 'text': 'شكرا', 'created_at': now}, mine: true, showName: false, readUpTo: null, onLong: () {}),
               ])),
@@ -56,18 +57,15 @@ void main() {
       final rb = tester.renderObject<RenderBox>(find.descendant(of: find.byKey(key), matching: find.byType(GestureDetector)).first);
       final rect = rb.localToGlobal(Offset.zero) & rb.size;
       if (after) {
-        showMessageContextMenu(ctx, anchor: rect, mine: true, hasText: false, hasImage: true,
-            bubble: Bubble(m: msg, mine: false, showName: false, readUpTo: null, onLong: () {}));
-      } else {
-        showModalBottomSheet<String>(context: ctx, backgroundColor: Colors.transparent,
-            builder: (_) => MessageActionsSheet(mine: true, onPick: (_) {}));
+        showMessageContextMenu(ctx, anchor: rect, mine: side == 'right', hasText: false, hasImage: true,
+            bubble: Bubble(m: msg, mine: side == 'right', showName: false, readUpTo: null, onLong: () {}));
       }
       await tester.pumpAndSettle();
       final b = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
       await tester.runAsync(() async {
-        final im = await b.toImage(pixelRatio: 1.5);
+        final im = await b.toImage(pixelRatio: 1.0);
         final bytes = await im.toByteData(format: ui.ImageByteFormat.png);
-        File('/downloads/ios_menu_${after ? 'after' : 'before'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+        File('/downloads/ios_menu_side_$side.png').writeAsBytesSync(bytes!.buffer.asUint8List());
       });
     });
   }
