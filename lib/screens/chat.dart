@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import 'message_actions.dart';
 import 'image_viewer.dart';
 import 'ai.dart';
 import 'people.dart';
@@ -194,12 +197,66 @@ class _ChatScreenState extends State<ChatScreen> {
     if (DateTime.now().difference(_lastTyping).inSeconds > 2) { _lastTyping = DateTime.now(); context.read<AppState>().sendTyping(cid); }
   }
 
-  void messageMenu(Map<String, dynamic> m, bool mine) {
+  Future<void> messageMenu(Map<String, dynamic> m, bool mine) async {
     final s = context.read<AppState>();
-    showModalBottomSheet(context: context, builder: (_) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      if ((m['text'] ?? '').isNotEmpty) ListTile(leading: const Icon(Icons.copy_rounded), title: Text(s.t('copy')), onTap: () { Clipboard.setData(ClipboardData(text: m['text'])); Navigator.pop(context); }),
-      if (!mine) ListTile(leading: const Icon(Icons.flag_rounded, color: kPink), title: Text(s.t('report')), onTap: () { Navigator.pop(context); reportDialog(context, s, 'message', m['id']); }),
-    ])));
+    final hasText = (m['text'] ?? '').toString().trim().isNotEmpty;
+    final hasImg = m['image'] != null && m['deleted'] != true;
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MessageActionsSheet(mine: mine, onPick: (v) => Navigator.pop(context, v)),
+    );
+    if (pick == null || !mounted) return;
+
+    if (pick == 'copy') {
+      if (!hasText) return;
+      await Clipboard.setData(ClipboardData(text: m['text']));
+      if (mounted) toast(context, s.t('copied'));
+      return;
+    }
+    if (pick == 'share') {
+      if (hasText) await Share.share(m['text']);
+      return;
+    }
+    if (pick == 'save') {
+      if (!hasImg) return;
+      try {
+        final bytes = await s.api.sb.storage.from('chat').download(m['image']);
+        await Gal.putImageBytes(bytes, album: 'Daira');
+        if (mounted) toast(context, s.t('image_saved'), kind: ToastKind.done);
+      } catch (_) {
+        if (mounted) toast(context, s.t('save_failed'));
+      }
+      return;
+    }
+    if (pick == 'hide') {
+      try {
+        await s.api.rpc('hide_message', {'p_id': m['id']});
+        if (mounted) setState(() => msgs.removeWhere((x) => x['id'] == m['id']));
+      } catch (_) {}
+      return;
+    }
+    if (pick == 'delete') {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(s.t('delete_for_all_q')),
+          content: Text(s.t('delete_for_all_body')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+            TextButton(onPressed: () => Navigator.pop(c, true),
+                child: Text(s.t('delete'), style: const TextStyle(color: kPink, fontWeight: FontWeight.w700))),
+          ],
+        ),
+      );
+      if (yes != true) return;
+      try {
+        await s.api.rpc('delete_message_for_all', {'p_id': m['id']});
+        if (mounted) setState(() { m['deleted'] = true; m['text'] = ''; m['image'] = null; });
+      } catch (_) {}
+      return;
+    }
+    if (pick == 'report') reportDialog(context, s, 'message', m['id']);
   }
 
   @override

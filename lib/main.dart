@@ -43,9 +43,14 @@ void main() {
   st.init().then((_) => initPush(st.api)).catchError((_) {});
   // رابط تأكيد تغيير الإيميل: بيكمّل الجلسة وبيرجّع المستخدم للإعدادات.
   Future<void> handleConfirm(Uri uri) async {
+    final token = (uri.queryParameters['t'] ?? '').trim();
+    if (token.isEmpty) return;
     try {
-      await st.api.sb.auth.getSessionFromUrl(uri);
-      try { final me = await st.api.me(); st.setMe(me); } catch (_) {}
+      final ok = await st.api.confirmEmailChange(token);
+      if (ok) {
+        try { await st.api.sb.auth.refreshSession(); } catch (_) {}
+        try { final me = await st.api.me(); st.setMe(me); } catch (_) {}
+      }
       navKey.currentState?.push(MaterialPageRoute(builder: (_) => SettingsV2()));
     } catch (_) {}
   }

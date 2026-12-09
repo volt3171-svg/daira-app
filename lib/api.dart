@@ -267,8 +267,31 @@ class Api {
 
   /// تغيير الإيميل بيتم بتأكيد: سوبابيز بتبعت رسالة على الإيميل القديم
   /// والجديد، والتغيير مبيحصلش غير لما التأكيد يتم. الرابط بيرجع للتطبيق.
+  Future<Map<String, dynamic>> emailChange(String action, Map<String, dynamic> body) async {
+    try {
+      final res = await sb.functions.invoke('email-change', body: {'action': action, ...body});
+      final d = res.data;
+      if (d is Map) return Map<String, dynamic>.from(d);
+      return {'ok': false, 'reason': 'error'};
+    } catch (e) {
+      try {
+        final d = (e as dynamic).details;
+        if (d is Map) return Map<String, dynamic>.from(d);
+      } catch (_) {}
+      return {'ok': false, 'reason': 'network'};
+    }
+  }
+
+  /// بيطلب تغيير الإيميل: الرسالة بتروح على الإيميل القديم، ومفيش أي تغيير
+  /// بيحصل غير لما صاحب الحساب يفتح رابط التأكيد.
   Future<void> requestEmailChange(String e) async {
-    await sb.auth.updateUser(UserAttributes(email: e), emailRedirectTo: 'com.daira.app://confirm');
+    final r = await emailChange('request', {'email': e});
+    if (r['ok'] != true) throw ApiError('${r['reason'] ?? 'error'}');
+  }
+
+  Future<bool> confirmEmailChange(String token) async {
+    final r = await emailChange('confirm', {'token': token});
+    return r['ok'] == true;
   }
 
   /// The password-reset function answers 200 for expected failures, but a
