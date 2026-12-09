@@ -14,6 +14,12 @@ const cors = {
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+// كل إرسال بيتسجل: عشان نقدر نثبت إن الرسالة خرجت ولا لأ، ومن غير ما نعطّل التغيير.
+const logSend = async (admin: any, kind: string, to: string, ok: boolean, detail: string, extra: Record<string, unknown> = {}) => {
+  try {
+    await admin.from('email_send_log').insert({ kind, to_addr: to, ok, detail: detail.slice(0, 600), ...extra });
+  } catch { /* التسجيل عمره ما يوقف التغيير */ }
+};
 async function sha(v: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -120,13 +126,17 @@ Deno.serve(async (req) => {
 
     const link = `com.daira.app://confirm?t=${token}`;
     try {
-      await transport().sendMail({
+      const info = await transport().sendMail({
         from: `Daira <${GMAIL_USER}>`, to: oldEmail, subject: 'تأكيد تغيير إيميلك في دايرة',
         text: `انت طلبت تغيّر إيميل حسابك في دايرة.\nمن: ${oldEmail}\nإلى: ${newEmail}\nافتح الرابط ده خلال ساعة عشان نكمّل التغيير:\n${link}\n\nلو مش انت اللي طلبت، متعملش حاجة: إيميلك القديم هيفضل هو اللي بتدخل بيه ومش هيتغير حاجة.\n\nدايرة · Daira`,
         html: card('تأكيد تغيير إيميلك في دايرة', `من: <span dir="ltr" style="unicode-bidi:isolate;">${oldEmail}</span><br>إلى: <span dir="ltr" style="unicode-bidi:isolate;">${newEmail}</span>`, link),
         attachments: [{ filename: 'daira.png', content: LOGO_B64, encoding: 'base64', cid: 'dairalogo' }],
       });
-    } catch (e) { return json({ ok: false, reason: 'send_failed', detail: String(e) }, 500); }
+      await logSend(admin, 'confirm_request', oldEmail, true, String((info as any)?.response ?? 'accepted'), { user_id: user.id, new_email: newEmail, message_id: String((info as any)?.messageId ?? '') });
+    } catch (e) {
+      await logSend(admin, 'confirm_request', oldEmail, false, String(e), { user_id: user.id, new_email: newEmail });
+      return json({ ok: false, reason: 'send_failed', detail: String(e) }, 500);
+    }
     return json({ ok: true, sent: true });
   }
 
@@ -146,13 +156,14 @@ Deno.serve(async (req) => {
     await admin.from('email_changes').update({ used_at: new Date().toISOString() }).eq('id', row.id);
 
     try {
-      await transport().sendMail({
+      const info2 = await transport().sendMail({
         from: `Daira <${GMAIL_USER}>`, to: row.new_email, subject: 'إيميلك في دايرة اتغيّر',
         text: `الإيميل ده بقى إيميل حسابك في دايرة بدل ${row.old_email}. من دلوقتي بتدخل بيه.\nلو مش انت اللي عملت التغيير، كلّمنا على طول.\n\nدايرة · Daira`,
         html: noticeCard(row.new_email, row.old_email),
         attachments: [{ filename: 'daira.png', content: LOGO_B64, encoding: 'base64', cid: 'dairalogo' }],
       });
-    } catch { /* التغيير تم خلاص، والإشعار مش هيفشّله */ }
+      await logSend(admin, 'change_notice', row.new_email, true, String((info2 as any)?.response ?? 'accepted'), { user_id: row.user_id, message_id: String((info2 as any)?.messageId ?? '') });
+    } catch (e) { await logSend(admin, 'change_notice', row.new_email, false, String(e), { user_id: row.user_id }); }
 
     return json({ ok: true, changed: true });
   }
