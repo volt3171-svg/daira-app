@@ -21,7 +21,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final tabs = [HomeTab(), FootballTab(), StudyTab(), ChatsTab2(), ProfileTab()];
+    final tabs = [HomeTab(), ChatsTab2(), StudyTab(), FootballTab(), ProfileTab()];
     return Scaffold(
       body: Stack(children: [
         IndexedStack(index: tab, children: tabs),
@@ -32,9 +32,9 @@ class _HomeScreenState extends State<HomeScreen> {
         onSelect: (i) => setState(() => tab = i),
         items: [
           DairaNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: T('home_word')),
-          DairaNavItem(icon: Icons.sports_soccer_outlined, selectedIcon: Icons.sports_soccer_rounded, label: T('football')),
-          DairaNavItem(icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book_rounded, label: T('ev_study')),
           DairaNavItem(icon: Icons.chat_bubble_outline_rounded, selectedIcon: Icons.chat_bubble_rounded, label: T('chat_word'), badge: s.unreadTotal),
+          DairaNavItem(icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book_rounded, label: T('ev_study')),
+          DairaNavItem(icon: Icons.sports_soccer_outlined, selectedIcon: Icons.sports_soccer_rounded, label: T('football')),
           DairaNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: T('profile')),
         ],
       ),
