@@ -204,7 +204,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => MessageActionsSheet(mine: mine, onPick: (v) => Navigator.pop(context, v)),
+      builder: (_) => MessageActionsSheet(mine: mine, hasText: hasText, hasImage: hasImg, onPick: (v) => Navigator.pop(context, v)),
     );
     if (pick == null || !mounted) return;
 
@@ -222,6 +222,9 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!hasImg) return;
       try {
         final bytes = await s.api.sb.storage.from('chat').download(m['image']);
+        if (!await Gal.hasAccess(toAlbum: true)) {
+          if (!await Gal.requestAccess(toAlbum: true)) throw Exception('no_access');
+        }
         await Gal.putImageBytes(bytes, album: 'Daira');
         if (mounted) toast(context, s.t('image_saved'), kind: ToastKind.done);
       } catch (_) {

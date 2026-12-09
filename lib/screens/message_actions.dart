@@ -4,8 +4,10 @@ import 'package:app/widgets.dart';
 /// اختيارات الرسالة لما تضغط عليها ضغطة طويلة.
 /// «حذف عند الكل» بتظهر لصاحب الرسالة بس.
 class MessageActionsSheet extends StatelessWidget {
-  const MessageActionsSheet({super.key, required this.mine, required this.onPick});
+  const MessageActionsSheet({super.key, required this.mine, required this.onPick, this.hasText = true, this.hasImage = true});
   final bool mine;
+  final bool hasText;
+  final bool hasImage;
   final ValueChanged<String> onPick;
 
   @override
@@ -29,9 +31,9 @@ class MessageActionsSheet extends StatelessWidget {
             width: 38, height: 4,
             decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)),
           ),
-          row(Icons.copy_rounded, 'انسخ', 'copy'),
-          row(Icons.ios_share_rounded, 'ابعتها لحد تاني', 'share'),
-          row(Icons.download_rounded, 'احفظ الصورة', 'save'),
+          if (hasText) row(Icons.copy_rounded, 'انسخ', 'copy'),
+          if (hasText) row(Icons.ios_share_rounded, 'ابعتها لحد تاني', 'share'),
+          if (hasImage) row(Icons.download_rounded, 'احفظ الصورة', 'save'),
           row(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),
           if (mine) row(Icons.delete_forever_rounded, 'حذف عند الكل', 'delete', color: kPink),
           const SizedBox(height: 6),
