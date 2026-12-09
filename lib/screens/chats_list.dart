@@ -97,7 +97,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
     final pick = await showMessageContextMenu(
       context,
       anchor: rect,
-      bubble: ColoredBox(color: Theme.of(context).colorScheme.surface, child: _row(context, s, c, menu: false)),
+      bubble: ColoredBox(color: Theme.of(context).colorScheme.surface, child: _row(context, s, c, menu: false, lifted: true)),
       custom: [
         ContextMenuItem(pinnedNow ? Icons.push_pin_outlined : Icons.push_pin_rounded, pinnedNow ? T('unpin_chat') : T('pin_chat'), 'pin'),
         if (isDm) ContextMenuItem(Icons.delete_outline_rounded, T('clear_chat'), 'clear', danger: true),
@@ -144,7 +144,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 2),
       child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Theme.of(context).hintColor)));
 
-  Widget _row(BuildContext context, AppState s, Map c, {bool menu = true}) {
+  Widget _row(BuildContext context, AppState s, Map c, {bool menu = true, bool lifted = false}) {
     final t = Theme.of(context);
     final last = c['last'];
     final unread = (c['unread'] ?? 0) as int;
@@ -174,16 +174,16 @@ class _ChatsTab2State extends State<ChatsTab2> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15.5, fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w700, color: gone ? dim : null)),
-              const SizedBox(height: 3),
-              Row(children: [
+              if (!lifted) const SizedBox(height: 3),
+              if (!lifted) Row(children: [
                 if (mine) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.done_rounded, size: 14, color: dim)),
                 Expanded(child: Text(preview.isEmpty ? (group ? T('start_chat_in_group') : s.t('no_messages')) : preview,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: dim))),
               ]),
             ]),
           ),
-          const SizedBox(width: 8),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          if (!lifted) const SizedBox(width: 8),
+          if (!lifted) Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (c['pinned_at'] != null) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.push_pin_rounded, size: 12, color: dim)),
               Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? kMintText : dim)),
