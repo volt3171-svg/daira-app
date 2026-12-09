@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+import 'package:app/widgets.dart';
+
+/// اختيارات الرسالة لما تضغط عليها ضغطة طويلة.
+/// «حذف عند الكل» بتظهر لصاحب الرسالة بس.
+class MessageActionsSheet extends StatelessWidget {
+  const MessageActionsSheet({super.key, required this.mine, required this.onPick});
+  final bool mine;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final card = dark ? const Color(0xFF1F2330) : Colors.white;
+    Widget row(IconData ic, String label, String value, {Color? color}) => ListTile(
+          leading: Icon(ic, size: 21, color: color ?? Theme.of(context).hintColor),
+          title: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color)),
+          onTap: () => onPick(value),
+        );
+    return Material(
+      color: card,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            margin: const EdgeInsets.only(top: 8, bottom: 4),
+            width: 38, height: 4,
+            decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)),
+          ),
+          row(Icons.copy_rounded, 'انسخ', 'copy'),
+          row(Icons.ios_share_rounded, 'ابعتها لحد تاني', 'share'),
+          row(Icons.download_rounded, 'احفظ الصورة', 'save'),
+          row(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),
+          if (mine) row(Icons.delete_forever_rounded, 'حذف عند الكل', 'delete', color: kPink),
+          const SizedBox(height: 6),
+        ]),
+      ),
+    );
+  }
+}

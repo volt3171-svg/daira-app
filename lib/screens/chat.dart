@@ -352,7 +352,7 @@ class Bubble extends StatelessWidget {
     final fg = mine ? Colors.white : (dark ? Colors.white : Colors.black87);
     final text = (m['text'] ?? '') as String;
     final screenW = MediaQuery.of(context).size.width;
-    final thumbW = (screenW * 0.58).clamp(120.0, 260.0);
+    final thumbW = (screenW * 0.55).clamp(140.0, 240.0);
     final imageOnly = m['deleted'] != true && m['image'] != null && text.trim().isEmpty;
     return Align(
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
@@ -360,16 +360,20 @@ class Bubble extends StatelessWidget {
         onLongPress: onLong,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 3), constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
-          padding: imageOnly ? const EdgeInsets.all(4) : const EdgeInsets.fromLTRB(12, 8, 12, 6),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadiusDirectional.only(
+          padding: imageOnly ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 8, 12, 6),
+          decoration: BoxDecoration(color: imageOnly ? Colors.transparent : bg, borderRadius: BorderRadiusDirectional.only(
               topStart: const Radius.circular(18), topEnd: const Radius.circular(18),
               bottomStart: Radius.circular(mine ? 18 : 4), bottomEnd: Radius.circular(mine ? 4 : 18))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (showName) Text(m['sender_name'] ?? '', style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13)),
-            if (m['image'] != null) Padding(padding: const EdgeInsets.only(bottom: 4, top: 2), child: GestureDetector(
+            if (m['image'] != null) Padding(padding: EdgeInsets.only(bottom: imageOnly ? 0 : 4, top: imageOnly ? 0 : 2), child: GestureDetector(
                 onTap: () => openImageViewer(context, '${m['image']}'),
-                child: ClipRRect(borderRadius: BorderRadius.circular(12),
-                    child: SignedImage(bucket: 'chat', path: m['image'], width: 230, cacheWidth: 700, fallback: const SizedBox(width: 230, height: 120, child: Icon(Icons.image_rounded)))))),
+                // الصورة بحد أقصى للعرض والطول، والنسبة بتتحفظ، ومفيش إطار حواليها.
+                child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: thumbW, maxHeight: 260),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(16),
+                        child: SignedImage(bucket: 'chat', path: m['image'], cacheWidth: 700, fit: BoxFit.scaleDown,
+                            fallback: SizedBox(width: thumbW, height: 140, child: const Icon(Icons.image_rounded))))))),
             if (text.isNotEmpty) Text(text, style: TextStyle(color: fg, fontSize: 16, height: 1.35)),
             Align(alignment: AlignmentDirectional.centerEnd, widthFactor: 1, heightFactor: 1,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [

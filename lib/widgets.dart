@@ -449,7 +449,10 @@ class SignedImage extends StatefulWidget {
   final double? width, height;
   final int? cacheWidth;
   final Widget? fallback;
-  const SignedImage({super.key, required this.bucket, required this.path, this.width, this.height, this.cacheWidth, this.fallback});
+  final BoxFit fit;
+  /// للاختبارات والصور التوضيحية بس: لو اتحط، بيترسم من غير شبكة.
+  static Widget Function(String path, BoxFit fit)? debugBuilder;
+  const SignedImage({super.key, required this.bucket, required this.path, this.width, this.height, this.cacheWidth, this.fallback, this.fit = BoxFit.cover});
   @override
   State<SignedImage> createState() => _SignedImageState();
 }
@@ -464,11 +467,15 @@ class _SignedImageState extends State<SignedImage> {
     if (o.path != widget.path) f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
   }
   @override
-  Widget build(BuildContext context) => FutureBuilder<String?>(future: f, builder: (_, snap) {
-    final fb = widget.fallback ?? SizedBox(width: widget.width, height: widget.height);
-    if (!snap.hasData || snap.data == null) return fb;
-    return Image.network(snap.data!, width: widget.width, height: widget.height, fit: BoxFit.cover, cacheWidth: widget.cacheWidth, errorBuilder: (_, __, ___) => fb);
-  });
+  Widget build(BuildContext context) {
+    final dbg = SignedImage.debugBuilder;
+    if (dbg != null) return dbg(widget.path, widget.fit);
+    return FutureBuilder<String?>(future: f, builder: (_, snap) {
+      final fb = widget.fallback ?? SizedBox(width: widget.width, height: widget.height);
+      if (!snap.hasData || snap.data == null) return fb;
+      return Image.network(snap.data!, width: widget.width, height: widget.height, fit: widget.fit, cacheWidth: widget.cacheWidth, errorBuilder: (_, __, ___) => fb);
+    });
+  }
 }
 
 const _arDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
