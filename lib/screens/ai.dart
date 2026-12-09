@@ -264,6 +264,8 @@ class _AiScreenState extends State<AiScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fieldBg = dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7);
     final left = (status?['remaining'] as num?)?.toInt();
     final limit = (status?['limit'] as num?)?.toInt();
     final pct = (left != null && limit != null && limit > 0) ? (((limit - left) / limit) * 100).round() : null;
@@ -277,10 +279,9 @@ class _AiScreenState extends State<AiScreen> {
             Text(s.t('ai_header_title'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
             Text(
-              [
-                if (personaLabel != null && personaLabel!.isNotEmpty) personaLabel!,
-                if (left != null) s.t('ai_left_msgs').replaceAll('{n}', '${left}'),
-              ].join(' · '),
+              left != null
+                  ? s.t('ai_left_msgs').replaceAll('{n}', '$left')
+                  : (personaLabel ?? ''),
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.normal, color: Theme.of(context).hintColor),
             ),
@@ -327,7 +328,7 @@ class _AiScreenState extends State<AiScreen> {
                 Align(
                   alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                   child: Container(
-                    margin: const EdgeInsets.only(top: 4),
+                    margin: EdgeInsets.only(top: (older == null || '${older['role']}' != role) ? 12 : 4),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
                     decoration: BoxDecoration(
@@ -376,32 +377,39 @@ class _AiScreenState extends State<AiScreen> {
           padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(color: Theme.of(context).cardTheme.color, shape: BoxShape.circle),
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
               child: IconButton(
                 padding: EdgeInsets.zero,
                 tooltip: s.t('ai_attach_hint'),
                 onPressed: busy ? null : _attach,
-                icon: const Icon(Icons.add_rounded, size: 22),
+                icon: Icon(Icons.attach_file_rounded, size: 20, color: Theme.of(context).hintColor),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(child: Container(
               constraints: const BoxConstraints(minHeight: 44),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: Theme.of(context).cardTheme.color, borderRadius: BorderRadius.circular(22)),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: fieldBg, borderRadius: BorderRadius.circular(22)),
               child: TextField(
                 controller: _input, minLines: 1, maxLines: 5,
                 textInputAction: TextInputAction.newline,
+                style: const TextStyle(fontSize: 15, height: 1.4),
                 decoration: InputDecoration(
-                  hintText: s.t('ai_ask_hint'), border: InputBorder.none, isDense: true,
+                  hintText: s.t('ai_ask_hint'),
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
               ),
             )),
             const SizedBox(width: 8),
             SizedBox(
-              width: 42, height: 42,
+              width: 44, height: 44,
               child: IconButton.filled(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded, size: 19)),
             ),
           ]),

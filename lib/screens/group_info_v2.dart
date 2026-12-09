@@ -262,7 +262,7 @@ class _SearchScreenState extends State<_SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: TextField(controller: q, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (_) => run(), decoration: InputDecoration(hintText: T('search_messages'), border: InputBorder.none))),
+      appBar: AppBar(title: TextField(controller: q, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (_) => run(), decoration: InputDecoration(hintText: T('search_messages'), filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none))),
       body: busy ? const Center(child: CircularProgressIndicator()) : ListView(children: rows.map((m) => ListTile(
         title: Text('${m['text'] ?? ''}', maxLines: 3, overflow: TextOverflow.ellipsis),
         subtitle: Text(fmtTime(m['created_at']), style: const TextStyle(fontSize: 11)),
