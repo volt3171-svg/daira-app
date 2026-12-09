@@ -48,6 +48,9 @@ const kMint = Color(0xFF1FA37B);
 const kPink = Color(0xFFE0A63C);
 const kDanger = Color(0xFFE5484D);
 const kInk = Color(0xFFF4FBF7);
+
+/// شكل أيقونة المساعد بره الشات: 1 مربعات، 2 جيلي.
+const int kAssistantAvatar = 2;
 const kCream = Color(0xFFF5EFE2);
 const kAmber = Color(0xFF9DB4D9);
 const kPaidGold = Color(0xFFE3B872);
@@ -878,4 +881,79 @@ class _LoaderPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant _LoaderPainter old) => old.t != t || old.color != color;
+}
+
+
+/// «حركة جيلي»: بيتط مع الضغط، بيتمطط ويميل مع السحب، وبيرجع بسبرينج.
+/// بيلف حوالين أي widget من غير ما يغيّر شكله.
+class JellyPress extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  const JellyPress({super.key, required this.child, this.onTap});
+  @override
+  State<JellyPress> createState() => _JellyPressState();
+}
+
+class _JellyPressState extends State<JellyPress> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
+  double _sx = 1, _sy = 1, _rot = 0;
+  double _fromSx = 1, _fromSy = 1, _fromRot = 0;
+  Offset _pull = Offset.zero;
+
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+
+  void _apply(double dx, double dy) {
+    if (_c.isAnimating) _c.stop();
+    _pull += Offset(dx, dy);
+    final k = (_pull.distance / 200).clamp(0.0, 1.0);
+    setState(() {
+      _sx = 1 + 0.18 * k;
+      _sy = 1 - 0.12 * k;
+      _rot = (_pull.dx * 0.0010).clamp(-0.16, 0.16);
+    });
+  }
+
+  void _squish() { _c.stop(); setState(() { _sx = 1.06; _sy = 0.92; _rot = 0; }); }
+
+  void _release() {
+    _fromSx = _sx; _fromSy = _sy; _fromRot = _rot;
+    _c.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _squish(),
+        onTapCancel: _release,
+        onTapUp: (_) { _release(); widget.onTap?.call(); },
+        onPanStart: (_) { _c.stop(); _pull = Offset.zero; },
+        onPanUpdate: (d) => _apply(d.delta.dx, d.delta.dy),
+        onPanEnd: (_) => _release(),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) {
+            var sx = _sx, sy = _sy, rot = _rot;
+            if (_c.isAnimating) {
+              final t = Curves.elasticOut.transform(_c.value);
+              sx = _fromSx + (1 - _fromSx) * t;
+              sy = _fromSy + (1 - _fromSy) * t;
+              rot = _fromRot + (0 - _fromRot) * t;
+            }
+            return JellyShell(sx: sx, sy: sy, rot: rot, child: widget.child);
+          },
+        ),
+      );
+}
+
+/// نفس التحويل بقيم ثابتة، عشان نقدر نرندر الحالات في الاختبار.
+class JellyShell extends StatelessWidget {
+  final Widget child;
+  final double sx, sy, rot;
+  const JellyShell({super.key, required this.child, this.sx = 1, this.sy = 1, this.rot = 0});
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+        angle: rot,
+        child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
+      );
 }

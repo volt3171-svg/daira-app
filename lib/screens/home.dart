@@ -43,24 +43,31 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// زر مساعد دايرة العايم على الرئيسية: الدايرة كلها قابلة للضغط، والضغطة بتفتح الشات على طول.
+
+/// شكل زر المساعد نفسه (الدائرة الغامقة والنجمة) من غير أي حركة.
+class AssistantMark extends StatelessWidget {
+  const AssistantMark({super.key});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: AssistantButton.size,
+        height: AssistantButton.size,
+        child: Material(
+          color: kCardDark,
+          shape: const CircleBorder(),
+          elevation: 0,
+          child: const Center(child: AiMark(size: 40)),
+        ),
+      );
+}
+
 class AssistantButton extends StatelessWidget {
   const AssistantButton({super.key});
   static const double size = 62;
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Material(
-        color: kCardDark,
-        shape: const CircleBorder(),
-        elevation: 3,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen())),
-          child: const Center(child: AiMark(size: 40)),
-        ),
-      ),
+    return JellyPress(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen())),
+      child: const AssistantMark(),
     );
   }
 }
