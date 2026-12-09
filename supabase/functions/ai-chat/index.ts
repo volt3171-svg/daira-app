@@ -467,7 +467,6 @@ function renderCurriculum(rows: any[]): string {
       return reply({ ok: false, error: "pdf_unreadable", remaining: status.remaining,
         message_ar: "مش قادر أقرا الملف ده. جرّب PDF فيه نص (مش صورة ممسوحة) أو الصق النص.",
         message_en: "I could not read that file. Try a PDF with real text (not a scan), or paste the text." });
-    }
   }
 
   const composed = [rawText, pdfText ? `\n\n---\n${pdfText.slice(0, maxInput)}` : ""].join("").trim();
