@@ -647,9 +647,11 @@ class Api {
           return {'ok': false, 'error': 'http_${res.statusCode}'};
         }
         final acc = StringBuffer();
+        final whole = StringBuffer();
         var buf = '';
         Map<String, dynamic>? finalMsg;
         await for (final chunk in res.stream.transform(utf8.decoder)) {
+          whole.write(chunk);
           buf += chunk;
           var idx = buf.indexOf('\n\n');
           while (idx >= 0) {
@@ -676,6 +678,14 @@ class Api {
         final f = finalMsg;
         final text = acc.toString();
         if (f == null) {
+          // لو السيرفر رد JSON عادي مش stream، بنقراه بدل ما نقول مفيش اتصال
+          final plain = whole.toString().trim();
+          if (plain.startsWith('{')) {
+            try {
+              final d = jsonDecode(plain) as Map<String, dynamic>;
+              if (d.containsKey('ok')) return d;
+            } catch (_) {}
+          }
           if (text.trim().isEmpty) return {'ok': false, 'error': 'network'};
           return {'ok': true, 'answer': text, 'conversation_id': conversationId};
         }
