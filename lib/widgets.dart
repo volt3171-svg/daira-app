@@ -285,11 +285,15 @@ class DairaAvatar extends StatelessWidget {
   const DairaAvatar({super.key, this.photo, required this.name, this.size = 95});
   @override
   Widget build(BuildContext context) {
-    final dotR = size * 0.08;
-    final midR = size / 2 + size * 0.042 + dotR;
-    final box = 2 * (midR + dotR) + 8;
+    // الحلقة لازقة في الصورة: فاصل صغير واحد حواليها على نفس المسافة في كل الاتجاهات،
+    // والنقطة بتقعد في نص سماكة الحلقة بالظبط (نصها جوّه ونصها برّه).
+    const stroke = 2.5;
+    final gap = math.max(2.0, size * 0.03);
+    final midR = size / 2 + gap + stroke / 2;
+    final dotR = math.max(5.0, size * 0.055);
+    final box = 2 * (midR + dotR) + 4;
     return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
-      Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR))),
+      Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR, stroke: stroke))),
       Avatar(photo: photo, name: name, size: size),
     ]));
   }
@@ -298,18 +302,21 @@ class DairaAvatar extends StatelessWidget {
 class _DairaRingPainter extends CustomPainter {
   final double midR;
   final double dotR;
-  _DairaRingPainter({required this.midR, required this.dotR});
+  final double stroke;
+  _DairaRingPainter({required this.midR, required this.dotR, this.stroke = 2.5});
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
-    final half = math.asin(dotR / midR) + 0.068;
+    // الحلقة بتقف عند النقطة الصفرا وبتكمّل بعدها، والفجوة حواليها متساوية.
+    final half = math.asin(math.min(1.0, dotR / midR)) + 0.06;
     canvas.drawArc(Rect.fromCircle(center: c, radius: midR), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5..strokeCap = StrokeCap.round..color = kCream);
+        Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..strokeCap = StrokeCap.round..color = kCream);
     const d = 0.7071;
     canvas.drawCircle(c + Offset(midR * d, -midR * d), dotR, Paint()..color = kPink);
   }
   @override
-  bool shouldRepaint(covariant _DairaRingPainter old) => old.midR != midR || old.dotR != dotR;
+  bool shouldRepaint(covariant _DairaRingPainter old) =>
+      old.midR != midR || old.dotR != dotR || old.stroke != stroke;
 }
 
 
