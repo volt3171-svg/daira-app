@@ -44,7 +44,7 @@ void main() {
           localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           home: AiScreen(
             previewMessages: rows,
-            previewStatus: {'remaining': 7, 'limit': 10},
+            previewStatus: {'remaining': 1998, 'limit': 2000},
             previewPersona: 'أسلوب معلم',
           ),
         ),

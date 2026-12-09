@@ -276,15 +276,19 @@ class _AiScreenState extends State<AiScreen> {
           const _AiAvatar(),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(s.t('ai_header_title'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+            // العنوان والسطر اللي تحته بيتصغّروا لو المساحة ضاقت، ومابيتقصّوش نص كلمة.
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart,
+              child: Text(s.t('ai_header_title'), maxLines: 1, softWrap: false,
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
             const SizedBox(height: 2),
-            Text(
-              left != null
-                  ? s.t('ai_left_msgs').replaceAll('{n}', '$left')
-                  : (personaLabel ?? ''),
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.normal, color: Theme.of(context).hintColor),
-            ),
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                left != null
+                    ? s.t('ai_left_msgs').replaceAll('{n}', '$left')
+                    : (personaLabel ?? ''),
+                maxLines: 1, softWrap: false,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.normal, color: Theme.of(context).hintColor),
+              )),
           ])),
         ]),
         actions: [
@@ -296,7 +300,7 @@ class _AiScreenState extends State<AiScreen> {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiLibraryScreen()));
             if (mounted) _load();
           }),
-          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.create_rounded, size: 22), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
+          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.edit_square, size: 21), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
         ],
       ),
       body: Column(children: [
