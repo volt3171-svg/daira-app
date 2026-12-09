@@ -624,7 +624,7 @@ enum ToastKind { info, done, error }
 /// كل رسائل الأسفل (تم الحفظ، اتنسخ، أخطاء) بتفضل ظاهرة المدة دي، من مكان واحد.
 const Duration kToastHold = Duration(seconds: 2);
 
-void showToast(BuildContext context, String message, {ToastKind kind = ToastKind.info}) {
+void showToast(BuildContext context, String message, {ToastKind kind = ToastKind.info, String? actionLabel, VoidCallback? onAction}) {
   final text = message.trim();
   if (text.isEmpty) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
@@ -633,13 +633,17 @@ void showToast(BuildContext context, String message, {ToastKind kind = ToastKind
   entry = OverlayEntry(builder: (_) => _ToastHost(
         message: text,
         kind: kind,
+        actionLabel: actionLabel,
+        onAction: onAction,
         onDone: () { if (entry.mounted) entry.remove(); },
       ));
   overlay.insert(entry);
 }
 
 class _ToastHost extends StatefulWidget {
-  const _ToastHost({required this.message, required this.kind, required this.onDone});
+  const _ToastHost({required this.message, required this.kind, required this.onDone, this.actionLabel, this.onAction});
+  final String? actionLabel;
+  final VoidCallback? onAction;
   final String message;
   final ToastKind kind;
   final VoidCallback onDone;
@@ -713,6 +717,17 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
                       const SizedBox(width: 8),
                       Flexible(child: Text(widget.message, maxLines: 2, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xFFE9F1EE)))),
+                      if (widget.actionLabel != null) ...[
+                        const SizedBox(width: 10),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () { widget.onAction?.call(); _timer?.cancel(); _close(); },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                            child: Text(widget.actionLabel!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kMintText)),
+                          ),
+                        ),
+                      ],
                     ]),
                   ),
                 ),

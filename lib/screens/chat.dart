@@ -244,23 +244,24 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     if (pick == 'delete') {
-      final yes = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(s.t('delete_for_all_q')),
-          content: Text(s.t('delete_for_all_body')),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
-            TextButton(onPressed: () => Navigator.pop(c, true),
-                child: Text(s.t('delete'), style: const TextStyle(color: kPink, fontWeight: FontWeight.w700))),
-          ],
-        ),
-      );
-      if (yes != true) return;
-      try {
-        await s.api.rpc('delete_message_for_all', {'p_id': m['id']});
-        if (mounted) setState(() { m['deleted'] = true; m['text'] = ''; m['image'] = null; });
-      } catch (_) {}
+      // من غير تأكيد: الرسالة تختفي عندك فورًا، ومعاها توست «رجّع» ثانيتين.
+      // الحذف عند الكل بيتبعت للسيرفر بعد الثانيتين لو مرجّعتش.
+      final hidden = Map<String, dynamic>.from(m);
+      var undone = false;
+      setState(() { m['deleted'] = true; m['text'] = ''; m['image'] = null; });
+      showToast(context, s.t('deleted_msg'), actionLabel: s.t('undo'), onAction: () {
+        undone = true;
+        if (mounted) setState(() { m.addAll(hidden); m['deleted'] = hidden['deleted'] ?? false; });
+      });
+      Future.delayed(kToastHold + const Duration(milliseconds: 250), () async {
+        if (undone) return;
+        try {
+          await s.api.rpc('delete_message_for_all', {'p_id': hidden['id']});
+        } catch (_) {
+          if (mounted) setState(() { m.addAll(hidden); m['deleted'] = hidden['deleted'] ?? false; });
+          if (mounted) toast(context, s.t('save_failed'));
+        }
+      });
       return;
     }
     if (pick == 'report') reportDialog(context, s, 'message', m['id']);
