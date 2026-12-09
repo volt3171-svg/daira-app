@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -230,10 +229,6 @@ class _ChatScreenState extends State<ChatScreen> {
     if (pick == 'forward') {
       if (m['deleted'] == true) return;
       await pickForwardTargets(context, m, exceptConv: cid);
-      return;
-    }
-    if (pick == 'share') {
-      if (hasText) await Share.share(m['text']);
       return;
     }
     if (pick == 'save') {
