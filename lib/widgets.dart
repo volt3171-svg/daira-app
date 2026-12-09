@@ -604,6 +604,9 @@ class InlineBanner extends StatelessWidget {
 
 enum ToastKind { info, done, error }
 
+/// كل رسائل الأسفل (تم الحفظ، اتنسخ، أخطاء) بتفضل ظاهرة المدة دي، من مكان واحد.
+const Duration kToastHold = Duration(seconds: 2);
+
 void showToast(BuildContext context, String message, {ToastKind kind = ToastKind.info}) {
   final text = message.trim();
   if (text.isEmpty) return;
@@ -636,7 +639,7 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
   void initState() {
     super.initState();
     _c.forward();
-    _timer = Timer(const Duration(milliseconds: 1500), _close);
+    _timer = Timer(kToastHold, _close);
   }
 
   Future<void> _close() async {
