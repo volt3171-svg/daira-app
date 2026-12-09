@@ -97,7 +97,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
     final pick = await showMessageContextMenu(
       context,
       anchor: rect,
-      bubble: ColoredBox(color: Theme.of(context).colorScheme.surface, child: _row(context, s, c, menu: false, lifted: true)),
+      bubble: _row(context, s, c, menu: false, lifted: true),
       custom: [
         ContextMenuItem(pinnedNow ? Icons.push_pin_outlined : Icons.push_pin_rounded, pinnedNow ? T('unpin_chat') : T('pin_chat'), 'pin'),
         if (isDm) ContextMenuItem(Icons.delete_outline_rounded, T('clear_chat'), 'clear', danger: true),

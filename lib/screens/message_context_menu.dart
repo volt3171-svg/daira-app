@@ -116,7 +116,7 @@ class _MenuPage extends StatelessWidget {
               builder: (_, child) => DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45 * soft.value), blurRadius: 28, offset: const Offset(0, 10))],
+                  boxShadow: custom != null ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.45 * soft.value), blurRadius: 28, offset: const Offset(0, 10))],
                 ),
                 child: child,
               ),
