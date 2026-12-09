@@ -127,7 +127,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                     onTap: _pickPhoto,
                     child: Container(
                       width: 38, height: 38,
-                      decoration: BoxDecoration(color: kMint, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 3)),
+                      decoration: BoxDecoration(color: kMint, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 3)),
                       child: const Icon(Icons.photo_camera_rounded, size: 18, color: kInk),
                     ),
                   ),
@@ -328,7 +328,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
       padding: EdgeInsets.only(bottom: h),
       child: Container(
         height: MediaQuery.of(context).size.height * 0.78,
-        decoration: BoxDecoration(color: t.scaffoldBackgroundColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
+        decoration: BoxDecoration(color: t.colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(22))),
         child: Column(children: [
           const SizedBox(height: 10),
           Container(width: 42, height: 4, decoration: BoxDecoration(color: t.dividerColor, borderRadius: BorderRadius.circular(2))),

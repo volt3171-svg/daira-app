@@ -61,6 +61,22 @@ const kCardSteps = [Color(0xFFFFFFFF), Color(0xFF1B2030), Color(0xFF12151E)];
 Color cardColorOf(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? kCardDark : Colors.white;
 
 
+/// كل صفحة بتترسم فوق خلفية التطبيق، ونفس حركة الانتقال الأصلية من غير أي تغيير.
+class _BgTransition extends PageTransitionsBuilder {
+  final PageTransitionsBuilder base;
+  const _BgTransition(this.base);
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
+      base.buildTransitions<T>(route, context, animation, secondaryAnimation, AppBackground(soften: route.isFirst ? 0 : kBgSoften, child: child));
+}
+
+PageTransitionsTheme _bgTransitions() {
+  final d = const PageTransitionsTheme().builders;
+  return PageTransitionsTheme(builders: {
+    for (final e in d.entries) e.key: _BgTransition(e.value),
+  });
+}
+
 ThemeData buildTheme(Brightness b, {int step = 2}) {
   final dark = b == Brightness.dark;
   final i = step < 0 ? 0 : (step > 2 ? 2 : step);
@@ -73,8 +89,9 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     onSurface: dark ? kCream : const Color(0xFF14171F),
   );
   return ThemeData(
-    useMaterial3: true, fontFamily: 'Noto Sans', fontFamilyFallback: const ['Noto Sans Arabic'], colorScheme: scheme, scaffoldBackgroundColor: scheme.surface,
-    appBarTheme: AppBarTheme(backgroundColor: scheme.surface, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+    useMaterial3: true, fontFamily: 'Noto Sans', fontFamilyFallback: const ['Noto Sans Arabic'], colorScheme: scheme, scaffoldBackgroundColor: Colors.transparent,
+    pageTransitionsTheme: _bgTransitions(),
+    appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
     cardTheme: CardThemeData(color: card, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
     // ستايل واحد لكل حقول الكتابة في التطبيق: حواف مدورة، تعبئة ناعمة، ومفيش
@@ -706,4 +723,77 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
       ),
     );
   }
+}
+
+
+/// خلفية التطبيق (غامق بس): أساس كحلي، وهج دافي فوق شمال، حلقات مدار فوق يمين،
+/// وهج تركواز تحت يمين، ونجوم صغيرة. بتترسم بالكود فبتتظبط على أي مقاس.
+/// قوة الطبقة الخفيفة على الشاشات المفتوحة فوق الرئيسية (إعدادات، تواصل معنا، إلخ).
+const kBgSoften = 0.55;
+
+/// طبقة خفيفة تحت المحتوى فقط، لشاشات التابات اللي فيها كلام كتير (قائمة الشات).
+class SoftLayer extends StatelessWidget {
+  final Widget child;
+  const SoftLayer({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).brightness != Brightness.dark) return child;
+    return Stack(children: [
+      Positioned.fill(child: ColoredBox(color: const Color(0xFF111620).withValues(alpha: kBgSoften))),
+      Positioned.fill(child: child),
+    ]);
+  }
+}
+
+class AppBackground extends StatelessWidget {
+  final Widget child;
+  /// 0 = الخلفية كاملة. أكبر من 0 = طبقة غامقة خفيفة فوقها عشان النص يبان أكتر.
+  final double soften;
+  const AppBackground({super.key, required this.child, this.soften = 0});
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).brightness != Brightness.dark) return ColoredBox(color: Theme.of(context).colorScheme.surface, child: child);
+    return Stack(children: [
+      Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _AppBgPainter()))),
+      if (soften > 0) Positioned.fill(child: ColoredBox(color: const Color(0xFF111620).withValues(alpha: soften))),
+      Positioned.fill(child: child),
+    ]);
+  }
+}
+
+class _AppBgPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF111620));
+    void glow(Offset o, double r, Color col) => c.drawCircle(o, r, Paint()..shader = RadialGradient(colors: [col, Colors.transparent]).createShader(Rect.fromCircle(center: o, radius: r)));
+    glow(Offset(w * 0.14, h * 0.10), w * 0.75, const Color(0xFFC8A464).withValues(alpha: 0.13));
+    glow(Offset(w * 0.90, h * 0.88), w * 0.85, const Color(0xFF1FA37B).withValues(alpha: 0.14));
+    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.07);
+    final o = Offset(w * 0.80, h * 0.14);
+    for (final r in [w * 0.19, w * 0.29, w * 0.40]) {
+      c.drawCircle(o, r, ring);
+    }
+    c.drawCircle(Offset(o.dx + w * 0.147, o.dy - w * 0.0825), 4.5, Paint()..color = const Color(0xFFC8A464).withValues(alpha: 0.75));
+    final box = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.05);
+    final b = Offset(w * 0.13, h * 0.92);
+    c.drawCircle(b, w * 0.28, box);
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-20, h * 0.85, w * 0.17, w * 0.28), const Radius.circular(6)), box);
+    void star(Offset p, double r, Color col) {
+      final path = Path()
+        ..moveTo(p.dx, p.dy - r)..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r)..quadraticBezierTo(p.dx, p.dy, p.dx - r, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r)..close();
+      c.drawPath(path, Paint()..color = col);
+    }
+    const teal = Color(0xFF3FB59B), gold = Color(0xFFC8A464);
+    star(Offset(w * 0.11, h * 0.30), 8, teal.withValues(alpha: 0.5));
+    star(Offset(w * 0.86, h * 0.42), 6, gold.withValues(alpha: 0.4));
+    star(Offset(w * 0.19, h * 0.56), 4, Colors.white.withValues(alpha: 0.2));
+    star(Offset(w * 0.81, h * 0.67), 7, teal.withValues(alpha: 0.4));
+    star(Offset(w * 0.07, h * 0.77), 4, gold.withValues(alpha: 0.3));
+  }
+
+  @override
+  bool shouldRepaint(covariant _AppBgPainter old) => false;
 }

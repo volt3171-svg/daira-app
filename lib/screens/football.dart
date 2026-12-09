@@ -65,7 +65,8 @@ class _FootballTabState extends State<FootballTab> {
     final shownList = kind == null ? all : all.where((p) => ('${p['unit_kind']}' == 'table') == (kind == 'cafe')).toList();
     final shownNo = kind == null ? noUnits : noUnits.where((e) => '${e['type_key']}' == kind).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('football')), actions: [
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(s.t('football')), actions: [
         IconButton(tooltip: s.t('need_player'), icon: const Icon(Icons.group_add_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NeedListScreen()))),
         IconButton(tooltip: s.t('my_bookings'), icon: const Icon(Icons.event_note_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
       ]),

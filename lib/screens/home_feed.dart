@@ -102,6 +102,7 @@ class _HomeTabState extends State<HomeTab> {
           )));
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 104), children: [
 
         // هيدر

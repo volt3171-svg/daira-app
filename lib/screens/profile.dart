@@ -34,6 +34,7 @@ class ProfileTab extends StatelessWidget {
     final where = ['${me['school'] ?? ''}'.trim(), '${me['city'] ?? ''}'.trim()]
         .where((x) => x.isNotEmpty).join(' · ');
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: s.refreshMe,

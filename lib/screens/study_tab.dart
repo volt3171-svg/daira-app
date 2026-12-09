@@ -157,7 +157,8 @@ class StudyView extends StatelessWidget {
     final t = Theme.of(context);
     final list = spots;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('study')), actions: [
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(s.t('study')), actions: [
         IconButton(tooltip: s.t('study_spots'), icon: const Icon(Icons.place_outlined), onPressed: onSpots),
         IconButton(tooltip: s.t('challenges'), icon: const Icon(Icons.emoji_events_outlined), onPressed: onChallenges),
       ]),

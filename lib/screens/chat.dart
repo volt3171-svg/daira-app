@@ -273,6 +273,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final c = widget.conv;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surface,
         titleSpacing: 0,
         title: InkWell(
           onTap: () => isGroup
@@ -479,12 +480,14 @@ class Bubble extends StatelessWidget {
 /// خلفية الشات: تدرّج هادي جداً + نقط خفيفة، بتتظبط مع الفاتح والغامق، وبتفضل تحت الفقاعات.
 class ChatWallpaper extends StatelessWidget {
   final Widget child;
-  const ChatWallpaper({super.key, required this.child});
+  /// خلفية المساعد: أساس تركواز غامق ورموز مذاكرة.
+  final bool study;
+  const ChatWallpaper({super.key, required this.child, this.study = false});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Stack(children: [
-      Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _WallpaperPainter(dark)))),
+      Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _WallpaperPainter(dark, study)))),
       Positioned.fill(child: child),
     ]);
   }
@@ -492,32 +495,75 @@ class ChatWallpaper extends StatelessWidget {
 
 class _WallpaperPainter extends CustomPainter {
   final bool dark;
-  _WallpaperPainter(this.dark);
+  final bool study;
+  _WallpaperPainter(this.dark, this.study);
+
+  // رموز البلاط: كورة، كاس، قلب، لمبة، ملعب، سماعة، رسالة، كتاب، تقويم. (x, y, زاوية) جوه بلاط 122x122.
+  static const _tile = 122.0;
+  static const _items = <(IconData, double, double, double)>[
+    (Icons.sports_soccer_outlined, 18, 15, 0.0),
+    (Icons.emoji_events_outlined, 55, 18, 0.25),
+    (Icons.favorite_border_rounded, 97, 20, 0.2),
+    (Icons.lightbulb_outline_rounded, 15, 55, -0.1),
+    (Icons.stadium_outlined, 66, 57, 0.1),
+    (Icons.headphones_outlined, 106, 53, 0.15),
+    (Icons.chat_bubble_outline_rounded, 17, 98, -0.2),
+    (Icons.menu_book_outlined, 58, 101, 0.15),
+    (Icons.calendar_today_outlined, 102, 98, 0.0),
+  ];
+
+  static const _study = <(double, double, double)>[
+    (20, 18, 0.1), (58, 18, 0.0), (95, 20, 0.0),
+    (15, 56, 0.0), (56, 56, 0.0), (104, 56, 0.0),
+    (20, 100, 0.1), (64, 98, 0.2), (98, 101, 0.1),
+  ];
 
   @override
   void paint(Canvas c, Size s) {
-    final base = dark ? const Color(0xFF0A0D14) : const Color(0xFFF6F2E9);
-    c.drawRect(Offset.zero & s, Paint()..color = base);
-    final g1 = Offset(s.width * 0.86, s.height * 0.10);
-    c.drawCircle(g1, s.width * 0.95, Paint()
-      ..shader = RadialGradient(colors: [kPrimary.withValues(alpha: dark ? 0.10 : 0.07), Colors.transparent])
-          .createShader(Rect.fromCircle(center: g1, radius: s.width * 0.95)));
-    final g2 = Offset(s.width * 0.10, s.height * 0.86);
-    c.drawCircle(g2, s.width * 0.85, Paint()
-      ..shader = RadialGradient(colors: [kPink.withValues(alpha: dark ? 0.05 : 0.05), Colors.transparent])
-          .createShader(Rect.fromCircle(center: g2, radius: s.width * 0.85)));
-    final dot = Paint()..color = (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.022 : 0.018);
-    const step = 26.0;
-    var row = 0;
-    for (double y = 12; y < s.height; y += step, row++) {
-      for (double x = row.isEven ? 12 : 25; x < s.width; x += step) {
-        c.drawCircle(Offset(x, y), 1.1, dot);
+    c.drawRect(Offset.zero & s, Paint()..color = study ? (dark ? const Color(0xFF0E1920) : const Color(0xFFEAF2F1)) : (dark ? const Color(0xFF0F131C) : const Color(0xFFF4F1EA)));
+    final col = study
+        ? (dark ? const Color(0xFF5FE0C0) : const Color(0xFF0B6B58)).withValues(alpha: dark ? 0.10 : 0.10)
+        : (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.065 : 0.07);
+    TextPainter ic(IconData d) => TextPainter(
+          text: TextSpan(text: String.fromCharCode(d.codePoint), style: TextStyle(fontFamily: d.fontFamily, package: d.fontPackage, fontSize: 15, color: col)),
+          textDirection: TextDirection.ltr)..layout();
+    TextPainter tx0(String g) => TextPainter(
+          text: TextSpan(text: g, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w300, color: col)),
+          textDirection: TextDirection.ltr)..layout();
+    final items = study ? _study : [for (final it in _items) (it.$2, it.$3, it.$4)];
+    final List<TextPainter?> painters = study
+        ? [ic(Icons.menu_book_outlined), null, ic(Icons.circle_outlined), ic(Icons.lightbulb_outline_rounded), ic(Icons.auto_awesome_outlined), ic(Icons.science_outlined), null, ic(Icons.auto_awesome_outlined), ic(Icons.functions_rounded)]
+        : [for (final it in _items) ic(it.$1)];
+    for (double ty = 0; ty < s.height; ty += _tile) {
+      for (double tx = 0; tx < s.width; tx += _tile) {
+        for (var i = 0; i < items.length; i++) {
+          final it = items[i];
+          final tp = painters[i];
+          c.save();
+          c.translate(tx + it.$1, ty + it.$2);
+          c.rotate(it.$3);
+          if (tp == null) {
+            final line = Paint()..color = col..style = PaintingStyle.stroke..strokeWidth = 1.4..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+            final path = Path();
+            if (i == 1) {
+              // جذر تربيعي
+              path..moveTo(-7, 1)..lineTo(-4, 1)..lineTo(-1, 7)..lineTo(4, -7)..lineTo(8, -7);
+            } else {
+              // باي
+              path..moveTo(-7, -4)..lineTo(7, -4)..moveTo(-3, -4)..lineTo(-4, 6)..moveTo(3, -4)..lineTo(3, 5)..lineTo(5, 6);
+            }
+            c.drawPath(path, line);
+          } else {
+            tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+          }
+          c.restore();
+        }
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _WallpaperPainter old) => old.dark != dark;
+  bool shouldRepaint(covariant _WallpaperPainter old) => old.dark != dark || old.study != study;
 }
 
 
@@ -541,7 +587,7 @@ Future<void> openGroupAssistant(BuildContext c) async {
       final t = Theme.of(ctx);
       return Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-        decoration: BoxDecoration(color: t.scaffoldBackgroundColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
+        decoration: BoxDecoration(color: t.colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Icon(Icons.auto_awesome_rounded, color: kMint, size: 22),

@@ -40,7 +40,9 @@ class _ChatsTab2State extends State<ChatsTab2> {
     final pinned = list.where((c) => seg == 0 && _isAssistant(c)).toList();
     final rest = list.where((c) => !pinned.contains(c)).toList();
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
         title: Text(T('chats')),
         actions: [
@@ -60,7 +62,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
           ),
         ),
       ),
-      body: RefreshIndicator(
+      body: SoftLayer(child: RefreshIndicator(
         onRefresh: s.refreshConvs,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
@@ -81,7 +83,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 

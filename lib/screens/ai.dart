@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import 'ai_persona.dart';
+import 'chat.dart' show ChatWallpaper;
 
 
 /// Minimal markdown: bold, italic, code, bullets and numbered lines. Nothing renders as raw asterisks.
@@ -271,6 +272,7 @@ class _AiScreenState extends State<AiScreen> {
     final pct = (left != null && limit != null && limit > 0) ? (((limit - left) / limit) * 100).round() : null;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surface,
         titleSpacing: 0,
         title: Row(children: [
           const _AiAvatar(),
@@ -303,7 +305,7 @@ class _AiScreenState extends State<AiScreen> {
           IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.edit_square, size: 21), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
         ],
       ),
-      body: Column(children: [
+      body: ChatWallpaper(study: true, child: Column(children: [
         Expanded(child: msgs.isEmpty ? _welcome(s) : Directionality(
           textDirection: TextDirection.rtl,
           child: ListView.builder(
@@ -415,7 +417,7 @@ class _AiScreenState extends State<AiScreen> {
             ),
           ]),
         )),
-      ]),
+      ])),
     );
   }
 
@@ -440,7 +442,7 @@ class _AiScreenState extends State<AiScreen> {
   Widget _fileChip(String name, {required bool mine}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         decoration: BoxDecoration(
-          color: mine ? Colors.black.withValues(alpha: 0.20) : Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.55),
+          color: mine ? Colors.black.withValues(alpha: 0.20) : Theme.of(context).colorScheme.surface.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
