@@ -454,55 +454,42 @@ class _AiScreenState extends State<AiScreen> {
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 34, height: 4,
-              margin: const EdgeInsets.only(bottom: 4),
-              decoration: BoxDecoration(
-                color: Theme.of(context).hintColor.withValues(alpha: 0.32),
-                borderRadius: BorderRadius.circular(2),
+              Container(
+                width: 34, height: 4,
+                margin: const EdgeInsets.only(bottom: 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).hintColor.withValues(alpha: 0.32),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            if (_pending.isNotEmpty) Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (var i = 0; i < _pending.length; i++) _attachChip(i),
-                ]),
+              if (_pending.isNotEmpty) Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (var i = 0; i < _pending.length; i++) _attachChip(i),
+                  ]),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  SizedBox(
-                    width: 34, height: 34,
-                    child: Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: busy ? _stop : _send,
-                        child: Icon(
-                          busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-                          size: busy ? 16 : 18,
-                          color: const Color(0xFF11161F),
-                        ),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                SizedBox(
+                  width: 34, height: 34,
+                  child: Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: busy ? _stop : _send,
+                      child: Icon(
+                        busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                        size: busy ? 16 : 18,
+                        color: const Color(0xFF11161F),
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  IconButton(
-                    padding: const EdgeInsets.only(left: 4, top: 2),
-                    constraints: const BoxConstraints(),
-                    tooltip: s.t('ai_attach_hint'),
-                    onPressed: busy ? null : _attach,
-                    icon: Icon(Icons.attach_file_rounded, size: 20, color: Theme.of(context).hintColor),
-                  ),
-                ]),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  child: TextField(
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: TextField(
                   controller: _input, minLines: 1, maxLines: 4,
                   textInputAction: TextInputAction.newline,
                   style: const TextStyle(fontSize: 15, height: 1.4),
@@ -513,13 +500,19 @@ class _AiScreenState extends State<AiScreen> {
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                   ),
-                ),
+                )),
+                const SizedBox(width: 6),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: s.t('ai_attach_hint'),
+                  onPressed: busy ? null : _attach,
+                  icon: Icon(Icons.attach_file_rounded, size: 20, color: Theme.of(context).hintColor),
                 ),
               ]),
-            ),
-          ]),
+            ]),
           ),
         )),
       ])),
