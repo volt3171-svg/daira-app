@@ -4,13 +4,22 @@ import 'package:app/widgets.dart';
 
 /// قايمة الرسالة على شكل iPhone: الرسالة المضغوطة بتطلع قدام، الباقي بيتغبّش
 /// ويغمّق، وتحتها قايمة صغيرة مدورة. بترجّع قيمة الاختيار أو null.
+/// بند في القايمة (لما القايمة تتستخدم لحاجة غير الرسايل، زي قايمة الشاتات).
+class ContextMenuItem {
+  final IconData icon;
+  final String label, value;
+  final bool danger;
+  const ContextMenuItem(this.icon, this.label, this.value, {this.danger = false});
+}
+
 Future<String?> showMessageContextMenu(
   BuildContext context, {
   required Rect anchor,
   required Widget bubble,
-  required bool mine,
-  required bool hasText,
-  required bool hasImage,
+  bool mine = false,
+  bool hasText = false,
+  bool hasImage = false,
+  List<ContextMenuItem>? custom,
 }) {
   return showGeneralDialog<String>(
     context: context,
@@ -20,7 +29,7 @@ Future<String?> showMessageContextMenu(
     transitionDuration: const Duration(milliseconds: 240),
     // من غير ده الصفحة كلها بتعمل fade افتراضي: نسخة الرسالة بتتخيّل فوق الأصلية (شبح) والغبش بيطلع فجأة.
     transitionBuilder: (c, a, b, child) => child,
-    pageBuilder: (c, a, b) => _MenuPage(anchor: anchor, bubble: bubble, mine: mine, hasText: hasText, hasImage: hasImage),
+    pageBuilder: (c, a, b) => _MenuPage(anchor: anchor, bubble: bubble, mine: mine, hasText: hasText, hasImage: hasImage, custom: custom),
   );
 }
 
@@ -32,7 +41,8 @@ class _Item {
 }
 
 class _MenuPage extends StatelessWidget {
-  const _MenuPage({required this.anchor, required this.bubble, required this.mine, required this.hasText, required this.hasImage});
+  const _MenuPage({required this.anchor, required this.bubble, required this.mine, required this.hasText, required this.hasImage, this.custom});
+  final List<ContextMenuItem>? custom;
   final Rect anchor;
   final Widget bubble;
   final bool mine, hasText, hasImage;
@@ -44,7 +54,9 @@ class _MenuPage extends StatelessWidget {
     final soft = CurvedAnimation(parent: a, curve: Curves.easeInOut);
     final size = MediaQuery.of(context).size;
     final pad = MediaQuery.of(context).padding;
-    final items = <_Item>[
+    final items = custom != null
+        ? [for (final c in custom!) _Item(c.icon, c.label, c.value, danger: c.danger)]
+        : <_Item>[
       if (hasText) const _Item(Icons.copy_rounded, 'انسخ', 'copy'),
       if (hasText) const _Item(Icons.ios_share_rounded, 'ابعتها لحد تاني', 'share'),
       if (hasImage) const _Item(Icons.download_rounded, 'احفظ الصورة', 'save'),

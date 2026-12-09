@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import 'message_context_menu.dart';
 import 'chat.dart';
 import 'people.dart';
 import 'groups.dart';
@@ -91,27 +92,16 @@ class _ChatsTab2State extends State<ChatsTab2> {
   Future<void> _menu(BuildContext context, AppState s, Map c) async {
     final pinnedNow = c['pinned_at'] != null;
     final isDm = c['type'] != 'group';
-    final pick = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 8),
-          ListTile(
-            leading: Icon(pinnedNow ? Icons.push_pin_outlined : Icons.push_pin_rounded),
-            title: Text(pinnedNow ? T('unpin_chat') : T('pin_chat')),
-            onTap: () => Navigator.pop(ctx, 'pin'),
-          ),
-          if (isDm)
-            ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: kPink),
-              title: Text(T('clear_chat'), style: const TextStyle(color: kPink, fontWeight: FontWeight.w700)),
-              onTap: () => Navigator.pop(ctx, 'clear'),
-            ),
-          const SizedBox(height: 8),
-        ]),
-      ),
+    final box = context.findRenderObject() as RenderBox;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final pick = await showMessageContextMenu(
+      context,
+      anchor: rect,
+      bubble: ColoredBox(color: Theme.of(context).colorScheme.surface, child: _row(context, s, c, menu: false)),
+      custom: [
+        ContextMenuItem(pinnedNow ? Icons.push_pin_outlined : Icons.push_pin_rounded, pinnedNow ? T('unpin_chat') : T('pin_chat'), 'pin'),
+        if (isDm) ContextMenuItem(Icons.delete_outline_rounded, T('clear_chat'), 'clear', danger: true),
+      ],
     );
     if (pick == null || !context.mounted) return;
     final id = (c['id'] as num).toInt();
@@ -154,7 +144,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 2),
       child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Theme.of(context).hintColor)));
 
-  Widget _row(BuildContext context, AppState s, Map c) {
+  Widget _row(BuildContext context, AppState s, Map c, {bool menu = true}) {
     final t = Theme.of(context);
     final last = c['last'];
     final unread = (c['unread'] ?? 0) as int;
@@ -172,8 +162,8 @@ class _ChatsTab2State extends State<ChatsTab2> {
         : group
             ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: name, size: 50)
             : Avatar(photo: c['photo'], name: name, size: 50);
-    return InkWell(
-      onLongPress: _isAssistant(c) ? null : () => _menu(context, s, c),
+    return Builder(builder: (rowCtx) => InkWell(
+      onLongPress: (_isAssistant(c) || !menu) ? null : () => _menu(rowCtx, s, c),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: Map<String, dynamic>.from(c)))).then((_) => s.refreshConvs()),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -203,7 +193,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
           ]),
         ]),
       ),
-    );
+    ));
   }
 
   Widget _search(BuildContext context) {
