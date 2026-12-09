@@ -450,7 +450,7 @@ class _AiScreenState extends State<AiScreen> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
             decoration: BoxDecoration(
-              color: kPrimary.withValues(alpha: dark ? 0.25 : 0.20),
+              color: Colors.black.withValues(alpha: dark ? 0.55 : 0.45),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
