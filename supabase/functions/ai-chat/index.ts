@@ -329,6 +329,29 @@ Deno.serve(async (req) => {
   const db = createClient(url, svc, { auth: { persistSession: false } });
 
   const body = await req.json().catch(() => ({}));
+
+  // The app always asks for a stream, so every reply has to be SSE, even the
+  // ones we answer without a model call. A plain JSON body would leave the
+  // app with an empty stream and it shows «مفيش اتصال بالسيرفر».
+  const wantsStream = body?.stream === true;
+  const sseReply = (obj: any) => {
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({
+      start(c) {
+        const send = (o: unknown) => c.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+        try {
+          if (typeof obj?.answer === "string" && obj.answer) send({ delta: obj.answer });
+          send(obj);
+        } finally {
+          c.close();
+        }
+      },
+    });
+    return new Response(stream, {
+      headers: { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", "X-Accel-Buffering": "no" },
+    });
+  };
+  const reply = (b: any, s = 200) => (wantsStream ? sseReply(b) : json(b, s));
   const action = typeof body?.action === "string" ? body.action : "chat";
 
   // ---------- admin: test connection ----------
@@ -424,16 +447,16 @@ function renderCurriculum(rows: any[]): string {
   if (pdfData) {
     try { pdfText = await pdfToText(b64ToBytes(pdfData)); } catch { pdfText = ""; }
     if (!pdfText) {
-      return json({ ok: false, error: "pdf_unreadable", remaining: status.remaining,
+      return reply({ ok: false, error: "pdf_unreadable", remaining: status.remaining,
         message_ar: "مش قادر أقرا الملف ده. جرّب PDF فيه نص (مش صورة ممسوحة) أو الصق النص.",
         message_en: "I could not read that file. Try a PDF with real text (not a scan), or paste the text." });
     }
   }
 
   const composed = [rawText, pdfText ? `\n\n---\n${pdfText.slice(0, maxInput)}` : ""].join("").trim();
-  if (!composed && !imageData) return json({ ok: false, error: "empty", remaining: status.remaining });
+  if (!composed && !imageData) return reply({ ok: false, error: "empty", remaining: status.remaining });
   if (composed.length > maxInput) {
-    return json({ ok: false, error: "too_long", remaining: status.remaining, max_input_chars: maxInput,
+    return reply({ ok: false, error: "too_long", remaining: status.remaining, max_input_chars: maxInput,
       message_ar: `الرسالة طويلة أوي (الحد ${maxInput} حرف). اختصرها شوية.`,
       message_en: `That message is too long (limit ${maxInput} characters). Shorten it a bit.` });
   }
@@ -441,7 +464,7 @@ function renderCurriculum(rows: any[]): string {
   // images only when a provider that supports them is available
   let providers = ((provRes.data as Provider[] | null) ?? []);
   if (imageData && !providers.some((p) => p.supports_images)) {
-    return json({ ok: false, error: "image_unsupported", remaining: status.remaining, ...NO_IMAGE });
+    return reply({ ok: false, error: "image_unsupported", remaining: status.remaining, ...NO_IMAGE });
   }
   if (imageData) providers = providers.filter((p) => p.supports_images);
 
@@ -479,7 +502,7 @@ function renderCurriculum(rows: any[]): string {
       inactive: { ar: "حسابك مش نشط.", en: "Your account is not active." },
     };
     const m = msgs[err] ?? BUSY;
-    return json({ ok: false, error: err, remaining: res?.remaining ?? status.remaining,
+    return reply({ ok: false, error: err, remaining: res?.remaining ?? status.remaining,
       retry_after: res?.retry_after ?? null, message_ar: m.ar, message_en: m.en });
   }
 
@@ -508,7 +531,7 @@ function renderCurriculum(rows: any[]): string {
       : `أهلاً${first ? " يا " + first : ""}! عامل إيه؟ اسألني اللي تحبه.`;
     const savedConv = await saveTurn(db, uid, Number(body?.conversation_id) || null, composed || "[صورة]", localAnswer, "local");
     await db.rpc("ai_finish", { p_usage: usageId, p_provider: "local", p_status: "ok", p_attempts: 0, p_tokens: null });
-    return json({ ok: true, answer: localAnswer, remaining, conversation_id: (savedConv as number | null) ?? null, local: true, options: optionsFor(composed || "", localAnswer) });
+    return reply({ ok: true, answer: localAnswer, remaining, conversation_id: (savedConv as number | null) ?? null, local: true, options: optionsFor(composed || "", localAnswer) });
   }
 
   // conversation + last 10 messages, read server side (never trusting client history)
