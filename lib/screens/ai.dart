@@ -463,7 +463,7 @@ class _AiScreenState extends State<AiScreen> {
               ),
             ),
             if (_pending.isNotEmpty) Padding(
-              padding: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.only(bottom: 2),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Wrap(spacing: 6, runSpacing: 6, children: [
@@ -474,16 +474,32 @@ class _AiScreenState extends State<AiScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
+                Row(children: [
+                  SizedBox(
+                    width: 34, height: 34,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: busy ? _stop : _send,
+                        child: Icon(
+                          busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                          size: busy ? 16 : 18,
+                          color: const Color(0xFF11161F),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
                     padding: const EdgeInsets.only(left: 4, top: 2),
                     constraints: const BoxConstraints(),
                     tooltip: s.t('ai_attach_hint'),
                     onPressed: busy ? null : _attach,
                     icon: Icon(Icons.attach_file_rounded, size: 20, color: Theme.of(context).hintColor),
                   ),
-                ),
+                ]),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 56),
                   child: TextField(
@@ -500,25 +516,6 @@ class _AiScreenState extends State<AiScreen> {
                     contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   ),
                 ),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(
-                    width: 38, height: 38,
-                    child: Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: busy ? _stop : _send,
-                        child: Icon(
-                          busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
-                          size: busy ? 18 : 21,
-                          color: const Color(0xFF11161F),
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ]),
             ),
