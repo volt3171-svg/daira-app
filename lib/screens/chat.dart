@@ -322,10 +322,19 @@ class _ChatScreenState extends State<ChatScreen> {
           controller: scroll, reverse: true, padding: const EdgeInsets.fromLTRB(10, 8, 10, 8), itemCount: msgs.length,
           itemBuilder: (_, i) {
             final m = msgs[msgs.length - 1 - i];
-            final mine = m['sender_id'] == myId;
             final prev = i + 1 < msgs.length ? msgs[msgs.length - 2 - i] : null;
+            // رسايل النظام بتتكتب سطر في النص من غير فقاعة
+            final sys = chatSystemText(m);
+            if (sys != null) return ChatSysLine(text: sys);
+            final mine = m['sender_id'] == myId;
             final showName = isGroup && !mine && (prev == null || prev['sender_id'] != m['sender_id']);
-            return Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
+            // فاصل اليوم بيتحط فوق أول رسالة في اليوم
+            final when = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
+            final prevWhen = prev == null ? null : DateTime.tryParse('${prev['created_at'] ?? ''}')?.toLocal();
+            final newDay = when != null && (prevWhen == null || !chatSameDay(when, prevWhen));
+            final row = Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
+            if (!newDay) return row;
+            return Column(children: [ChatDayChip(when: when), row]);
           })),
         if (_friendBanner != null)
           InlineBanner(
@@ -339,6 +348,70 @@ class _ChatScreenState extends State<ChatScreen> {
       ])),
     );
   }
+}
+
+/// نص رسالة النظام: بترجع null لو الرسالة عادية.
+String? chatSystemText(Map<String, dynamic> m) {
+  if ('${m['event'] ?? ''}' != 'system') return null;
+  final p = m['payload'];
+  final code = p is Map ? '${p['sys'] ?? ''}' : '';
+  final who = p is Map ? '${p['name'] ?? ''}'.trim() : '';
+  switch (code) {
+    case 'join': return who.isEmpty ? 'حد انضم للمحادثة' : '$who انضم للمحادثة';
+    case 'leave': return who.isEmpty ? 'حد خرج من المحادثة' : '$who خرج من المحادثة';
+    case 'create': return who.isEmpty ? 'تم إنشاء المحادثة' : '$who أنشأ المحادثة';
+    case 'pin': return 'تم تثبيت رسالة';
+    case 'unpin': return 'تم إلغاء تثبيت رسالة';
+    case 'rename': return who.isEmpty ? 'تم تغيير اسم المحادثة' : 'غيّر $who اسم المحادثة';
+    default: return null;
+  }
+}
+
+bool chatSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// «اليوم» و«أمس» و«١٥ مارس» فوق أول رسالة في كل يوم
+class ChatDayChip extends StatelessWidget {
+  final DateTime? when;
+  const ChatDayChip({super.key, required this.when});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final now = DateTime.now();
+    final d = when ?? now;
+    final yesterday = now.subtract(const Duration(days: 1));
+    final label = chatSameDay(d, now)
+        ? s.t('chat_today')
+        : chatSameDay(d, yesterday)
+            ? s.t('chat_yesterday')
+            : '${d.day} ${_monthAr(d.month)}';
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardTheme.color?.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(label, style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+      ),
+    );
+  }
+}
+
+String _monthAr(int m) => const ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][m - 1];
+
+/// سطر رسالة نظام في نص الشات، من غير فقاعة
+class ChatSysLine extends StatelessWidget {
+  final String text;
+  const ChatSysLine({super.key, required this.text});
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 24),
+          child: Text(text, textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor, height: 1.4)),
+        ),
+      );
 }
 
 /// شريط الكتابة في الشات: زر مرفقات، الحقل، وزر الإرسال

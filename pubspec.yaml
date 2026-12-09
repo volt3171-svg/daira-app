@@ -1,7 +1,7 @@
 name: app
 description: "Daira - private youth community app"
 publish_to: 'none'
-version: 1.0.0+94
+version: 1.0.0+95
 
 environment:
   sdk: ^3.9.0
