@@ -16,6 +16,7 @@ import 'screens/places.dart';
 import 'screens/my_places.dart';
 import 'screens/welcome.dart';
 import 'screens/join_group.dart';
+import 'screens/settings_v2.dart';
 import 'package:app_links/app_links.dart';
 import 'widgets.dart';
 
@@ -40,8 +41,22 @@ void main() {
   final st = AppState();
   // Push registration never blocks the first frame.
   st.init().then((_) => initPush(st.api)).catchError((_) {});
+  // رابط تأكيد تغيير الإيميل: بيكمّل الجلسة وبيرجّع المستخدم للإعدادات.
+  Future<void> handleConfirm(Uri uri) async {
+    try {
+      await st.api.sb.auth.getSessionFromUrl(uri);
+      try { final me = await st.api.me(); st.setMe(me); } catch (_) {}
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => SettingsV2()));
+    } catch (_) {}
+  }
+
   void handleLink(Uri? uri) {
-    if (uri == null || uri.scheme != 'dayra' || uri.host != 'join') return;
+    if (uri == null) return;
+    if (uri.host == 'confirm' && (uri.scheme == 'com.daira.app' || uri.scheme == 'dayra')) {
+      handleConfirm(uri);
+      return;
+    }
+    if (uri.scheme != 'dayra' || uri.host != 'join') return;
     final code = (uri.queryParameters['code'] ?? '').trim().toUpperCase();
     if (code.isNotEmpty) pendingJoinCode.value = code;
   }
