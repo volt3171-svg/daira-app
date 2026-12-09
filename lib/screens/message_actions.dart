@@ -14,10 +14,8 @@ class MessageActionsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final card = dark ? const Color(0xFF1F2330) : Colors.white;
-    Widget row(IconData ic, String label, String value, {Color? color, bool twoHead = false}) => ListTile(
-          leading: twoHead
-              ? ForwardIcon(size: 24, color: color ?? Theme.of(context).hintColor)
-              : Icon(ic, size: 21, color: color ?? Theme.of(context).hintColor),
+    Widget row(IconData ic, String label, String value, {Color? color}) => ListTile(
+          leading: Icon(ic, size: 21, color: color ?? Theme.of(context).hintColor),
           title: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: color)),
           onTap: () => onPick(value),
         );
@@ -35,7 +33,7 @@ class MessageActionsSheet extends StatelessWidget {
           ),
           if (hasText) row(Icons.copy_rounded, 'انسخ', 'copy'),
           row(Icons.reply_rounded, 'رد', 'reply'),
-          row(Icons.shortcut_rounded, 'إعادة توجيه', 'forward', twoHead: true),
+          row(Icons.shortcut_rounded, 'إعادة توجيه', 'forward'),
           if (hasImage) row(Icons.download_rounded, 'احفظ الصورة', 'save'),
           row(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),
           if (mine) row(Icons.delete_forever_rounded, 'حذف عند الكل', 'delete', color: kPink),
