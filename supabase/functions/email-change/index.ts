@@ -6,6 +6,9 @@ import nodemailer from 'npm:nodemailer@6';
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const GMAIL_USER = Deno.env.get('GMAIL_USER') ?? '';
 const GMAIL_PASS = Deno.env.get('GMAIL_APP_PASSWORD') ?? '';
+// العنوان اللي بيظهر للمستخدم كمرسل؛ لو مش متظبط بيبقى نفس حساب الإرسال.
+const MAIL_FROM = Deno.env.get('MAIL_FROM') ?? GMAIL_USER;
+const mailReady = !!(GMAIL_USER && GMAIL_PASS);
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -95,7 +98,10 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) return json({ ok: false, reason: 'bad_email' }, 400);
     const oldEmail = (user.email ?? '').toLowerCase();
     if (newEmail === oldEmail) return json({ ok: false, reason: 'same_email' }, 400);
-    if (!GMAIL_USER || !GMAIL_PASS) return json({ ok: false, reason: 'mail_not_configured' }, 500);
+    if (!mailReady) {
+      await logSend(admin, 'confirm_request', oldEmail, false, 'mail_not_configured', { user_id: user.id, new_email: newEmail });
+      return json({ ok: false, reason: 'mail_not_configured' }, 500);
+    }
 
     // حد أقصى ٣ طلبات في الساعة
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -127,7 +133,7 @@ Deno.serve(async (req) => {
     const link = `com.daira.app://confirm?t=${token}`;
     try {
       const info = await transport().sendMail({
-        from: `Daira <${GMAIL_USER}>`, to: oldEmail, subject: 'تأكيد تغيير إيميلك في دايرة',
+        from: `Daira <${MAIL_FROM}>`, to: oldEmail, subject: 'تأكيد تغيير إيميلك في دايرة',
         text: `انت طلبت تغيّر إيميل حسابك في دايرة.\nمن: ${oldEmail}\nإلى: ${newEmail}\nافتح الرابط ده خلال ساعة عشان نكمّل التغيير:\n${link}\n\nلو مش انت اللي طلبت، متعملش حاجة: إيميلك القديم هيفضل هو اللي بتدخل بيه ومش هيتغير حاجة.\n\nدايرة · Daira`,
         html: card('تأكيد تغيير إيميلك في دايرة', `من: <span dir="ltr" style="unicode-bidi:isolate;">${oldEmail}</span><br>إلى: <span dir="ltr" style="unicode-bidi:isolate;">${newEmail}</span>`, link),
         attachments: [{ filename: 'daira.png', content: LOGO_B64, encoding: 'base64', cid: 'dairalogo' }],
@@ -155,9 +161,12 @@ Deno.serve(async (req) => {
 
     await admin.from('email_changes').update({ used_at: new Date().toISOString() }).eq('id', row.id);
 
+    if (!mailReady) {
+      await logSend(admin, 'change_notice', row.new_email, false, 'mail_not_configured', { user_id: row.user_id });
+    }
     try {
       const info2 = await transport().sendMail({
-        from: `Daira <${GMAIL_USER}>`, to: row.new_email, subject: 'إيميلك في دايرة اتغيّر',
+        from: `Daira <${MAIL_FROM}>`, to: row.new_email, subject: 'إيميلك في دايرة اتغيّر',
         text: `الإيميل ده بقى إيميل حسابك في دايرة بدل ${row.old_email}. من دلوقتي بتدخل بيه.\nلو مش انت اللي عملت التغيير، كلّمنا على طول.\n\nدايرة · Daira`,
         html: noticeCard(row.new_email, row.old_email),
         attachments: [{ filename: 'daira.png', content: LOGO_B64, encoding: 'base64', cid: 'dairalogo' }],
