@@ -17,16 +17,35 @@ class ChatsTab2 extends StatefulWidget {
 
 class _ChatsTab2State extends State<ChatsTab2> {
   int seg = 0; // 0 محادثات · 1 مجموعات
+  final _q = TextEditingController();
+  static const _assistantId = 'a11a50f0-0000-4000-8000-000000000001';
+
+  @override
+  void dispose() { _q.dispose(); super.dispose(); }
+
+  bool _isAssistant(Map c) => '${c['other_id'] ?? ''}' == _assistantId;
+  // محادثة فردية مفيهاش الطرف التاني (سابها أو اتحذف حسابه).
+  bool _gone(Map c) => c['type'] != 'group' && c['other_id'] == null;
+  String _name(Map c) {
+    final n = '${c['name'] ?? ''}'.trim();
+    return _gone(c) && n.isEmpty ? T('former_user') : n;
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final t = Theme.of(context);
-    final list = s.convs.where((c) => seg == 0 ? c['type'] != 'group' : c['type'] == 'group').toList();
+    final q = _q.text.trim();
+    var list = s.convs.where((c) => seg == 0 ? c['type'] != 'group' : c['type'] == 'group').toList();
+    if (q.isNotEmpty) list = list.where((c) => _name(c).contains(q)).toList();
+    final pinned = list.where((c) => seg == 0 && _isAssistant(c)).toList();
+    final rest = list.where((c) => !pinned.contains(c)).toList();
     return Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: false, title: Text(T('chats')), actions: [
-        IconButton(tooltip: T('groups_word'), icon: const Icon(Icons.groups_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroupsTab()))),
-        const NotifBell(), const SizedBox(width: 6)]),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(T('chats')),
+        actions: [
+          IconButton(tooltip: T('groups_word'), icon: const Icon(Icons.groups_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroupsTab()))),
+          const NotifBell(), const SizedBox(width: 6)]),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: SizedBox(
         width: 58,
@@ -47,85 +66,120 @@ class _ChatsTab2State extends State<ChatsTab2> {
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                _pill(context, T('chats_word'), seg == 0, () => setState(() => seg = 0)),
-                const SizedBox(width: 8),
-                _pill(context, T('group_plural'), seg == 1, () => setState(() => seg = 1)),
-              ]),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: _search(context),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: _segmented(context),
             ),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: EmptyState(Icons.chat_bubble_outline_rounded, s.t('no_chats')))
-            else
-              ...list.map((c) {
-                final last = c['last'];
-                final unread = (c['unread'] ?? 0) as int;
-                final preview = last == null
-                    ? ''
-                    : ((last['image'] != null && '${last['text'] ?? ''}'.isEmpty) ? s.t('photo_msg') : '${last['text'] ?? ''}');
-                final group = c['type'] == 'group';
-                return Column(children: [
-                  InkWell(
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: Map<String, dynamic>.from(c)))).then((_) => s.refreshConvs()),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                      child: Row(children: [
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${c['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 3),
-                            Text(preview.isEmpty ? (group ? T('start_chat_in_group') : s.t('no_messages')) : preview,
-                                maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 13.5, color: t.hintColor)),
-                          ]),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
-                          const SizedBox(height: 8),
-                          if (unread > 0)
-                            Container(
-                              constraints: const BoxConstraints(minWidth: 22),
-                              height: 22,
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle),
-                              child: Text(arNum(unread), style: const TextStyle(color: kInk, fontSize: 12, fontWeight: FontWeight.w800)),
-                            ),
-                        ]),
-                        const SizedBox(width: 10),
-                        group
-                            ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: '${c['name'] ?? ''}', size: 52)
-                            : Avatar(photo: c['photo'], name: '${c['name'] ?? ''}', size: 52),
-                      ]),
-                    ),
-                  ),
-                  Padding(padding: const EdgeInsets.only(right: 78, left: 16), child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5))),
-                ]);
-              }),
+            else ...[
+              if (pinned.isNotEmpty) ...[_section(context, T('pinned_sec')), ...pinned.map((c) => _row(context, s, c))],
+              if (rest.isNotEmpty) ...[if (pinned.isNotEmpty) _section(context, T('latest_sec')), ...rest.map((c) => _row(context, s, c))],
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _pill(BuildContext c, String label, bool on, VoidCallback tap) {
-    final t = Theme.of(c);
-    final hair = t.dividerColor.withValues(alpha: 0.6);
+  Widget _section(BuildContext context, String label) => Padding(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 2),
+      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Theme.of(context).hintColor)));
+
+  Widget _row(BuildContext context, AppState s, Map c) {
+    final t = Theme.of(context);
+    final last = c['last'];
+    final unread = (c['unread'] ?? 0) as int;
+    final group = c['type'] == 'group';
+    final gone = _gone(c);
+    final name = _name(c);
+    final hasLast = last != null;
+    final photoOnly = hasLast && last['image'] != null && '${last['text'] ?? ''}'.isEmpty;
+    final preview = !hasLast ? '' : (photoOnly ? s.t('photo_msg') : '${last['text'] ?? ''}');
+    final mine = hasLast && '${last['sender_name'] ?? ''}' == '${s.me?['name'] ?? '\u0000'}';
+    final dim = t.hintColor;
+    final Widget avatar = gone
+        ? Container(width: 50, height: 50, decoration: BoxDecoration(shape: BoxShape.circle, color: t.colorScheme.surfaceContainerHighest),
+            child: Icon(Icons.person_off_outlined, color: dim, size: 22))
+        : group
+            ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: name, size: 50)
+            : Avatar(photo: c['photo'], name: name, size: 50);
     return InkWell(
-      borderRadius: BorderRadius.circular(30),
-      onTap: tap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-        decoration: BoxDecoration(
-          color: on ? kMint.withValues(alpha: 0.16) : Colors.transparent,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: on ? kMint.withValues(alpha: 0.5) : hair),
-        ),
-        child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800,
-            color: on ? kMintText : t.hintColor)),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: Map<String, dynamic>.from(c)))).then((_) => s.refreshConvs()),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(children: [
+          avatar,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15.5, fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w700, color: gone ? dim : null)),
+              const SizedBox(height: 3),
+              Row(children: [
+                if (mine) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.done_rounded, size: 14, color: dim)),
+                Expanded(child: Text(preview.isEmpty ? (group ? T('start_chat_in_group') : s.t('no_messages')) : preview,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: dim))),
+              ]),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? kMintText : dim)),
+            const SizedBox(height: 6),
+            unread > 0 ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle)) : const SizedBox(height: 10),
+          ]),
+        ]),
       ),
+    );
+  }
+
+  Widget _search(BuildContext context) {
+    final t = Theme.of(context);
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        Icon(Icons.search_rounded, color: t.hintColor, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: _q,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(hintText: T('search_chats'), hintStyle: TextStyle(color: t.hintColor, fontSize: 14), border: InputBorder.none, isDense: true, filled: false),
+          ),
+        ),
+        if (_q.text.isNotEmpty) GestureDetector(onTap: () => setState(() => _q.clear()), child: Icon(Icons.close_rounded, size: 18, color: t.hintColor)),
+      ]),
+    );
+  }
+
+  Widget _segmented(BuildContext context) {
+    final t = Theme.of(context);
+    Widget seg0(String label, bool on, VoidCallback tap) => Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: tap,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? kMint.withValues(alpha: 0.18) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+              child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on ? kMintText : t.hintColor)),
+            ),
+          ),
+        );
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(19)),
+      child: Row(children: [
+        seg0(T('chats_word'), this.seg == 0, () => setState(() => this.seg = 0)),
+        seg0(T('group_plural'), this.seg == 1, () => setState(() => this.seg = 1)),
+      ]),
     );
   }
 }
