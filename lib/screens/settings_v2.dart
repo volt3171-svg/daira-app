@@ -289,11 +289,13 @@ class ChangeEmailScreen extends StatefulWidget {
 class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
   final email = TextEditingController();
   bool busy = false;
+  String current = '';
 
   @override
   void initState() {
     super.initState();
-    email.text = '${context.read<AppState>().me?['email'] ?? ''}';
+    // الإيميل الحالي بيتعرض للقراءة بس، والجديد هو اللي بيتكتب.
+    current = '${context.read<AppState>().me?['email'] ?? ''}';
   }
 
   @override
@@ -324,17 +326,29 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(T('change_email'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(T('email_for_reset'),
-            style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
-        const SizedBox(height: 16),
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        Text(T('email_change_intro'),
+            style: TextStyle(fontSize: 13, height: 1.6, color: t.hintColor)),
+        const SizedBox(height: 18),
+        if (current.isNotEmpty) ...[
+          TextField(
+            controller: TextEditingController(text: current),
+            readOnly: true,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(labelText: T('email_current')),
+          ),
+          const SizedBox(height: 12),
+        ],
         TextField(
           controller: email,
           keyboardType: TextInputType.emailAddress,
           textDirection: TextDirection.ltr,
           decoration: InputDecoration(labelText: T('email_new')),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        Text(T('email_change_note'),
+            style: TextStyle(fontSize: 12, height: 1.6, color: t.hintColor)),
+        const SizedBox(height: 18),
         FilledButton(
           onPressed: busy ? null : _save,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),

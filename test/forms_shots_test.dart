@@ -10,10 +10,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '_harness.dart';
 
 Future<void> shot(WidgetTester tester, Widget home, String path) async {
+  final app = AppState();
+  try { app.setMe({'email': 'abdo444@gmail.com', 'name': 'عبدالرحمن'}); } catch (_) {}
   await tester.pumpWidget(RepaintBoundary(
     key: const ValueKey('shot'),
     child: ChangeNotifierProvider<AppState>.value(
-      value: AppState(),
+      value: app,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: harnessTheme(),
