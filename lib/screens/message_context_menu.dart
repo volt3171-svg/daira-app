@@ -37,7 +37,8 @@ class _Item {
   final IconData icon;
   final String label, value;
   final bool danger;
-  const _Item(this.icon, this.label, this.value, {this.danger = false});
+  final bool twoHead;
+  const _Item(this.icon, this.label, this.value, {this.danger = false, this.twoHead = false});
 }
 
 class _MenuPage extends StatelessWidget {
@@ -59,7 +60,7 @@ class _MenuPage extends StatelessWidget {
         : <_Item>[
       if (hasText) const _Item(Icons.copy_rounded, 'انسخ', 'copy'),
       const _Item(Icons.reply_rounded, 'رد', 'reply'),
-      const _Item(Icons.shortcut_rounded, 'إعادة توجيه', 'forward'),
+      const _Item(Icons.shortcut_rounded, 'إعادة توجيه', 'forward', twoHead: true),
       if (hasImage) const _Item(Icons.download_rounded, 'احفظ الصورة', 'save'),
       const _Item(Icons.delete_outline_rounded, 'حذف عندي', 'hide'),
       if (mine) const _Item(Icons.delete_forever_rounded, 'حذف عند الكل', 'delete', danger: true),
@@ -151,7 +152,9 @@ class _MenuPage extends StatelessWidget {
                                 Expanded(child: Text(items[i].label, style: TextStyle(
                                     fontSize: 13.5, fontWeight: FontWeight.w600,
                                     color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.95)))),
-                                Icon(items[i].icon, size: 17, color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.85)),
+                                items[i].twoHead
+                                    ? ForwardIcon(size: 20, color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.85))
+                                    : Icon(items[i].icon, size: 17, color: items[i].danger ? kDanger : Colors.white.withValues(alpha: 0.85)),
                               ]),
                             ),
                           ),

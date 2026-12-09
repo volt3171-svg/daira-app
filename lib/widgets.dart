@@ -812,3 +812,45 @@ class _AppBgPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AppBgPainter old) => false;
 }
+
+/// سهم «إعادة توجيه» براسين زي واتساب (مش سهم واحد).
+class ForwardIcon extends StatelessWidget {
+  final double size;
+  final Color color;
+  const ForwardIcon({super.key, this.size = 20, required this.color});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size, height: size,
+        child: CustomPaint(painter: _ForwardPainter(color, size)),
+      );
+}
+
+class _ForwardPainter extends CustomPainter {
+  final Color color;
+  final double size;
+  _ForwardPainter(this.color, this.size);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final k = s.width / 24.0;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.1 * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    // الساق
+    canvas.drawLine(Offset(2.6 * k, 12 * k), Offset(20.4 * k, 12 * k), p);
+    // الراس اللي قدام
+    canvas.drawPath(Path()
+      ..moveTo(15.8 * k, 7.2 * k)
+      ..lineTo(21.4 * k, 12 * k)
+      ..lineTo(15.8 * k, 16.8 * k), p);
+    // الراس التانية اللي ورا
+    canvas.drawPath(Path()
+      ..moveTo(10.0 * k, 7.2 * k)
+      ..lineTo(15.6 * k, 12 * k)
+      ..lineTo(10.0 * k, 16.8 * k), p);
+  }
+  @override
+  bool shouldRepaint(covariant _ForwardPainter old) => old.color != color || old.size != size;
+}
