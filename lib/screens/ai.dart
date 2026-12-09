@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
@@ -72,7 +73,8 @@ class AiScreen extends StatefulWidget {
   final List<Map<String, dynamic>>? previewMessages;
   final Map<String, dynamic>? previewStatus;
   final String? previewPersona;
-  const AiScreen({super.key, this.conversationId, this.previewMessages, this.previewStatus, this.previewPersona});
+  final List<Map<String, dynamic>>? previewPending;
+  const AiScreen({super.key, this.conversationId, this.previewMessages, this.previewStatus, this.previewPersona, this.previewPending});
   @override
   State<AiScreen> createState() => _AiScreenState();
 }
@@ -101,9 +103,9 @@ class _AiScreenState extends State<AiScreen> {
   String? personaLabel;
   int? convId;
   bool busy = false;
-  String? pendingImage;
-  String? pendingPdf;
-  String? pendingName;
+  bool _stopped = false;
+  http.Client? _streamClient;
+  final List<Map<String, dynamic>> _pending = [];
 
   @override
   void initState() {
@@ -113,6 +115,7 @@ class _AiScreenState extends State<AiScreen> {
       msgs = List<Map<String, dynamic>>.from(widget.previewMessages!);
       status = widget.previewStatus;
       personaLabel = widget.previewPersona;
+      if (widget.previewPending != null) _pending.addAll(widget.previewPending!);
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) { _load(); _notice(); });
@@ -171,16 +174,24 @@ class _AiScreenState extends State<AiScreen> {
   Future<void> _send() async {
     final s = context.read<AppState>();
     final text = _input.text.trim();
-    if (busy || (text.isEmpty && pendingImage == null && pendingPdf == null)) return;
+    if (busy || (text.isEmpty && _pending.isEmpty)) return;
+    final files = _pending.map((f) => Map<String, dynamic>.from(f)).toList();
     setState(() {
       busy = true;
-      msgs = [...msgs, {'id': -1, 'role': 'user', 'content': text.isEmpty ? s.t('ai_attachment') : text}];
+      _stopped = false;
+      msgs = [...msgs, {
+        'id': -1, 'role': 'user',
+        'content': text.isEmpty ? s.t('ai_attachment') : text,
+        if (files.isNotEmpty) 'file_name': files.map((f) => '${f['name']}').join('، '),
+      }];
+      _pending.clear();
       _input.clear();
     });
     _down();
     var streamed = '';
+    _streamClient = http.Client();
     final r = await s.api.aiSendStream(
-      conversationId: convId, message: text, pdfBase64: pendingPdf, imageDataUrl: pendingImage,
+      conversationId: convId, message: text, attachments: files, client: _streamClient,
       onDelta: (d) {
         if (!mounted) return;
         final first = streamed.isEmpty;
@@ -195,11 +206,27 @@ class _AiScreenState extends State<AiScreen> {
         _down();
       },
     );
+    _streamClient = null;
     if (!mounted) return;
+    if (_stopped) {
+      final keep = streamed.trim();
+      setState(() {
+        busy = false;
+        _stopped = false;
+        if (msgs.isNotEmpty && '${msgs.last['id']}' == '-2') {
+          if (keep.isEmpty) {
+            msgs = msgs.sublist(0, msgs.length - 1);
+          } else {
+            msgs = [...msgs.sublist(0, msgs.length - 1), {...msgs.last, 'content': keep}];
+          }
+        }
+      });
+      _down();
+      return;
+    }
     if (r['ok'] == true) convId = (r['conversation_id'] as num?)?.toInt() ?? convId;
     setState(() {
       busy = false;
-      pendingImage = null; pendingPdf = null; pendingName = null;
       if (r['ok'] != true) {
         if (streamed.isNotEmpty && msgs.isNotEmpty) msgs = msgs.sublist(0, msgs.length - 1);
         final said = (r['message_ar'] as String?)?.trim() ?? '';
@@ -222,6 +249,10 @@ class _AiScreenState extends State<AiScreen> {
 
   Future<void> _attach() async {
     final s = context.read<AppState>();
+    if (_pending.length >= 4) {
+      showToast(context, 'الحد الأقصى ٤ مرفقات في الرسالة');
+      return;
+    }
     final pick = await showModalBottomSheet<String>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
       ListTile(leading: const Icon(Icons.image_outlined), title: Text(s.t('ai_pick_img')), onTap: () => Navigator.pop(c, 'img')),
       ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(s.t('ai_pick_pdf')), onTap: () => Navigator.pop(c, 'pdf')),
@@ -233,14 +264,43 @@ class _AiScreenState extends State<AiScreen> {
         if (f == null) return;
         final bytes = await f.readAsBytes();
         if (!mounted) return;
-        setState(() { pendingImage = 'data:image/jpeg;base64,${base64Encode(bytes)}'; pendingName = s.t('ai_pick_img'); });
+        setState(() => _pending.add({'kind': 'image', 'name': s.t('ai_pick_img'), 'data': 'data:image/jpeg;base64,${base64Encode(bytes)}'}));
       } else {
         final f = await s.api.pickPdf();
         if (f == null) return;
         if (!mounted) return;
-        setState(() { pendingPdf = base64Encode(f.bytes); pendingName = f.name; });
+        setState(() => _pending.add({'kind': 'pdf', 'name': f.name, 'data': base64Encode(f.bytes)}));
       }
     } catch (_) {}
+  }
+
+  /// بيوقف الرد فعليًا: بنقفل الاتصال بالخادم واللي اتكتب لحد دلوقتي بيفضل مكانه.
+  void _stop() {
+    _stopped = true;
+    _streamClient?.close();
+    _streamClient = null;
+    if (mounted) setState(() => busy = false);
+  }
+
+  Widget _attachChip(int i) {
+    final name = '${_pending[i]['name'] ?? ''}';
+    final hint = Theme.of(context).hintColor;
+    return Container(
+      padding: const EdgeInsetsDirectional.only(start: 10, end: 4, top: 5, bottom: 5),
+      decoration: BoxDecoration(color: hint.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150),
+          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+        ),
+        const SizedBox(width: 2),
+        InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => setState(() => _pending.removeAt(i)),
+          child: Padding(padding: const EdgeInsets.all(3), child: Icon(Icons.close_rounded, size: 14, color: hint)),
+        ),
+      ]),
+    );
   }
 
   Future<void> _report(int msgId) async {
@@ -329,20 +389,27 @@ class _AiScreenState extends State<AiScreen> {
               final opts = m['options'];
               final style = TextStyle(fontSize: 14.5, height: 1.6, color: mine && !err ? Colors.white : null);
               final side = mine ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+              // الفقاعات اللي ورا بعض لنفس الطرف بتتجمع، والساعة تحت آخر واحدة بس
+              final newer = i > 0 ? msgs[msgs.length - i] : null;
+              final lastOfGroup = newer == null || '${newer['role']}' != role;
               return Column(crossAxisAlignment: side, children: [
                 if (showDay) _dayChip(s, when),
                 Align(
                   alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                   child: Container(
                     margin: EdgeInsets.only(top: (older == null || '${older['role']}' != role) ? 12 : 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    padding: mine
+                        ? const EdgeInsets.symmetric(horizontal: 14, vertical: 11)
+                        : const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
                     decoration: BoxDecoration(
-                      color: err ? kPink.withValues(alpha: 0.16) : mine ? kPrimary : Theme.of(context).cardTheme.color,
-                      borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(18), topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(mine ? 18 : 6), bottomRight: Radius.circular(mine ? 6 : 18),
-                      ),
+                      color: err ? kPink.withValues(alpha: 0.16) : mine ? kPrimary : Colors.transparent,
+                      borderRadius: mine
+                          ? BorderRadius.only(
+                              topLeft: const Radius.circular(18), topRight: const Radius.circular(18),
+                              bottomLeft: const Radius.circular(18), bottomRight: const Radius.circular(6),
+                            )
+                          : null,
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
@@ -350,13 +417,20 @@ class _AiScreenState extends State<AiScreen> {
                         onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
                         child: _markdown(body, style),
                       ),
-                      if (when != null) Padding(
+                      if (when != null && lastOfGroup) Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          child: Text(_timeLabel(when), textDirection: TextDirection.ltr,
-                            style: TextStyle(fontSize: 10, height: 1.2,
-                              color: mine && !err ? Colors.white.withValues(alpha: 0.75) : Theme.of(context).hintColor)),
+                          child: mine
+                              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Text(_timeLabel(when), textDirection: TextDirection.ltr,
+                                    style: TextStyle(fontSize: 10, height: 1.2, color: Colors.white.withValues(alpha: 0.8))),
+                                  const SizedBox(width: 3),
+                                  Icon(Icons.done_all_rounded, size: 12, color: Colors.white.withValues(alpha: 0.8)),
+                                ])
+                              : Text('مساعد دايرة · ${_timeLabel(when)}',
+                                  textDirection: TextDirection.rtl,
+                                  style: TextStyle(fontSize: 10, height: 1.2, color: Theme.of(context).hintColor)),
                         ),
                       ),
                     ]),
@@ -371,51 +445,92 @@ class _AiScreenState extends State<AiScreen> {
           _TypingDots(color: Theme.of(context).hintColor),
           const SizedBox(width: 10), Text(s.t('ai_thinking'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
         ])),
-        if (pendingName != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(children: [
-          const Icon(Icons.attach_file, size: 16), const SizedBox(width: 6),
-          Expanded(child: Text(pendingName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
-          IconButton(icon: const Icon(Icons.close, size: 16), onPressed: () => setState(() { pendingImage = null; pendingPdf = null; pendingName = null; })),
-        ])),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Container(
-              width: 44, height: 44,
-              decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                tooltip: s.t('ai_attach_hint'),
-                onPressed: busy ? null : _attach,
-                icon: Icon(Icons.attach_file_rounded, size: 20, color: Theme.of(context).hintColor),
-              ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: fieldBg,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.18)),
             ),
-            const SizedBox(width: 8),
-            Expanded(child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              alignment: Alignment.center,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: fieldBg, borderRadius: BorderRadius.circular(22)),
-              child: TextField(
-                controller: _input, minLines: 1, maxLines: 5,
-                textInputAction: TextInputAction.newline,
-                style: const TextStyle(fontSize: 15, height: 1.4),
-                decoration: InputDecoration(
-                  hintText: s.t('ai_ask_hint'),
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 7, bottom: 3),
+                child: Container(
+                  width: 34, height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).hintColor.withValues(alpha: 0.32),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            )),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 44, height: 44,
-              child: IconButton.filled(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded, size: 19)),
-            ),
-          ]),
+              if (_pending.isNotEmpty) Padding(
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (var i = 0; i < _pending.length; i++) _attachChip(i),
+                  ]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 46),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).hintColor.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(textDirection: TextDirection.ltr, children: [
+                    IconButton(
+                      padding: const EdgeInsets.only(left: 6, right: 2),
+                      constraints: const BoxConstraints(),
+                      tooltip: s.t('ai_attach_hint'),
+                      onPressed: busy ? null : _attach,
+                      icon: Icon(Icons.attach_file_rounded, size: 20, color: Theme.of(context).hintColor),
+                    ),
+                    Expanded(child: TextField(
+                      controller: _input, minLines: 1, maxLines: 5,
+                      textInputAction: TextInputAction.newline,
+                      style: const TextStyle(fontSize: 15, height: 1.4),
+                      decoration: const InputDecoration(
+                        hintText: 'اكتب رسالة...',
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                      ),
+                    )),
+                  ]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SizedBox(
+                    width: 40, height: 40,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: busy ? _stop : _send,
+                        child: Icon(
+                          busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+                          size: busy ? 19 : 22,
+                          color: const Color(0xFF11161F),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
         )),
       ])),
     );

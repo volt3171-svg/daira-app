@@ -957,3 +957,66 @@ class JellyShell extends StatelessWidget {
         child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
       );
 }
+
+/// درج المرفقات فوق مربع الكتابة: سطر «المرفقات» وعددها، وتحته شرائح لكل ملف
+/// فيها الاسم وزر X يشيلها.
+class AttachDrawer extends StatelessWidget {
+  final List<Map<String, dynamic>> items;
+  final ValueChanged<int> onRemove;
+  final String title;
+  const AttachDrawer({super.key, required this.items, required this.onRemove, this.title = 'المرفقات'});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final line = (t.brightness == Brightness.dark ? Colors.white : Colors.black).withValues(alpha: 0.08);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+        border: Border.all(color: line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+              decoration: BoxDecoration(color: kMint.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
+              child: Text('${items.length}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: kMintText)),
+            ),
+          ]),
+          const SizedBox(height: 9),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (var i = 0; i < items.length; i++)
+              Container(
+                padding: const EdgeInsetsDirectional.fromSTEB(9, 6, 4, 6),
+                decoration: BoxDecoration(
+                  color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: line),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(items[i]['kind'] == 'img' ? Icons.image_outlined : Icons.picture_as_pdf_outlined, size: 15, color: t.hintColor),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
+                    child: Text('${items[i]['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12.5)),
+                  ),
+                  const SizedBox(width: 2),
+                  InkWell(
+                    onTap: () => onRemove(i),
+                    customBorder: const CircleBorder(),
+                    child: Padding(padding: const EdgeInsets.all(4), child: Icon(Icons.close_rounded, size: 14, color: t.hintColor)),
+                  ),
+                ]),
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

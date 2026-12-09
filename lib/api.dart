@@ -593,13 +593,14 @@ class Api {
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<Map<String, dynamic>> aiSend({int? conversationId, required String message, String? pdfBase64, String? imageDataUrl}) async {
+  Future<Map<String, dynamic>> aiSend({int? conversationId, required String message, String? pdfBase64, String? imageDataUrl, List<Map<String, dynamic>>? attachments}) async {
     try {
       final res = await sb.functions.invoke('ai-chat', body: {
         if (conversationId != null && conversationId > 0) 'conversation_id': conversationId,
         'message': message,
         if (pdfBase64 != null) 'pdf': pdfBase64,
         if (imageDataUrl != null) 'image': imageDataUrl,
+        if (attachments != null && attachments.isNotEmpty) 'attachments': attachments,
       });
       final d = res.data;
       if (d is Map) return Map<String, dynamic>.from(d);
@@ -617,6 +618,8 @@ class Api {
     required String message,
     String? pdfBase64,
     String? imageDataUrl,
+    List<Map<String, dynamic>>? attachments,
+    http.Client? client,
     void Function(String delta)? onDelta,
   }) async {
     final token = sb.auth.currentSession?.accessToken;
@@ -626,20 +629,21 @@ class Api {
       'message': message,
       if (pdfBase64 != null) 'pdf': pdfBase64,
       if (imageDataUrl != null) 'image': imageDataUrl,
+      if (attachments != null && attachments.isNotEmpty) 'attachments': attachments,
       'stream': true,
     });
     for (var attempt = 0; attempt < 2; attempt++) {
-      final client = http.Client();
+      final c = client ?? http.Client();
       try {
         final req = http.Request('POST', Uri.parse('$kSupabaseUrl/functions/v1/ai-chat'));
         req.headers['Content-Type'] = 'application/json';
         req.headers['apikey'] = kSupabaseKey;
         req.headers['Authorization'] = 'Bearer $token';
         req.body = body;
-        final res = await client.send(req);
+        final res = await c.send(req);
         if (res.statusCode != 200) {
           await res.stream.drain<void>();
-          client.close();
+          c.close();
           if (res.statusCode == 503 && attempt == 0) {
             await Future<void>.delayed(const Duration(milliseconds: 900));
             continue;
@@ -674,7 +678,7 @@ class Api {
             }
           }
         }
-        client.close();
+        c.close();
         final f = finalMsg;
         final text = acc.toString();
         if (f == null) {
@@ -693,7 +697,8 @@ class Api {
         final sent = f['answer'];
         return {...f, 'answer': (sent is String && sent.trim().isNotEmpty) ? sent : text};
       } catch (e) {
-        client.close();
+        c.close();
+        if (client != null) return {'ok': false, 'error': 'stopped'};
         if (attempt == 1) return {'ok': false, 'error': '$e'};
         await Future<void>.delayed(const Duration(milliseconds: 900));
       }

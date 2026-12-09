@@ -422,8 +422,21 @@ function renderCurriculum(rows: any[]): string {
 
   // ---------- chat ----------
   const rawText = typeof body?.message === "string" ? body.message.trim() : "";
-  const imageData = typeof body?.image === "string" ? body.image : "";
-  const pdfData = typeof body?.pdf === "string" ? body.pdf : "";
+  const legacyImage = typeof body?.image === "string" ? body.image : "";
+  const legacyPdf = typeof body?.pdf === "string" ? body.pdf : "";
+  const atts: { kind: string; name: string; data: string }[] = [];
+  if (Array.isArray(body?.attachments)) {
+    for (const a of (body.attachments as any[]).slice(0, 4)) {
+      const data = typeof a?.data === "string" ? a.data : "";
+      if (!data) continue;
+      atts.push({ kind: a?.kind === "pdf" ? "pdf" : "image", name: typeof a?.name === "string" ? a.name : "", data });
+    }
+  }
+  if (legacyImage) atts.push({ kind: "image", name: "", data: legacyImage });
+  if (legacyPdf) atts.push({ kind: "pdf", name: "", data: legacyPdf });
+  const imageDatas = atts.filter((a) => a.kind === "image").map((a) => a.data);
+  const pdfDatas = atts.filter((a) => a.kind === "pdf");
+  const imageData = imageDatas[0] ?? "";
 
   // one round trip instead of five: everything the reply needs is fetched together
   const askedConv = Number(body?.conversation_id) || null;
@@ -444,9 +457,13 @@ function renderCurriculum(rows: any[]): string {
   const maxTokens = Number(cfg?.max_output_tokens ?? 800);
 
   let pdfText = "";
-  if (pdfData) {
-    try { pdfText = await pdfToText(b64ToBytes(pdfData)); } catch { pdfText = ""; }
-    if (!pdfText) {
+  for (const pd of pdfDatas) {
+    let one = "";
+    try { one = await pdfToText(b64ToBytes(pd.data)); } catch { one = ""; }
+    if (!one) { pdfText = ""; break; }
+    pdfText += (pdfText ? "\n\n" : "") + (pd.name ? `[${pd.name}]\n` : "") + one;
+  }
+  if (pdfDatas.length && !pdfText) {
       return reply({ ok: false, error: "pdf_unreadable", remaining: status.remaining,
         message_ar: "مش قادر أقرا الملف ده. جرّب PDF فيه نص (مش صورة ممسوحة) أو الصق النص.",
         message_en: "I could not read that file. Try a PDF with real text (not a scan), or paste the text." });
@@ -491,7 +508,7 @@ function renderCurriculum(rows: any[]): string {
     ? [...strongList, ...fastList, ...restList]
     : [...fastList, ...strongList, ...restList];
 
-  const kind = imageData ? "image" : pdfData ? "pdf" : "text";
+  const kind = imageData ? "image" : pdfDatas.length ? "pdf" : "text";
   const { data: res } = await db.rpc("ai_reserve", { p_user: uid, p_kind: kind });
   if (!res || res.ok !== true) {
     const err = res?.error ?? "limit";
@@ -516,10 +533,10 @@ function renderCurriculum(rows: any[]): string {
     .replace(/[\u064B-\u0652\u0640]/g, "")
     .replace(/[إأآٱا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
     .replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
-  const asksAboutMaker = !imageData && !pdfData && (
+  const asksAboutMaker = !imageData && !pdfDatas.length && (
     /صاحب التطبيق|صاحب دايرة|صاحب البرنامج|مين عاملك|مين اللي عاملك|مين عملك|مين اللي عملك|مين مالك|مين بيدير|مين اللي بيدير|مين مؤسس|who (made|owns|runs|created) (you|this|the app)/.test(norm)
   );
-  const isGreeting = !imageData && !pdfData && norm.length < 40 && (
+  const isGreeting = !imageData && !pdfDatas.length && norm.length < 40 && (
     /^(السلام عليكم|سلام عليكم|سلام|اهلا|اهلا وسهلا|هاي|هلا|صباح الخير|مساء الخير|ازيك|اخبارك|عامل ايه|hi|hello|hey|good morning|good evening)( يا [\p{L} ]+)?$/.test(norm)
   );
   if ((asksAboutMaker && ownerName) || isGreeting) {
@@ -539,8 +556,9 @@ function renderCurriculum(rows: any[]): string {
   let convId: number | null = hist?.conversation_id ?? null;
   const history: { role: string; content: string }[] = (hist?.history ?? []) as { role: string; content: string }[];
 
-  const userContent: unknown = imageData
-    ? [{ type: "text", text: composed || "اشرح الصورة دي." }, { type: "image_url", image_url: { url: imageData } }]
+  const userContent: unknown = imageDatas.length
+    ? [{ type: "text", text: composed || (imageDatas.length > 1 ? "اشرح الصور دي." : "اشرح الصورة دي.") },
+       ...imageDatas.map((u) => ({ type: "image_url", image_url: { url: u } }))]
     : composed;
   // The persona (his own words, or the admin default) and the app facts the
   // assistant is allowed to answer from ride in the system message.
@@ -665,7 +683,7 @@ function renderCurriculum(rows: any[]): string {
   }
 
   // ---------- streaming path (SSE): first words reach the app immediately ----------
-  if (body?.stream === true && !imageData && !pdfData) {
+  if (body?.stream === true && !imageData && !pdfDatas.length) {
     const enc = new TextEncoder();
     const send = (ctrl: ReadableStreamDefaultController, obj: unknown) =>
       ctrl.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
