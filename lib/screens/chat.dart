@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import 'message_actions.dart';
+import 'message_context_menu.dart';
 import 'image_viewer.dart';
 import 'ai.dart';
 import 'people.dart';
@@ -197,15 +198,18 @@ class _ChatScreenState extends State<ChatScreen> {
     if (DateTime.now().difference(_lastTyping).inSeconds > 2) { _lastTyping = DateTime.now(); context.read<AppState>().sendTyping(cid); }
   }
 
-  Future<void> messageMenu(Map<String, dynamic> m, bool mine) async {
+  Future<void> messageMenu(Map<String, dynamic> m, bool mine, [Rect? rect, bool showName = false]) async {
     final s = context.read<AppState>();
     final hasText = (m['text'] ?? '').toString().trim().isNotEmpty;
     final hasImg = m['image'] != null && m['deleted'] != true;
-    final pick = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => MessageActionsSheet(mine: mine, hasText: hasText, hasImage: hasImg, onPick: (v) => Navigator.pop(context, v)),
-    );
+    final pick = rect != null
+        ? await showMessageContextMenu(context, anchor: rect, mine: mine, hasText: hasText, hasImage: hasImg,
+            bubble: Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () {}))
+        : await showModalBottomSheet<String>(
+            context: context,
+            backgroundColor: Colors.transparent,
+            builder: (_) => MessageActionsSheet(mine: mine, hasText: hasText, hasImage: hasImg, onPick: (v) => Navigator.pop(context, v)),
+          );
     if (pick == null || !mounted) return;
 
     if (pick == 'copy') {
@@ -310,7 +314,7 @@ class _ChatScreenState extends State<ChatScreen> {
             final mine = m['sender_id'] == myId;
             final prev = i + 1 < msgs.length ? msgs[msgs.length - 2 - i] : null;
             final showName = isGroup && !mine && (prev == null || prev['sender_id'] != m['sender_id']);
-            return Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () => messageMenu(m, mine));
+            return Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
           })),
         if (_friendBanner != null)
           InlineBanner(
@@ -403,7 +407,8 @@ class Bubble extends StatelessWidget {
   final bool mine, showName;
   final int? readUpTo;
   final VoidCallback onLong;
-  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong});
+  final ValueChanged<Rect>? onLongRect;
+  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect});
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
@@ -419,8 +424,15 @@ class Bubble extends StatelessWidget {
     final tpad = hasImage ? const EdgeInsets.fromLTRB(12, 2, 12, 8) : const EdgeInsets.fromLTRB(0, 2, 0, 0);
     return Align(
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-      child: GestureDetector(
-        onLongPress: onLong,
+      child: Builder(builder: (bctx) => GestureDetector(
+        onLongPress: () {
+          final rb = bctx.findRenderObject();
+          if (onLongRect != null && rb is RenderBox && rb.hasSize) {
+            onLongRect!(rb.localToGlobal(Offset.zero) & rb.size);
+          } else {
+            onLong();
+          }
+        },
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 3), constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
           padding: pad,
@@ -458,7 +470,7 @@ class Bubble extends StatelessWidget {
                 ]))),
           ]),
         ),
-      ),
+      )),
     );
   }
 }
