@@ -296,7 +296,7 @@ class _AiScreenState extends State<AiScreen> {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const AiLibraryScreen()));
             if (mounted) _load();
           }),
-          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.add_rounded, size: 24), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
+          IconButton(tooltip: s.t('ai_new'), icon: const Icon(Icons.create_rounded, size: 22), onPressed: () => setState(() { convId = null; msgs = []; _load(); })),
         ],
       ),
       body: Column(children: [
@@ -338,24 +338,21 @@ class _AiScreenState extends State<AiScreen> {
                         bottomLeft: Radius.circular(mine ? 18 : 6), bottomRight: Radius.circular(mine ? 6 : 18),
                       ),
                     ),
-                    child: Stack(children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 15),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
-                          GestureDetector(
-                            onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
-                            child: _markdown(body, style),
-                          ),
-                        ]),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
+                      GestureDetector(
+                        onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
+                        child: _markdown(body, style),
                       ),
-                      if (when != null)
-                        PositionedDirectional(
-                          end: 0, bottom: 0,
-                          child: Text(hm12(when.hour, when.minute),
-                            style: TextStyle(fontSize: 10, height: 1.0,
+                      if (when != null) Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(_timeLabel(when), textDirection: TextDirection.ltr,
+                            style: TextStyle(fontSize: 10, height: 1.2,
                               color: mine && !err ? Colors.white.withValues(alpha: 0.75) : Theme.of(context).hintColor)),
                         ),
+                      ),
                     ]),
                   ),
                 ),
@@ -418,9 +415,14 @@ class _AiScreenState extends State<AiScreen> {
     );
   }
 
+  /// ساعة واحدة لكل الفقاعات، من نفس الدالة: «7:26 م» عربي و«7:26 PM» إنجليزي.
+  String _timeLabel(DateTime w) => hm12(w.hour, w.minute);
+
   Widget _dayChip(AppState s, DateTime when) {
     final today = DateTime.now();
-    final label = _sameDay(when, today) ? s.t('ai_today') : '${when.day}/${when.month}/${when.year}';
+    final label = _sameDay(when, today)
+        ? s.t('ai_today')
+        : (_sameDay(when, today.subtract(const Duration(days: 1))) ? s.t('ai_yesterday') : '${when.day}/${when.month}/${when.year}');
     return Center(
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 12),
@@ -449,22 +451,43 @@ class _AiScreenState extends State<AiScreen> {
         ]),
       );
 
+  /// خيارات الرد: شبكة عمودين بارتفاع واحد ومسافات متساوية. لو العدد فردي،
+  /// آخر خيار بياخد السطر كله، فالشكل بيبان مرتب مش عشوائي.
   Widget _options(AppState s, List opts) => Padding(
-        padding: const EdgeInsets.only(top: 2, bottom: 10),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final o in opts.take(4))
-            GestureDetector(
-              onTap: busy ? null : () { _input.text = '$o'; _send(); },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: kMintText.withValues(alpha: 0.45)),
-                ),
-                child: Text('$o', style: const TextStyle(fontSize: 12.5, color: kMintText)),
-              ),
+        padding: const EdgeInsets.only(top: 6, bottom: 12),
+        child: LayoutBuilder(builder: (c, box) {
+          const gap = 8.0;
+          final items = [for (final o in opts.take(4)) '$o'];
+          final half = (box.maxWidth - gap) / 2;
+          final rows = <Widget>[];
+          for (var i = 0; i < items.length; i += 2) {
+            final a = items[i];
+            final b = (i + 1 < items.length) ? items[i + 1] : null;
+            rows.add(Row(children: [
+              SizedBox(width: b == null ? box.maxWidth : half, child: _pill(a)),
+              if (b != null) ...[const SizedBox(width: gap), SizedBox(width: half, child: _pill(b))],
+            ]));
+            if (i + 2 < items.length) rows.add(const SizedBox(height: gap));
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+        }),
+      );
+
+  Widget _pill(String text) => SizedBox(
+        height: 40,
+        child: GestureDetector(
+          onTap: busy ? null : () { _input.text = text; _send(); },
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: kMintText.withValues(alpha: 0.45)),
             ),
-        ]),
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12.5, color: kMintText)),
+          ),
+        ),
       );
 
   Widget _welcome(AppState s) => ListView(padding: const EdgeInsets.all(18), children: [
