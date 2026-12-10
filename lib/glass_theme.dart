@@ -131,7 +131,6 @@ class GlassCard extends StatelessWidget {
       valueListenable: gGlass,
       builder: (c, glass, _) {
         final body = Container(
-          padding: padding,
           decoration: glass
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
@@ -151,9 +150,13 @@ class GlassCard extends StatelessWidget {
                   color: normalColor ?? cardColorOf(c),
                   borderRadius: BorderRadius.circular(radius),
                 ),
+          // الإطار بيترسم على الحرف الخارجي بالظبط، والحشو جواه
           child: glass && rim
-              ? CustomPaint(painter: GlassRimPainter(radius: radius, tint: tint), child: child)
-              : child,
+              ? CustomPaint(
+                  painter: GlassRimPainter(radius: radius, tint: tint),
+                  child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+                )
+              : Padding(padding: padding ?? EdgeInsets.zero, child: child),
         );
         if (onTap == null) return body;
         return InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: body);
@@ -190,9 +193,8 @@ class GlassBlur extends StatelessWidget {
       builder: (c, glass, _) {
         if (!glass) {
           return Container(
-            padding: padding,
             decoration: BoxDecoration(color: normalColor ?? cardColorOf(c), borderRadius: BorderRadius.circular(radius)),
-            child: child,
+            child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
           );
         }
         return ClipRRect(
@@ -200,9 +202,11 @@ class GlassBlur extends StatelessWidget {
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
             child: Container(
-              padding: padding,
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: fill)),
-              child: CustomPaint(painter: GlassRimPainter(radius: radius, tint: tint), child: child),
+              child: CustomPaint(
+                painter: GlassRimPainter(radius: radius, tint: tint),
+                child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+              ),
             ),
           ),
         );

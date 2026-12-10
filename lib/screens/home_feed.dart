@@ -101,7 +101,7 @@ class _HomeTabState extends State<HomeTab> {
             padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 13, color: kMint), const SizedBox(width: 4)],
-              Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+              Text(label, style: const TextStyle(fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w700)),
             ]),
           ));
 
