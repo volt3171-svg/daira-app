@@ -83,16 +83,14 @@ bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month 
 
 /// الصورة الصغيرة بتاعة المساعد في الهيدر، مع شارة اللوجو على طرفها.
 class _AiAvatar extends StatelessWidget {
-  final bool busy;
-  const _AiAvatar({this.busy = false});
+  const _AiAvatar();
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 46, height: 46,
         child: Center(
-          child: JellyMotion(
+          child: const JellyMotion(
             size: 42,
-            alive: busy,
-            child: const JellyCubeFace(size: 42, accent: kAssistantCube),
+            child: JellyCubeFace(size: 42, accent: kAssistantCube),
           ),
         ),
       );
@@ -338,7 +336,7 @@ class _AiScreenState extends State<AiScreen> {
         backgroundColor: Theme.of(context).colorScheme.surface,
         titleSpacing: 0,
         title: Row(children: [
-          _AiAvatar(busy: busy),
+          const _AiAvatar(),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             // العنوان والسطر اللي تحته بيتصغّروا لو المساحة ضاقت، ومابيتقصّوش نص كلمة.
@@ -602,9 +600,9 @@ class _AiScreenState extends State<AiScreen> {
     Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          JellyMotion(
+          const JellyMotion(
             size: 44,
-            child: const JellyCubeFace(size: 44, accent: kAssistantCube),
+            child: JellyCubeFace(size: 44, accent: kAssistantCube),
           ),
           const SizedBox(width: 10),
           Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),

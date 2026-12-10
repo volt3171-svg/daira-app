@@ -676,10 +676,9 @@ class JellyMotion extends StatefulWidget {
   final Widget child;
   final double size;
   final bool demo;        // سيناريو الفيديو
-  final bool alive;       // رعشة خفيفة وهو بيرد
   final bool interactive; // يسحب بالصباع
   final VoidCallback? onTap;
-  const JellyMotion({super.key, required this.child, this.size = 62, this.demo = false, this.alive = false, this.interactive = false, this.onTap});
+  const JellyMotion({super.key, required this.child, this.size = 62, this.demo = false, this.interactive = false, this.onTap});
   @override
   State<JellyMotion> createState() => _JellyMotionState();
 }
@@ -713,7 +712,7 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
   void initState() {
     super.initState();
     _ticker = createTicker(_tick);
-    if (widget.demo || widget.alive) _ticker!.start();
+    if (widget.demo) _ticker!.start();
   }
 
   @override
@@ -722,7 +721,7 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
     super.dispose();
   }
 
-  /// التيكر بيشتغل وقت الحاجة بس: في الديمو، أو وهو بيرد، أو وقت السحب والرجوع.
+  /// التيكر بيشتغل وقت الحاجة بس: في الديمو، أو وقت السحب والرجوع.
   void _wake() {
     if (_ticker?.isActive ?? false) return;
     _last = Duration.zero;
@@ -773,12 +772,11 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
       if (!_dragging && _releaseAt < 0) _press = 1;
     }
     if (mounted) setState(() {});
-    final idle = !widget.demo && !widget.alive && !_dragging && _releaseAt < 0;
+    final idle = !widget.demo && !_dragging && _releaseAt < 0;
     if (idle && (_ticker?.isActive ?? false)) _ticker!.stop();
   }
 
-  /// ٠–٠٫٧ ساكن · ٠٫٧ ضغط · ٠٫٩–١٫٧ سحب وتمطيط · ١٫٧ إفلات وارتجاع
-  /// ٢٫٢–٤٫٢ رعشة الرد · ٤٫٢–٥ رجوع للسكون.
+  /// ٠–٠٫٧ ساكن · ٠٫٧ ضغط · ٠٫٩–١٫٧ سحب وتمطيط · ١٫٧ إفلات وارتجاع · وبعدها ساكن.
   void _runDemo(double t) {
     final s = (t * 1000) % _demoLoop / 1000;
     if (s < 0.7) {
@@ -807,29 +805,21 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
       _angle = math.atan2(d.dy, d.dx);
       _press = 1 - (1 - _pressScale) * (1 - _pressOut.transform(((s - 1.7) / 0.45).clamp(0.0, 1.0)));
     } else {
-      final u = ((s - 2.18) / 2.1).clamp(0.0, 1.0);
-      final fade = u < 0.85 ? 1.0 : (1 - (u - 0.85) / 0.15).clamp(0.0, 1.0);
-      _offset = Offset.zero;
-      _angle = 0.05 * math.sin(2 * math.pi * u * 2.2) * fade;
-      _stretch = 0.05 * math.sin(2 * math.pi * u * 2.2 + 0.8) * fade;
-      _press = 1 - 0.02 * (0.5 + 0.5 * math.sin(2 * math.pi * u * 2.2)) * fade;
+      _offset = Offset.zero; _stretch = 0; _angle = 0; _press = 1; _releaseAt = -1;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final aliveT = widget.alive ? _t : 0.0;
-    final aliveRot = widget.alive ? 0.02 * math.sin(aliveT * 2.6) : 0.0;
-    final aliveSx = widget.alive ? 0.02 * (0.5 + 0.5 * math.sin(aliveT * 2 * math.pi / 1.15)) : 0.0;
     Widget w = Transform.translate(
       offset: _offset,
       child: Transform.scale(
-        scale: _press * (1 - aliveSx),
+        scale: _press,
         child: Transform.rotate(
-          angle: _angle + aliveRot,
+          angle: _angle,
           child: Transform.scale(
-            scaleX: 1 + _stretch + aliveSx,
-            scaleY: 1 - _stretch * 0.6 - aliveSx * 0.7,
+            scaleX: 1 + _stretch,
+            scaleY: 1 - _stretch * 0.6,
             child: Transform.rotate(angle: -_angle, child: widget.child),
           ),
         ),
@@ -1664,6 +1654,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                     child: Container(
+                      key: const ValueKey('barCapsule'),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
                         borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
@@ -1682,6 +1673,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                           height: lh,
                           child: IgnorePointer(
                             child: Container(
+                              key: const ValueKey('barLens'),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: (dark ? 0.10 : 0.42) + 0.06 * lift),
                                 borderRadius: BorderRadius.circular(lh / 2),

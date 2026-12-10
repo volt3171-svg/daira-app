@@ -28,7 +28,7 @@ Widget _screen() => MaterialApp(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 color: const Color(0xFF1A1F28),
                 child: Row(children: const [
-                  SizedBox(width: 46, height: 46, child: Center(child: JellyMotion(size: 42, alive: true, child: JellyCubeFace(size: 42, accent: kAssistantCube)))),
+                  SizedBox(width: 46, height: 46, child: Center(child: JellyMotion(size: 42, child: JellyCubeFace(size: 42, accent: kAssistantCube)))),
                   SizedBox(width: 10),
                   Text('مساعد دايرة', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white)),
                 ]),
