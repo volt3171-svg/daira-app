@@ -56,6 +56,8 @@ const int kAssistantAvatar = 2;
 const kCream = Color(0xFFF5EFE2);
 const kAmber = Color(0xFF9DB4D9);
 const kPaidGold = Color(0xFFE3B872);
+/// لون مربع المساعد اللي اتختار (٢): زمردي أغمق شوية.
+const kAssistantCube = Color(0xFF158552);
 const kMintText = Color(0xFF4FD1A5);
 const kCardDark = Color(0xFF1B2030);
 const kBgDark = Color(0xFF0E1119);
@@ -556,52 +558,20 @@ class _AiMarkPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// علامة «مساعد دايرة» وهي بتتحرك. نفس شكل الأفاتار بالحرف: حلقة كريمي مفتوحة
-/// (نص قطر ٠٫٣٣ وسمك ٠٫٠٥٢٥ من المقاس، وفتحة ٥٢ درجة)، نجمة دهبي مجوّفة في
-/// النص، ولمعة مينت فوق يمين. الحلقة بتلف حوالين النجمة، والنجمة بتتنفس،
-/// واللمعة بتلمع. الحركة مستمرة عشان الشكل مايبقاش واقف زي صورة.
-class LiveMark extends StatefulWidget {
+/// علامة المساعد لوحدها من غير أي خلفية: حلقة كريمي مفتوحة (فتحة ٥٢ درجة فوق
+/// يمين)، نجمة دهبي مجوّفة في النص، ولمعة مينت في الفتحة. المقاسات مأخوذة من
+/// ملف الأفاتار ٢٩٥×٢٩٥ بالنسبة للضلع.
+class MarkGlyph extends StatelessWidget {
   final double size;
-  final bool dark;   // خلفية غامقة مدورة زي الأفاتار
-  final bool fast;   // أسرع وهي مستنية رد
-  const LiveMark({super.key, this.size = 42, this.dark = false, this.fast = false});
+  const MarkGlyph({super.key, this.size = 38});
   @override
-  State<LiveMark> createState() => _LiveMarkState();
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _MarkGlyphPainter()));
 }
 
-class _LiveMarkState extends State<LiveMark> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: _dur)..repeat();
-  Duration get _dur => Duration(milliseconds: widget.fast ? 1500 : 4200);
-  @override
-  void didUpdateWidget(covariant LiveMark old) {
-    super.didUpdateWidget(old);
-    if (old.fast != widget.fast) {
-      c.duration = _dur;
-      c.repeat();
-    }
-  }
-  @override
-  void dispose() { c.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: widget.size, height: widget.size,
-        child: AnimatedBuilder(
-          animation: c,
-          builder: (_, __) => CustomPaint(painter: _LiveMarkPainter(c.value, dark: widget.dark)),
-        ),
-      );
-}
-
-class _LiveMarkPainter extends CustomPainter {
-  final double t;
-  final bool dark;
-  _LiveMarkPainter(this.t, {required this.dark});
-
+class _MarkGlyphPainter extends CustomPainter {
   static const _gold = Color(0xFFE8B96B);
   static const _mint = Color(0xFF5ECCA9);
-  static const _bg = Color(0xFF1B2230);
 
-  /// نجمة مجوّفة بأربع روس: النص عند r، وضهر النص بيتقوّس لجوّه لحد waist.
   void _sparkle(Canvas canvas, Offset c, double r, double waist, Color color) {
     final p = Path();
     for (var i = 0; i < 4; i++) {
@@ -621,23 +591,278 @@ class _LiveMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     final c = Offset(s / 2, s / 2);
-    if (dark) canvas.drawCircle(c, s / 2, Paint()..color = _bg);
     final gap = math.pi * 52 / 180;
-    final turn = t * 2 * math.pi;
-    final start = -math.pi / 4 + gap / 2 + turn;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: s * 0.330), start, 2 * math.pi - gap, false,
+    canvas.drawArc(Rect.fromCircle(center: c, radius: s * 0.330), -math.pi / 4 + gap / 2, 2 * math.pi - gap, false,
         Paint()..style = PaintingStyle.stroke..strokeWidth = s * 0.0525..strokeCap = StrokeCap.round..color = kCream);
-    final breath = 1 + 0.035 * math.sin(turn);
-    _sparkle(canvas, c, s * 0.178 * breath, s * 0.052 * breath, _gold);
-    // اللمعة قاعدة في فتحة الحلقة، فبتلف معاها عشان الشكل يفضل زي اللوجو
-    final shine = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(turn));
-    final ma = -math.pi / 4 + turn;
-    _sparkle(canvas, c + Offset(s * 0.351 * math.cos(ma), s * 0.351 * math.sin(ma)),
-        s * 0.061, s * 0.018, _mint.withValues(alpha: shine));
+    _sparkle(canvas, c, s * 0.178, s * 0.052, _gold);
+    _sparkle(canvas, c + Offset(s * 0.232, -s * 0.263), s * 0.061, s * 0.018, _mint);
   }
 
   @override
-  bool shouldRepaint(covariant _LiveMarkPainter old) => old.t != t || old.dark != dark;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// وش «مربع الجلي»: مربع بحواف ١٨/٦٢، تدرّج ١٤٥ درجة من اللون المخلوط بأبيض
+/// للّون نفسه، ظل جوّه من فوق (0 -6 12 أسود ١٢٪)، ولمعة بيضة ١٨×٩ عند (١٢، ١١)
+/// بزاوية -١٨. العلامة في النص. الشكل ثابت؛ الحركة بتيجي من JellyMotion.
+class JellyCubeFace extends StatelessWidget {
+  final double size;
+  final Color accent;
+  final Widget? child;
+  const JellyCubeFace({super.key, this.size = 62, this.accent = kPrimary, this.child});
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 18 / 62);
+    return Container(
+      width: size, height: size,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: const Alignment(-0.62, -0.78), end: const Alignment(0.62, 0.78),
+          colors: [Color.lerp(accent, Colors.white, 0.15)!, accent],
+        ),
+        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6))],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: _CubeInnerShadow(radius.topLeft.x))),
+          Positioned(
+            left: size * 12 / 62, top: size * 11 / 62,
+            child: Transform.rotate(
+              angle: -18 * math.pi / 180,
+              child: Container(
+                width: size * 18 / 62, height: size * 9 / 62,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(size)),
+              ),
+            ),
+          ),
+          Center(
+            child: SizedBox(
+              width: size * 0.62, height: size * 0.62,
+              child: child ?? MarkGlyph(size: size * 0.62),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _CubeInnerShadow extends CustomPainter {
+  final double radius;
+  _CubeInnerShadow(this.radius);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
+    canvas.clipRRect(rrect);
+    canvas.drawRRect(
+      rrect.shift(const Offset(0, -6)).inflate(2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..color = Colors.black.withValues(alpha: 0.12)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+  }
+  @override
+  bool shouldRepaint(covariant _CubeInnerShadow old) => old.radius != radius;
+}
+
+/// حركة «الجلي» بس، من غير أي تغيير في الشكل: بيتط ٠٫٩٦ مع الضغط، بيتمطط
+/// ويميل ناحية السحب، بيرجع بسبرينج exp(-15t)·cos(13t)، وبيتربند لو عدّى
+/// حدوده. بيلف حوالين أي widget من غير ما يغيّر لونه ولا شكله.
+class JellyMotion extends StatefulWidget {
+  final Widget child;
+  final double size;
+  final bool demo;        // سيناريو الفيديو
+  final bool alive;       // رعشة خفيفة وهو بيرد
+  final bool interactive; // يسحب بالصباع
+  final VoidCallback? onTap;
+  const JellyMotion({super.key, required this.child, this.size = 62, this.demo = false, this.alive = false, this.interactive = false, this.onTap});
+  @override
+  State<JellyMotion> createState() => _JellyMotionState();
+}
+
+class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStateMixin {
+  static const double _pressScale = 0.96;                     // scale(0.96)
+  static const Cubic _pressIn = Cubic(0.2, 0.8, 0.2, 1);      // cubic-bezier(.2,.8,.2,1)
+  static const Cubic _pressOut = Cubic(0.2, 0.9, 0.34, 1.16); // cubic-bezier(.2,.9,.34,1.16)
+  static const double _maxStretch = 0.18;                     // min(0.18, dist/280)
+  static const double _stretchDiv = 280;
+  static const double _settle = 0.48;                         // بيستقر في ٠٫٤٨ ثانية
+  static const double _demoLoop = 5000;
+
+  Offset _offset = Offset.zero;
+  double _stretch = 0;
+  double _angle = 0;
+  double _press = 1;
+  double _t = 0;
+
+  Offset _from = Offset.zero;
+  double _fromStretch = 0;
+  double _fromAngle = 0;
+  double _releaseAt = -1;
+  bool _dragging = false;
+  Offset? _down;
+
+  Ticker? _ticker;
+  Duration _last = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+    if (widget.demo || widget.alive) _ticker!.start();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.dispose();
+    super.dispose();
+  }
+
+  /// التيكر بيشتغل وقت الحاجة بس: في الديمو، أو وهو بيرد، أو وقت السحب والرجوع.
+  void _wake() {
+    if (_ticker?.isActive ?? false) return;
+    _last = Duration.zero;
+    _ticker?.start();
+  }
+
+  void _setFromDrag(Offset raw) {
+    final max = widget.size * 1.6;
+    double f(double v) {
+      final a = v.abs();
+      if (a <= max) return v;
+      final over = a - max;
+      return v.sign * (max + over * 0.35 / (1 + over / 28));
+    }
+    _offset = Offset(f(raw.dx), f(raw.dy));
+    final dist = _offset.distance;
+    _stretch = math.min(_maxStretch, dist / _stretchDiv);
+    _angle = dist < 1 ? 0 : math.atan2(_offset.dy, _offset.dx);
+  }
+
+  void _release() {
+    _from = _offset;
+    _fromStretch = _stretch;
+    _fromAngle = _angle;
+    _releaseAt = _t;
+  }
+
+  void _tick(Duration d) {
+    final dt = ((d - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _last = d;
+    _t += dt;
+    if (widget.demo) {
+      _runDemo(_t);
+    } else {
+      final since = _t - _releaseAt;
+      if (_releaseAt >= 0 && since < _settle) {
+        final env = math.exp(-15 * since);
+        final k = env * math.cos(13 * since);
+        final k2 = env * math.sin(13 * since) / 13;
+        _offset = _from * k;
+        _stretch = _fromStretch * k + 0.4 * _fromStretch * k2;
+        _angle = _fromAngle;
+      } else if (_releaseAt >= 0) {
+        _offset = Offset.zero;
+        _stretch = 0;
+        _releaseAt = -1;
+      }
+      if (!_dragging && _releaseAt < 0) _press = 1;
+    }
+    if (mounted) setState(() {});
+    final idle = !widget.demo && !widget.alive && !_dragging && _releaseAt < 0;
+    if (idle && (_ticker?.isActive ?? false)) _ticker!.stop();
+  }
+
+  /// ٠–٠٫٧ ساكن · ٠٫٧ ضغط · ٠٫٩–١٫٧ سحب وتمطيط · ١٫٧ إفلات وارتجاع
+  /// ٢٫٢–٤٫٢ رعشة الرد · ٤٫٢–٥ رجوع للسكون.
+  void _runDemo(double t) {
+    final s = (t * 1000) % _demoLoop / 1000;
+    if (s < 0.7) {
+      _offset = Offset.zero; _stretch = 0; _angle = 0; _press = 1; _releaseAt = -1;
+    } else if (s < 0.9) {
+      _press = 1 - (1 - _pressScale) * _pressIn.transform(((s - 0.7) / 0.2).clamp(0.0, 1.0));
+      _offset = Offset.zero; _stretch = 0; _angle = 0;
+    } else if (s < 1.7) {
+      final e = Curves.easeInOut.transform(((s - 0.9) / 0.8).clamp(0.0, 1.0));
+      const dir = Offset(1, -0.55);
+      final d = dir / dir.distance;
+      _press = _pressScale;
+      _offset = d * (58 * e);
+      _stretch = math.min(_maxStretch, _offset.distance / _stretchDiv);
+      _angle = math.atan2(d.dy, d.dx);
+    } else if (s < 2.18) {
+      final tau = s - 1.7;
+      final env = math.exp(-15 * tau);
+      final k = env * math.cos(13 * tau);
+      final k2 = env * math.sin(13 * tau) / 13;
+      const dir = Offset(1, -0.55);
+      final d = dir / dir.distance;
+      final st = math.min(_maxStretch, 58 / _stretchDiv);
+      _offset = d * 58 * k;
+      _stretch = st * k + 0.4 * st * k2;
+      _angle = math.atan2(d.dy, d.dx);
+      _press = 1 - (1 - _pressScale) * (1 - _pressOut.transform(((s - 1.7) / 0.45).clamp(0.0, 1.0)));
+    } else {
+      final u = ((s - 2.18) / 2.1).clamp(0.0, 1.0);
+      final fade = u < 0.85 ? 1.0 : (1 - (u - 0.85) / 0.15).clamp(0.0, 1.0);
+      _offset = Offset.zero;
+      _angle = 0.05 * math.sin(2 * math.pi * u * 2.2) * fade;
+      _stretch = 0.05 * math.sin(2 * math.pi * u * 2.2 + 0.8) * fade;
+      _press = 1 - 0.02 * (0.5 + 0.5 * math.sin(2 * math.pi * u * 2.2)) * fade;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final aliveT = widget.alive ? _t : 0.0;
+    final aliveRot = widget.alive ? 0.02 * math.sin(aliveT * 2.6) : 0.0;
+    final aliveSx = widget.alive ? 0.02 * (0.5 + 0.5 * math.sin(aliveT * 2 * math.pi / 1.15)) : 0.0;
+    Widget w = Transform.translate(
+      offset: _offset,
+      child: Transform.scale(
+        scale: _press * (1 - aliveSx),
+        child: Transform.rotate(
+          angle: _angle + aliveRot,
+          child: Transform.scale(
+            scaleX: 1 + _stretch + aliveSx,
+            scaleY: 1 - _stretch * 0.6 - aliveSx * 0.7,
+            child: Transform.rotate(angle: -_angle, child: widget.child),
+          ),
+        ),
+      ),
+    );
+    if (widget.interactive) {
+      w = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) { _wake(); setState(() => _press = _pressScale); },
+        onTapCancel: () => setState(() => _press = 1),
+        onTapUp: (_) => setState(() => _press = 1),
+        onTap: widget.onTap,
+        onPanStart: (d) {
+          _wake();
+          _down = d.globalPosition;
+          setState(() {
+            _dragging = true;
+            _press = _pressScale;
+            _offset = Offset.zero;
+            _releaseAt = -1;
+          });
+        },
+        onPanUpdate: (d) {
+          final down = _down;
+          if (down != null) setState(() => _setFromDrag(d.globalPosition - down));
+        },
+        onPanEnd: (_) => setState(() { _dragging = false; _press = 1; _release(); }),
+        onPanCancel: () => setState(() { _dragging = false; _press = 1; _release(); }),
+        child: w,
+      );
+    }
+    return w;
+  }
 }
 
 /// A short message that appears at the bottom of the screen for a moment.

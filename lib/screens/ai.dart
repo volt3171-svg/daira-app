@@ -88,7 +88,13 @@ class _AiAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 46, height: 46,
-        child: Center(child: LiveMark(size: 42, dark: true, fast: busy)),
+        child: Center(
+          child: JellyMotion(
+            size: 42,
+            alive: busy,
+            child: const JellyCubeFace(size: 42, accent: kAssistantCube),
+          ),
+        ),
       );
 }
 
@@ -596,7 +602,10 @@ class _AiScreenState extends State<AiScreen> {
     Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const LiveMark(size: 44, dark: true),
+          JellyMotion(
+            size: 44,
+            child: const JellyCubeFace(size: 44, accent: kAssistantCube),
+          ),
           const SizedBox(width: 10),
           Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         ]),
