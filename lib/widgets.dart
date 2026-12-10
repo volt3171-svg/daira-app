@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -1561,12 +1562,53 @@ class _LensRimPainter extends CustomPainter {
   bool shouldRepaint(_LensRimPainter old) => old.dark != dark || old.radius != radius;
 }
 
+/// انكسار على حرف الزجاج بالشيدر. غيّر السطر ده لوحده عشان تشغّله أو تقفله.
+/// لو الجهاز مش داعم الشيدر، الشريط بيرجع للضباب العادي لوحده.
+const bool kGlassRefraction = true;
+
+/// تحميل برنامج الشيدر مرة واحدة، والفشل معناه رجوع للضباب العادي.
+class GlassRim {
+  static ui.FragmentProgram? _program;
+  static bool _tried = false;
+
+  static Future<void> ensure() async {
+    if (_tried) return;
+    _tried = true;
+    try {
+      _program = await ui.FragmentProgram.fromAsset('shaders/glass_rim.frag');
+    } catch (_) {
+      _program = null;
+    }
+  }
+
+  static bool get ready => _program != null;
+
+  /// فلتر الانكسار، أو null لو الشيدر مش متاح (ساعتها بنستخدم الضباب بس).
+  static ui.ImageFilter? filter({required Size size, required double radius, required double dpr}) {
+    final p = _program;
+    if (p == null) return null;
+    try {
+      final sh = p.fragmentShader();
+      sh.setFloat(0, size.width * dpr);
+      sh.setFloat(1, size.height * dpr);
+      sh.setFloat(2, radius * dpr);
+      sh.setFloat(3, 12 * dpr); // عرض شريط الحرف
+      sh.setFloat(4, 13 * dpr); // قوة الانزياح
+      return ui.ImageFilter.shader(sh);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 /// شريط تابات زجاجي عايم فوق المحتوى، منقول من UITabBar بتاع iOS 26.
 /// كل رقم هنا مأخوذ من uikitTabBar.ts في مكتبة astryx (packages/lab/src/TabBar).
 class GlassTabBar extends StatefulWidget {
   final List<GlassTabItem> items;
   final int index;
   final ValueChanged<int> onSelect;
+  /// انكسار الحرف بالشيدر (افتراضيًا من kGlassRefraction).
+  final bool refraction;
 
   // ---- من uikitTabBar.ts ----
   static const double barHeight = 62; // tabBar.barHeight
@@ -1592,13 +1634,23 @@ class GlassTabBar extends StatefulWidget {
   /// البادينج اللي محتوى الشاشة لازم يسيبها تحت عشان مفيش حاجة تستخبى ورا الشريط.
   static const double contentPad = 104;
 
-  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
+  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect, this.refraction = kGlassRefraction});
 
   @override
   State<GlassTabBar> createState() => _GlassTabBarState();
 }
 
 class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.refraction && !GlassRim.ready) {
+      GlassRim.ensure().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
   // ---- نوابض من uikitTabBar.ts ----
   static const double _travelR = 0.40, _travelD = 0.85; // lensTravel
   static const double _trackR = 0.15, _trackD = 1.00; // lensTrack
@@ -1753,6 +1805,16 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   void dispose() {
     _ticker?.dispose();
     super.dispose();
+  }
+
+  /// ضباب + انكسار على الحرف لو الشيدر متاح، وإلا الضباب بس.
+  ImageFilter _glassFilter(BuildContext context, double barW, double r) {
+    final blur = ImageFilter.blur(sigmaX: 18, sigmaY: 18);
+    if (!widget.refraction || !GlassRim.ready) return blur;
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 3.0;
+    final rim = GlassRim.filter(size: Size(barW, GlassTabBar.barHeight), radius: r, dpr: dpr);
+    if (rim == null) return blur;
+    return ImageFilter.compose(outer: rim, inner: blur);
   }
 
   @override
@@ -1952,7 +2014,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     final glass = ClipRRect(
                       borderRadius: BorderRadius.circular(r),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        filter: _glassFilter(context, barW, r),
                         child: DecoratedBox(
                           key: const ValueKey('barCapsule'),
                           decoration: BoxDecoration(

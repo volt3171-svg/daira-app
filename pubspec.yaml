@@ -38,6 +38,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+  shaders:
+    - shaders/glass_rim.frag
   fonts:
     - family: Noto Sans
       fonts:
