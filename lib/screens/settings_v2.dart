@@ -127,7 +127,7 @@ class ContactScreen extends StatelessWidget {
         SizedBox(height: 16),
         Container(
           padding: EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(18)),
+          decoration: glassCardDecoration(context, 18),
           child: Row(children: [
             Icon(Icons.mail_outline_rounded, color: kMint, size: 20),
             SizedBox(width: 10),

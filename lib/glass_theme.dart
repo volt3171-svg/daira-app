@@ -254,3 +254,19 @@ class GlassGroup extends StatelessWidget {
     );
   }
 }
+
+/// ديكوريشن كارت زجاج موحّد: نفس التعبئة + إطار ١ بكسل فاتح من بره.
+/// بيتستخدم في أي كارت عامل بـ Container بدل GlassCard.
+BoxDecoration glassCardDecoration(BuildContext context, double radius, {double fill = GlassStyle.fill, Color? normal}) {
+  if (!gGlass.value) {
+    return BoxDecoration(
+      color: normal ?? (Theme.of(context).brightness == Brightness.dark ? kCardDark : Colors.white),
+      borderRadius: BorderRadius.circular(radius),
+    );
+  }
+  return BoxDecoration(
+    color: Colors.white.withValues(alpha: fill),
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 1),
+  );
+}

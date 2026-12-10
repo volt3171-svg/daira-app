@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'groups.dart';
 import 'chat.dart';
 import '../strings.dart';
@@ -85,7 +86,7 @@ class _JoinGroupScreenState extends State<JoinGroupScreen> {
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(20)),
+            decoration: glassCardDecoration(context, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 GroupAvatar(photo: p['photo'] as String?, kind: p['kind'] as String?, name: '${p['name'] ?? ''}', size: 52),

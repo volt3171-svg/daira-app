@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../strings.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'football.dart';
 
 /// شاشة تأكيد الحجز: بتفتح بعد ما الحجز يتم، وبتعرض كل تفاصيله في مكان واحد.
@@ -87,7 +88,7 @@ class BookingDoneView extends StatelessWidget {
         const SizedBox(height: 26),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-          decoration: BoxDecoration(color: kCardDark, borderRadius: BorderRadius.circular(22)),
+          decoration: glassCardDecoration(context, 22),
           child: Column(children: [
             _row(context, T('pitch_word'), '${c['pitch'] ?? ''}'),
             _row(context, T('date'), '${shortDate(c['play_date'])} · ${startText(c['starts_at'])} · ${TP('n_min', {'n': c['minutes']})}'),
@@ -100,7 +101,7 @@ class BookingDoneView extends StatelessWidget {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(color: kCardDark, borderRadius: BorderRadius.circular(18)),
+          decoration: glassCardDecoration(context, 18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Text(T('deposit_word'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
@@ -110,11 +111,18 @@ class BookingDoneView extends StatelessWidget {
             ]),
             if (numTxt.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
               Text(numTxt, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-              if (meth.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 6),
+              if (meth.isNotEmpty) Padding(padding: const EdgeInsets.only(right: 8),
                 child: Text(meth, style: TextStyle(fontSize: 12, color: muted))),
               const Spacer(),
-              TextButton.icon(onPressed: () { Clipboard.setData(ClipboardData(text: numTxt)); toast(context, T('copied'), kind: ToastKind.done); },
-                icon: const Icon(Icons.copy_rounded, size: 16), label: Text(T('copy_number'), style: const TextStyle(fontSize: 12))),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () { Clipboard.setData(ClipboardData(text: numTxt)); toast(context, T('copied'), kind: ToastKind.done); },
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(T('copy_number'), maxLines: 1, softWrap: false, style: const TextStyle(fontSize: 12))),
             ]))
             else Padding(padding: const EdgeInsets.only(top: 6), child: Text(T('no_pay_number'),
               style: TextStyle(fontSize: 12, color: muted))),
@@ -125,7 +133,7 @@ class BookingDoneView extends StatelessWidget {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          decoration: BoxDecoration(color: kCardDark, borderRadius: BorderRadius.circular(18)),
+          decoration: glassCardDecoration(context, 18),
           child: Text(
             TP('cancel_by', {'d': '${shortDate(c['cancel_deadline'])} ${startText(c['cancel_deadline'])}'}),
             textAlign: TextAlign.center,
@@ -138,7 +146,7 @@ class BookingDoneView extends StatelessWidget {
             height: 52,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                backgroundColor: kCardDark,
+                backgroundColor: cardColorOf(context),
                 side: BorderSide.none,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
@@ -156,7 +164,7 @@ class BookingDoneView extends StatelessWidget {
           height: 52,
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-              backgroundColor: kCardDark,
+              backgroundColor: cardColorOf(context),
               side: BorderSide.none,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),

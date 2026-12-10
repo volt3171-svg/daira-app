@@ -246,7 +246,7 @@ class _ProfileStatsState extends State<_ProfileStats> {
     ];
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 15),
-      decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(22)),
+      decoration: glassCardDecoration(context, 22),
       child: Row(children: [
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) Container(width: 1, height: 32, color: t.dividerColor.withValues(alpha: .45)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'auth.dart';
 import '../strings.dart';
 
@@ -64,10 +65,10 @@ class _WelcomeCard extends StatelessWidget {
   final String sub;
   const _WelcomeCard({required this.title, required this.sub});
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
+  Widget build(BuildContext context) => GlassCard(
+        radius: 18,
+        normalColor: kCardDark,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: BoxDecoration(color: kCardDark, borderRadius: BorderRadius.circular(18)),
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: Column(

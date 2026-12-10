@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'chat.dart';
 import 'people.dart';
 import 'profile.dart';
@@ -143,7 +144,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(20)),
+          decoration: glassCardDecoration(context, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Text(T('description_word'), style: TextStyle(fontSize: 12, color: t.hintColor)),
