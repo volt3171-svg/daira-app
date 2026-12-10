@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'image_viewer.dart';
 import 'plus.dart';
 import 'notif_tile.dart';
@@ -70,6 +71,8 @@ class ProfileTab extends StatelessWidget {
               _action(context, Icons.person_add_alt_1_rounded, T('invite_friends'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen()))),
             ]),
             const SizedBox(height: 18),
+            _lookSwitch(context, s),
+            const SizedBox(height: 14),
             const _ProfileStats(),
             const SizedBox(height: 14),
             _plusCard(context),
@@ -431,4 +434,46 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       TextButton.icon(style: TextButton.styleFrom(foregroundColor: kPink), icon: const Icon(Icons.flag_rounded), label: Text(s.t('report_user')), onPressed: () => reportDialog(context, s, 'user', widget.userId)),
     ]));
   }
+}
+
+
+/// سويتش شكل التطبيق: زجاج أو عادي. الاختيار بيتحفظ وبيتطبق فوراً.
+Widget _lookSwitch(BuildContext c, AppState s) {
+  final t = Theme.of(c);
+  Widget seg(String label, bool glass) {
+    final on = s.glass == glass;
+    return InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: () => s.setGlass(glass),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        decoration: BoxDecoration(
+          color: on ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(label, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
+      ),
+    );
+  }
+
+  return GlassCard(
+    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+    child: Row(children: [
+      const Icon(Icons.auto_awesome_rounded, size: 18, color: kMint),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(T('appearance'), style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(T('glass_hint'), style: TextStyle(fontSize: 11.5, height: 1.3, color: t.hintColor)),
+        ]),
+      ),
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.20), borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [seg(T('glass_word'), true), seg(T('normal_word'), false)]),
+      ),
+    ]),
+  );
 }

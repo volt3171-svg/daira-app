@@ -107,7 +107,7 @@ class _HomeTabState extends State<HomeTab> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SafeArea(child: GlassBackground(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 104), children: [
+      body: SafeArea(child: GlassBackground(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: EdgeInsets.fromLTRB(16, 6, 16, gGlass.value ? 104 + 62 + 16 : 104), children: [
 
         // هيدر
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -207,20 +207,25 @@ class _HomeTabState extends State<HomeTab> {
               child: GlassCard(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
-                    if (pts != null && pts > 0) Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: kPink.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-                      child: Text(TP('plus_pts', {'n': arNum(pts)}), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: kPink)),
-                    ),
-                  ]),
+                  // العنوان لوحده في سطره، والشارة ليها مكان محجوز جنب شريط
+                  // التقدم، فمستحيل تغطي على العنوان مهما كان طويل.
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 11),
-                  ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
-                    value: (mine / target).clamp(0.0, 1.0), minHeight: 8,
-                    backgroundColor: t.dividerColor.withValues(alpha: .5),
-                    valueColor: const AlwaysStoppedAnimation(kMint))),
+                  Row(children: [
+                    Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
+                      value: (mine / target).clamp(0.0, 1.0), minHeight: 8,
+                      backgroundColor: t.dividerColor.withValues(alpha: .5),
+                      valueColor: const AlwaysStoppedAnimation(kMint)))),
+                    if (pts != null && pts > 0) ...[
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: kPink.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
+                        child: Text(TP('plus_pts', {'n': arNum(pts)}), style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w800, color: kPink)),
+                      ),
+                    ],
+                  ]),
                   const SizedBox(height: 7),
                   Text(TP('x_of_y_hours', {'a': arNum(mine ~/ 60), 'b': arNum(target ~/ 60)}),
                       style: TextStyle(fontSize: 11, color: t.hintColor, fontWeight: FontWeight.w500)),

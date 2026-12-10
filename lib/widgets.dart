@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:provider/provider.dart';
 import 'api.dart';
+import 'glass_theme.dart';
 import 'strings.dart';
 
 
@@ -71,7 +72,9 @@ const kBgSteps = [Color(0xFFF7F4EC), Color(0xFF0E1119), Color(0xFF06080D)];
 const kCardSteps = [Color(0xFFFFFFFF), Color(0xFF1B2030), Color(0xFF12151E)];
 
 /// لون الكروت في الثيم الحالي.
-Color cardColorOf(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? kCardDark : Colors.white;
+Color cardColorOf(BuildContext c) => gGlass.value
+    ? Colors.white.withValues(alpha: GlassStyle.fill)
+    : (Theme.of(c).brightness == Brightness.dark ? kCardDark : Colors.white);
 
 
 /// كل صفحة بتترسم فوق خلفية التطبيق، ونفس حركة الانتقال الأصلية من غير أي تغيير.
@@ -106,11 +109,42 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     pageTransitionsTheme: _bgTransitions(),
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
-    cardTheme: CardThemeData(color: card, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))),
+    cardTheme: CardThemeData(
+        color: gGlass.value ? Colors.white.withValues(alpha: GlassStyle.fill) : card,
+        elevation: 0, margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1) : BorderSide.none,
+        )),
+    // في وضع الزجاج: الشرائح والحوارات والشيتس كلها نفس عيلة الزجاج
+    chipTheme: ChipThemeData(
+      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: 0.06) : card,
+      selectedColor: kPrimary,
+      side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14)) : BorderSide.none,
+      shape: const StadiumBorder(),
+      showCheckmark: false,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: gGlass.value ? const Color(0xF20C1114) : card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14)) : BorderSide.none,
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: gGlass.value ? const Color(0xF20C1114) : card,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14)) : BorderSide.none,
+      ),
+    ),
     // ستايل واحد لكل حقول الكتابة في التطبيق: حواف مدورة، تعبئة ناعمة، ومفيش
     // إطار أبيض صارخ. وقت التركيز بيظهر إطار رفيع مينت بنفس السماكة فمفيش قفزة.
     inputDecorationTheme: InputDecorationTheme(
-        filled: true, fillColor: dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7),
+        filled: true,
+        fillColor: gGlass.value
+            ? Colors.white.withValues(alpha: 0.07)
+            : (dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7)),
         hintStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 14),
         labelStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 13.5),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),

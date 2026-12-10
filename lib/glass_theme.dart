@@ -237,3 +237,20 @@ class GlassBackground extends StatelessWidget {
     );
   }
 }
+
+/// بيلف مجموعة صفوف في كارت زجاج في وضع الزجاج، وبيسيبها زي ما هي في العادي.
+class GlassGroup extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  const GlassGroup({super.key, required this.child, this.padding = EdgeInsets.zero});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) => glass
+          ? GlassCard(padding: padding, child: child)
+          : Padding(padding: padding ?? EdgeInsets.zero, child: child),
+    );
+  }
+}

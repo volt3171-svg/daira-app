@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
+import 'glass_theme.dart';
 
 /// Set at build time:
 ///   --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_KEY=sb_publishable_...
@@ -940,6 +941,7 @@ class AppState extends ChangeNotifier {
   String lang = 'ar';
   String themeMode = 'dark';
   int appearance = 2; // 0 فاتح، 1 غامق، 2 غامق قوي (الافتراضي)
+  bool glass = true; // شكل التطبيق: زجاج (جديد) أو عادي (زي الأول)
   bool ready = false;
   List<dynamic> convs = [];
   RealtimeChannel? _ch;
@@ -993,6 +995,8 @@ class AppState extends ChangeNotifier {
       // الشكل محفوظ لكل حساب. لازم نقراه بعد تهيئة Supabase، لأن api.uid بيروح
       // على Supabase.instance.client وده بيرمي قبل التهيئة (وده كان بيعلّق شاشة البداية).
       appearance = prefs.getInt('appearance_${_accountKey()}') ?? 2;
+      glass = prefs.getBool('glass_${_accountKey()}') ?? true;
+      gGlass.value = glass;
       if (kConfigured && api.sb.auth.currentSession != null) {
         try {
           me = await api.me();
@@ -1028,6 +1032,7 @@ class AppState extends ChangeNotifier {
   void setLang(String l) { lang = l; gLang = l; prefs.setString('lang', l); prefs.setString('lang_${_accountKey()}', l); notifyListeners(); }
   void setTheme(String t) { themeMode = t; prefs.setString('theme', t); prefs.setString('theme_${_accountKey()}', t); notifyListeners(); }
   void setAppearance(int v) { appearance = v; prefs.setInt('appearance_${_accountKey()}', v); notifyListeners(); }
+  void setGlass(bool v) { glass = v; gGlass.value = v; prefs.setBool('glass_${_accountKey()}', v); notifyListeners(); }
   String t(String k) => tr(lang, k);
   String err(Object e) {
     final code = e is ApiError ? e.code : 'error';
@@ -1038,6 +1043,8 @@ class AppState extends ChangeNotifier {
   void _loadLook() {
     themeMode = prefs.getString('theme_${_accountKey()}') ?? prefs.getString('theme') ?? themeMode;
     appearance = prefs.getInt('appearance_${_accountKey()}') ?? appearance;
+    glass = prefs.getBool('glass_${_accountKey()}') ?? glass;
+    gGlass.value = glass;
     lang = prefs.getString('lang_${_accountKey()}') ?? lang;
     gLang = lang;
   }

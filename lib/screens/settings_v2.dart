@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'profile.dart';
 import 'invite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -58,10 +59,15 @@ class SettingsV2 extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(T('settings'))),
-      body: ListView(children: [
-        toggle('notif_enabled', T('notif_title'), T('notif_sub')),
-        toggle('quiet_hours', T('quiet_hours'), T('no_notif_night')),
-        toggle('show_in_ranking', T('show_in_ranking'), T('ch_board')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
+        // في وضع الزجاج: مجموعتين كروت. في العادي: صفوف عادية زي الأول.
+        GlassGroup(child: Column(children: [
+          toggle('notif_enabled', T('notif_title'), T('notif_sub')),
+          toggle('quiet_hours', T('quiet_hours'), T('no_notif_night')),
+          toggle('show_in_ranking', T('show_in_ranking'), T('ch_board')),
+        ])),
+        const SizedBox(height: 12),
+        GlassGroup(child: Column(children: [
         link(T('appearance'), [T('light_word'), T('dark_word'), T('dark_strong')][s.appearance.clamp(0, 2)],
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppearanceScreen()))),
         link(T('language'), s.lang == 'en' ? 'English' : 'العربية', () => s.setLang(s.lang == 'en' ? 'ar' : 'en')),
@@ -79,6 +85,7 @@ class SettingsV2 extends StatelessWidget {
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlockedScreen()))),
         link(T('contact_us'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContactScreen()))),
+        ])),
         SizedBox(height: 28),
         InkWell(
           onTap: () async {
