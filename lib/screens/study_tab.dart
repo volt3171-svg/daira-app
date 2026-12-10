@@ -163,7 +163,7 @@ class StudyView extends StatelessWidget {
         IconButton(tooltip: s.t('challenges'), icon: const Icon(Icons.emoji_events_outlined), onPressed: onChallenges),
       ]),
       body: RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 24), children: [
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, kTabBarListPad), children: [
         const SizedBox(height: 6),
         if (rank != null) RankCard(rank: rank!),
         const SizedBox(height: 14),

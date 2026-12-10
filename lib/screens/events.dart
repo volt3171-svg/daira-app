@@ -43,6 +43,8 @@ class _EventsTabState extends State<EventsTab> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('events')), actions: [
         IconButton(tooltip: s.t('study_spots'), icon: const Icon(Icons.menu_book_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudySpotsScreen()))),
         IconButton(tooltip: s.t('my_events'), icon: const Icon(Icons.event_available_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyEventsScreen()))),
@@ -60,7 +62,7 @@ class _EventsTabState extends State<EventsTab> {
           ? const Center(child: DairaLoader())
           : list!.isEmpty
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.event_outlined, s.t('no_events')))])
-            : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
+            : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, kTabBarListPad), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
               final e = list![i];
               final taken = (e['taken'] ?? 0) as int, max = (e['max_participants'] ?? 0) as int;
               final cancelled = '${e['status']}' == 'cancelled';

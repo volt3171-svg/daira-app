@@ -94,6 +94,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final s = context.watch<AppState>();
     final items = list ?? const <Map<String, dynamic>>[];
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('notif_title')), actions: [
         if (items.any((e) => e['read'] != true))
           IconButton(tooltip: s.t('notif_read_all'), icon: const Icon(Icons.done_all_rounded), onPressed: _readAll),
@@ -103,7 +105,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           : RefreshIndicator(onRefresh: load, child: items.isEmpty
               ? ListView(children: [Padding(padding: const EdgeInsets.symmetric(vertical: 44), child: EmptyState(Icons.notifications_none_rounded, s.t('notif_empty')))])
               : ListView.separated(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad),
                   itemCount: items.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (_, i) {

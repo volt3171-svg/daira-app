@@ -124,6 +124,8 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(
         title: Text(s.t('people')),
         bottom: TabBar(controller: tabs, tabs: [
@@ -134,7 +136,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
       body: TabBarView(controller: tabs, children: [
         RefreshIndicator(onRefresh: _load, child: loading
           ? const Center(child: DairaLoader())
-          : ListView(padding: const EdgeInsets.all(12), children: [
+          : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
               if (requests.isNotEmpty) ...[
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4), child: Text(s.t('requests'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
                 for (final r in requests) Card(child: ListTile(
@@ -152,7 +154,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
               if (friends.isEmpty && requests.isEmpty) Padding(padding: const EdgeInsets.only(top: 60), child: EmptyState(Icons.people_outline_rounded, s.t('no_friends'))),
               for (final f in friends) _row(s, {...f, 'friend_state': 'friends'}),
             ])),
-        ListView(padding: const EdgeInsets.all(12), children: [
+        ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
           TextField(controller: _q, decoration: InputDecoration(hintText: s.t('people_hint'), prefixIcon: const Icon(Icons.search)),
             onChanged: (v) { _t?.cancel(); _t = Timer(const Duration(milliseconds: 350), () => _search(v)); }),
           const SizedBox(height: 10),

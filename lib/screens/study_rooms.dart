@@ -121,6 +121,8 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
     final t = Theme.of(context);
     final list = rooms;
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('rooms_title')), actions: [
         IconButton(tooltip: s.t('room_join_code'), icon: const Icon(Icons.vpn_key_outlined), onPressed: _joinByCode),
         IconButton(tooltip: s.t('study_refresh'), icon: const Icon(Icons.refresh_rounded), onPressed: busy ? null : load),
@@ -131,7 +133,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
         label: Text(s.t('room_new')),
       ),
       body: RefreshIndicator(onRefresh: load, child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 96),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, kTabBarListPad),
         children: [
           if (list == null) const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: DairaLoader(size: 44)))
           else if (list.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 40),

@@ -1171,8 +1171,7 @@ class _AppBgPainter extends CustomPainter {
     final box = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.05);
     // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
     // وبيبان كأنه كارت مقطوع ورا شريط التابات.
-    final b = Offset(w * 0.13, h * 0.92);
-    c.drawCircle(b, w * 0.28, box);
+    // مفيش دايرة زخرفية تحت: كانت بتترسم ورا شريط التابات.
     void star(Offset p, double r, Color col) {
       final path = Path()
         ..moveTo(p.dx, p.dy - r)..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
@@ -1635,6 +1634,35 @@ class GlassRim {
     }
   }
 }
+
+/// رقم التاب المختار، مشترك بين الشاشة الرئيسية وأي شاشة مفتوحة فوقها.
+final ValueNotifier<int> gTab = ValueNotifier<int>(0);
+
+/// عناصر التابات الخمسة.
+List<GlassTabItem> appTabItems(AppState s) => [
+      GlassTabItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: T('home_word')),
+      GlassTabItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: T('chat_word'), badge: s.unreadTotal),
+      GlassTabItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: T('ev_study')),
+      GlassTabItem(icon: Icons.sports_soccer_outlined, activeIcon: Icons.sports_soccer, label: T('football')),
+      GlassTabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: T('profile')),
+    ];
+
+/// الشريط العايم زي ما هو في الرئيسية: بيتحط في أي شاشة، والضغط على تاب
+/// بيرجّع للجذر ويغيّر التاب.
+Widget floatingTabBar(BuildContext context) {
+  final s = context.watch<AppState>();
+  return GlassTabBar(
+    index: gTab.value,
+    onSelect: (i) {
+      gTab.value = i;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    },
+    items: appTabItems(s),
+  );
+}
+
+/// أقل مساحة تتحط تحت أي لستة عشان آخر عنصر يقدر يطلع كامل فوق الشريط العايم.
+const double kTabBarListPad = 128; // 104 بادينج الشريط + 24 هامش
 
 /// شريط تابات زجاجي عايم فوق المحتوى، منقول من UITabBar بتاع iOS 26.
 /// كل رقم هنا مأخوذ من uikitTabBar.ts في مكتبة astryx (packages/lab/src/TabBar).

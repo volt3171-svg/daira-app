@@ -46,12 +46,14 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('challenges'))),
       body: RefreshIndicator(onRefresh: load, child: list == null
         ? const Center(child: DairaLoader())
         : list!.isEmpty
           ? ListView(children: [SizedBox(height: 360, child: EmptyState(Icons.emoji_events_outlined, s.t('no_challenges')))])
-          : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
+          : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
             final c = list![i];
             final target = (c['target_minutes'] as num?)?.toInt() ?? 1;
             final mine = (c['my_minutes'] as num?)?.toInt() ?? 0;

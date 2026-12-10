@@ -24,10 +24,12 @@ class _NewsTabState extends State<NewsTab> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('news'))),
       body: RefreshIndicator(onRefresh: load, child: posts == null ? const Center(child: DairaLoader())
         : posts!.isEmpty ? ListView(children: [SizedBox(height: 420, child: EmptyState(Icons.campaign_outlined, s.t('no_news')))])
-        : ListView.separated(padding: const EdgeInsets.all(12), itemCount: posts!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
+        : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), itemCount: posts!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
           final p = posts![i];
           return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [

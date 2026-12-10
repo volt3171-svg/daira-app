@@ -78,7 +78,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
       body: SoftLayer(child: RefreshIndicator(
         onRefresh: s.refreshConvs,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
+          padding: const EdgeInsets.fromLTRB(0, 4, 0, kTabBarListPad),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),

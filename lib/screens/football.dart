@@ -84,7 +84,7 @@ class _FootballTabState extends State<FootballTab> {
           ? const Center(child: DairaLoader())
           : (shownList.isEmpty && shownNo.isEmpty)
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.sports_soccer, s.t('no_pitches')))])
-            : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), children: [
+            : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, kTabBarListPad), children: [
                 if (shownNo.isNotEmpty) ...[
                   Padding(padding: const EdgeInsets.only(top: 4, bottom: 8),
                     child: Text(s.t('no_units_hint'), style: TextStyle(fontSize: 11.5, height: 1.6, color: Theme.of(context).hintColor))),

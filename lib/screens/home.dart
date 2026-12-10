@@ -18,7 +18,24 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int tab = 0;
+  int get tab => gTab.value;
+
+  @override
+  void initState() {
+    super.initState();
+    gTab.addListener(_onTab);
+  }
+
+  void _onTab() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    gTab.removeListener(_onTab);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -61,17 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (tab == 0)
           Positioned(right: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),
       ]),
-      bottomNavigationBar: GlassTabBar(
-        index: tab,
-        onSelect: (i) => setState(() => tab = i),
-        items: [
-          GlassTabItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: T('home_word')),
-          GlassTabItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: T('chat_word'), badge: s.unreadTotal),
-          GlassTabItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: T('ev_study')),
-          GlassTabItem(icon: Icons.sports_soccer_outlined, activeIcon: Icons.sports_soccer, label: T('football')),
-          GlassTabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: T('profile')),
-        ],
-      ),
+      bottomNavigationBar: floatingTabBar(context),
     );
   }
 }

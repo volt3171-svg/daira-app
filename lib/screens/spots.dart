@@ -60,6 +60,8 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('study_spots')), actions: [
         IconButton(tooltip: s.t('my_favs'), icon: const Icon(Icons.bookmark_border_rounded), onPressed: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyFavoriteSpotsScreen()));
@@ -88,7 +90,7 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
           ? const Center(child: DairaLoader())
           : list!.isEmpty
             ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.menu_book_outlined, s.t(q.text.trim().isEmpty ? 'no_spots' : 'no_nearby')))])
-            : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
+            : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 4, 12, kTabBarListPad), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
               final p = list![i];
               final offer = p['offer'];
               return Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () async {

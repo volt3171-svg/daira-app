@@ -83,6 +83,8 @@ class _GroupsTabState extends State<GroupsTab> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('groups')), actions: [
         IconButton(tooltip: s.t('join_by_code'), icon: const Icon(Icons.key_rounded), onPressed: joinByCode),
       ]),
@@ -94,7 +96,7 @@ class _GroupsTabState extends State<GroupsTab> {
           for (final x in [null, 'area', 'university', 'interest']) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(
               label: Text(s.t(x ?? 'all')), selected: kind == x, onSelected: (_) { setState(() => kind = x); load(); })),
         ])),
-        Expanded(child: groups.isEmpty ? EmptyState(Icons.groups_rounded, s.t('discover')) : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 8, 12, 90), itemCount: groups.length, separatorBuilder: (_, __) => const SizedBox(height: 8),
+        Expanded(child: groups.isEmpty ? EmptyState(Icons.groups_rounded, s.t('discover')) : ListView.separated(padding: const EdgeInsets.fromLTRB(12, 8, 12, kTabBarListPad), itemCount: groups.length, separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
             final g = groups[i];
             return Card(child: ListTile(

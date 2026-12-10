@@ -40,7 +40,7 @@ class ProfileTab extends StatelessWidget {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: s.refreshMe,
-          child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 28), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, kTabBarListPad), children: [
             Row(children: [
               Text(T('profile'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               Spacer(),

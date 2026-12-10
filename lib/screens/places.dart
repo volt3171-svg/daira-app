@@ -105,7 +105,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
           : shown.isEmpty
           ? ListView(children: [Padding(padding: const EdgeInsets.symmetric(vertical: 44), child: EmptyState(Icons.search_off_rounded, s.t('no_results')))])
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, kTabBarListPad),
               itemCount: shown.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, i) {
