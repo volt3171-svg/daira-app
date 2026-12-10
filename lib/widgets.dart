@@ -1402,10 +1402,16 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                     start: 0,
                                     end: 0,
                                     child: Center(
-                                      child: Icon(
-                                        i == active ? widget.items[i].activeIcon : widget.items[i].icon,
-                                        size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
-                                        color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                      child: AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 150),
+                                        switchInCurve: Curves.easeOut,
+                                        switchOutCurve: Curves.easeIn,
+                                        child: Icon(
+                                          i == active ? widget.items[i].activeIcon : widget.items[i].icon,
+                                          key: ValueKey<bool>(i == active),
+                                          size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
+                                          color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1432,15 +1438,18 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                     end: 0,
                                     child: SizedBox(
                                       height: 12,
-                                      child: Text(
-                                        widget.items[i].label,
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
+                                      child: AnimatedDefaultTextStyle(
+                                        duration: const Duration(milliseconds: 150),
                                         style: TextStyle(
                                           fontSize: GlassTabBar.labelSize,
                                           height: 12 / GlassTabBar.labelSize,
                                           color: i == active ? Colors.white : const Color(0xFF9AA3B2),
                                           fontWeight: i == active ? FontWeight.w600 : FontWeight.w500,
+                                        ),
+                                        child: Text(
+                                          widget.items[i].label,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 1,
                                         ),
                                       ),
                                     ),
