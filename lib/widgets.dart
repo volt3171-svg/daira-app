@@ -1885,12 +1885,16 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     // عدسة أفقية: وقت السكون عرضها بعرض التاب بالظبط، فبتقعد جوّه
                     // الكبسولة بـ٤ من كل ناحية (٤ فوق و٤ تحت و٤ على الطرفين).
                     // مع الليفت بتكبر وبتاخد نسبة الحبّة، ووقتها مسموح تطلع بره.
-                    // مواصفته: وهي مضغوطة أو مسحوبة الطول ١٫٢٥ من السكون (بيطلع
+                    // مواصفته: وهي مضغوطة أو مسحوبة الطول ١٫٣ من السكون (بيطلع
                     // فوق وتحت الكبسولة)، والعرض ١٫١ بالظبط وثابت طول السحب -
                     // مش بيتأثر بسرعة ولا مسافة السحب.
-                    final lh = GlassTabBar.itemHeight * (1 + 0.25 * lift);
+                    final lh = GlassTabBar.itemHeight * (1 + 0.30 * lift);
                     final lw = itemW * (1 + 0.10 * lift);
-                    final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
+                    // المفعّل هو التاب اللي تحت نص العدسة بالظبط وقت السحب، عشان
+                    // مايبقاش فيه أكتر من تاب واحد شكله متحدد في أي لحظة.
+                    final active = _dragging
+                        ? _nearest(lensU.clamp(0.0, _barW))
+                        : (lift > 0.02 ? (_hover ?? widget.index) : widget.index);
                     final plate = PositionedDirectional(
                       start: lensU - lw / 2,
                       top: GlassTabBar.itemInset - (lh - GlassTabBar.itemHeight) / 2,
@@ -1916,9 +1920,9 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.16 * lift),
-                                blurRadius: 18 * lift,
-                                offset: Offset(0, 5 * lift),
+                                color: Colors.black.withValues(alpha: 0.10 * lift),
+                                blurRadius: 26 * lift,
+                                offset: Offset(0, 3 * lift),
                               ),
                             ],
                           ),
@@ -1944,19 +1948,15 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                 start: 0,
                                 end: 0,
                                 child: Center(
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 150),
-                                    switchInCurve: Curves.easeOut,
-                                    switchOutCurve: Curves.easeIn,
-                                    child: Icon(
-                                      i == active ? widget.items[i].activeIcon : widget.items[i].icon,
-                                      key: ValueKey<bool>(i == active),
-                                      size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
-                                      color: i == active ? Colors.white : Colors.white.withValues(alpha: 0.80),
-                                      shadows: i == active
-                                          ? null
-                                          : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))],
-                                    ),
+                                  // التبديل فوري عشان يبقى فيه تاب واحد متحدد في أي
+                                  // لحظة، مش اتنين بيعملوا fade مع بعض.
+                                  child: Icon(
+                                    i == active ? widget.items[i].activeIcon : widget.items[i].icon,
+                                    size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
+                                    color: i == active ? Colors.white : Colors.white.withValues(alpha: 0.80),
+                                    shadows: i == active
+                                        ? null
+                                        : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))],
                                   ),
                                 ),
                               ),
@@ -1983,8 +1983,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                 end: 0,
                                 child: SizedBox(
                                   height: 12,
-                                  child: AnimatedDefaultTextStyle(
-                                    duration: const Duration(milliseconds: 150),
+                                  child: DefaultTextStyle(
                                     style: DefaultTextStyle.of(context).style.copyWith(
                                       fontSize: GlassTabBar.labelSize,
                                       height: 12 / GlassTabBar.labelSize,
