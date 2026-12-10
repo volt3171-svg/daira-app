@@ -1883,9 +1883,13 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                   child: Builder(builder: (ctx2) {
                     final lift = _lift.x.clamp(0.0, 1.0);
                     final lensU = _ready ? _lens.x : _centreOf(widget.index);
-                    // عدسة أفقية: الطول بيزيد مع الليفت، والارتفاع بيكبر شوية بس
+                    // عدسة أفقية: وقت السكون عرضها بعرض التاب بالظبط، فبتقعد جوّه
+                    // الكبسولة بـ٤ من كل ناحية (٤ فوق و٤ تحت و٤ على الطرفين).
+                    // مع الليفت بتكبر وبتاخد نسبة الحبّة، ووقتها مسموح تطلع بره.
                     final lh = GlassTabBar.itemHeight + 6 * lift;
-                    final lw = math.max(itemW + 2 * _liftOutset * lift, lh * 1.6);
+                    final naturalW = itemW + 2 * _liftOutset * lift;
+                    final pillW = lh * 1.6;
+                    final lw = naturalW + math.max(0.0, pillW - naturalW) * lift;
                     final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
                     final plate = PositionedDirectional(
                       start: lensU - lw / 2,
