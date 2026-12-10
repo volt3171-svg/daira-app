@@ -31,7 +31,7 @@ class HostState extends State<Host> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(26),
       child: SizedBox(
-        height: 150,
+        height: 176,
         child: Stack(children: [
           Positioned.fill(child: ChatWallpaper(study: true, child: const SizedBox())),
           Positioned(left: 0, right: 0, bottom: 0,
@@ -45,7 +45,7 @@ class HostState extends State<Host> {
 void main() {
   testWidgets('lens states', (t) async {
     await loadPreviewFonts();
-    t.view.physicalSize = const Size(404 * 3, 150 * 3);
+    t.view.physicalSize = const Size(404 * 3, 176 * 3);
     t.view.devicePixelRatio = 3.0;
     addTearDown(t.view.reset);
 

@@ -1106,8 +1106,8 @@ class GlassTabBar extends StatefulWidget {
 
   /// الارتفاع محسوب مرة واحدة هنا، والقوايم والشيتات والتوستات بتعدي من فوقه.
   static const double barHeight = 80;
-  static const double sideInset = 20;
-  static const double bottomGap = 12;
+  static const double sideInset = 12;
+  static const double bottomGap = 26;
   static const double totalHeight = barHeight + bottomGap;
 
   /// العدسة واحدة لكل الخانات: مربع مدور حوالين الأيقونة بس، والاسم براها.
@@ -1352,9 +1352,9 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                 boxShadow: true
                                     ? [
                                         BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.30 + 0.12 * lift),
-                                          blurRadius: 20 + 8 * lift,
-                                          offset: Offset(0, 8 + 2 * lift),
+                                          color: Colors.black.withValues(alpha: 0.22 + 0.10 * lift),
+                                          blurRadius: 12 + 6 * lift,
+                                          offset: Offset(0, 4 + 2 * lift),
                                         ),
                                       ]
                                     : null,
