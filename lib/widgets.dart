@@ -1103,6 +1103,9 @@ class GlassTabBar extends StatefulWidget {
   final int index;
   final ValueChanged<int> onSelect;
 
+  /// شكل العدسة: ١ = على الأيقونة بس ولفوق، ٢ = الأيقونة والاسم، ٣ = نفس ٢ بس فوق المحتوى.
+  final int lensVariant;
+
   /// الارتفاع محسوب مرة واحدة هنا، والقوايم والشيتات والتوستات بتعدي من فوقه.
   static const double barHeight = 80;
   static const double sideInset = 20;
@@ -1113,8 +1116,10 @@ class GlassTabBar extends StatefulWidget {
   static const double pillSlotRatio = 0.94; // عرض العدسة = ٩٠٪ من عرض الخانة
   static const double pillH = 54;
   static const double pillTop = 13;
+  static const double pillIconH = 36;
+  static const double pillIconTop = 11;
 
-  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
+  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect, this.lensVariant = 2});
 
   @override
   State<GlassTabBar> createState() => _GlassTabBarState();
@@ -1336,30 +1341,36 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                       final s = (lensX - _slot / 2) / _slot;
                       final stretch = (s - s.roundToDouble()).abs() * 2 * _slot;
                       final lw = plateW + stretch;
-                      final lh = GlassTabBar.pillH;
+                      final lh = widget.lensVariant == 1 ? GlassTabBar.pillIconH : GlassTabBar.pillH;
                       final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
-                      return Stack(children: [
-                        PositionedDirectional(
+                      final plate = PositionedDirectional(
                           start: lensX - lw / 2,
-                          top: GlassTabBar.pillTop,
+                          top: widget.lensVariant == 1 ? GlassTabBar.pillIconTop : GlassTabBar.pillTop,
                           child: IgnorePointer(
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(lh / 2),
                               child: BackdropFilter(
-                                filter: ImageFilter.blur(sigmaX: 22 + 6 * lift, sigmaY: 22 + 6 * lift),
+                                filter: ImageFilter.blur(
+                                  sigmaX: widget.lensVariant == 3 ? 0 : 22 + 6 * lift,
+                                  sigmaY: widget.lensVariant == 3 ? 0 : 22 + 6 * lift,
+                                ),
                                 child: Container(
                                   width: lw,
                                   height: lh,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: (dark ? 0.13 : 0.45) * (1 - 0.35 * lift)),
+                                    color: Colors.white.withValues(
+                                      alpha: widget.lensVariant == 3
+                                          ? (dark ? 0.12 : 0.16) * (1 - 0.30 * lift)
+                                          : (dark ? 0.13 : 0.45) * (1 - 0.35 * lift),
+                                    ),
                                     borderRadius: BorderRadius.circular(lh / 2),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        Row(children: [
+                        );
+                      final row = Row(children: [
                           for (var i = 0; i < n; i++)
                             Expanded(
                               child: Semantics(
@@ -1401,8 +1412,8 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                 ),
                               ),
                             ),
-                        ]),
-                      ]);
+                        ]);
+                      return Stack(children: widget.lensVariant == 3 ? [row, plate] : [plate, row]);
                     },
                   ),
                 ),
