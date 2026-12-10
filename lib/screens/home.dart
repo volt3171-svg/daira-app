@@ -26,7 +26,13 @@ class _HomeScreenState extends State<HomeScreen> {
       // المحتوى بيمشي تحت الشريط الزجاجي العايم، والشريط نفسه شفاف حواليه
       extendBody: true,
       body: Stack(children: [
-        IndexedStack(index: tab, children: tabs),
+        // محتوى الشاشات بيسيب ١٠٤ تحت زي ما ملف الستوري بيقول
+        MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            padding: MediaQuery.of(context).padding.copyWith(bottom: GlassTabBar.contentPad),
+          ),
+          child: IndexedStack(index: tab, children: tabs),
+        ),
         if (tab == 0)
           Positioned(right: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),
       ]),

@@ -3,7 +3,6 @@ import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
-import 'package:flutter/physics.dart';
 import 'package:provider/provider.dart';
 import 'api.dart';
 import 'strings.dart';
@@ -1095,26 +1094,36 @@ class _SpringSim {
   }
 }
 
-/// شريط تابات زجاجي عايم فوق المحتوى: بيضة مدورة، بلور حقيقي، خمس خانات.
-/// العدسة بتتحرك بفيزياء iOS المقاسة من UITabBar (iOS 26): بترفع تحت الصباع،
-/// وبتتبع السحب، وبتستقر على أقرب خانة بنابض، والكبسولة بتتفسح مع الصباع.
+/// شريط تابات زجاجي عايم فوق المحتوى، منقول من UITabBar بتاع iOS 26.
+/// كل رقم هنا مأخوذ من uikitTabBar.ts في مكتبة astryx (packages/lab/src/TabBar).
 class GlassTabBar extends StatefulWidget {
   final List<GlassTabItem> items;
   final int index;
   final ValueChanged<int> onSelect;
 
+  // ---- من uikitTabBar.ts ----
+  static const double barHeight = 62; // tabBar.barHeight
+  static const double barInset = 21; // tabBar.barInset
+  static const double itemHeight = 54; // tabBar.itemHeight
+  static const double itemInset = 4; // tabBar.itemInset
+  static const double iconSize = 28; // tabBar.iconSize
+  static const double iconCenterY = 20; // tabBar.iconCenterY
+  static const double labelSize = 10; // tabBar.labelSize
+  static const double labelTop = 35; // tabBar.labelTop
+  static const double naturalBase = 16; // tabBar.naturalWidth.base
+  static const double naturalPerTab = 86; // tabBar.naturalWidth.perTab
+  static const double itemPerSlot = 1.0659; // tabBar.itemWidth.perSlot
+  static const double itemPerBar = 0.0436; // tabBar.itemWidth.perBar
+  static const double itemOffset = -14.61; // tabBar.itemWidth.offset
+  static const double badgeHeight = 18.333;
+  static const double badgeFont = 12;
+  static const double badgeOffsetX = 9;
+  static const double badgeOffsetY = 2;
 
-  /// الارتفاع محسوب مرة واحدة هنا، والقوايم والشيتات والتوستات بتعدي من فوقه.
-  static const double barHeight = 80;
-  static const double sideInset = 12;
-  static const double bottomGap = 26;
-  static const double totalHeight = barHeight + bottomGap;
-
-  /// العدسة واحدة لكل الخانات: مربع مدور حوالين الأيقونة بس، والاسم براها.
-  static const double pillW = 36;
-  static const double pillH = 36;
-  static const double pillTop = 11;
-  static const double pillRadius = 12;
+  /// المسافة المحجوزة تحت: ٦٢ ارتفاع + ٢١ هامش = ٨٣ (زي ملف الستوري).
+  static const double totalHeight = 83;
+  /// البادينج اللي محتوى الشاشة لازم يسيبها تحت عشان مفيش حاجة تستخبى ورا الشريط.
+  static const double contentPad = 104;
 
   const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
 
@@ -1123,18 +1132,18 @@ class GlassTabBar extends StatefulWidget {
 }
 
 class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin {
-  // نوابض UIKit المقاسة (response بالثانية، damping ratio) — uikitTabBar.ts
-  static const double _travelR = 0.40, _travelD = 0.85; // العدسة بتروح للصباع
-  static const double _trackR = 0.15, _trackD = 1.00; // العدسة بتجري ورا السحب
-  static const double _settleR = 0.50, _settleD = 1.00; // بتستقر بعد الرفع
-  static const double _liftR = 0.25, _liftD = 1.00; // الرفع والرجوع
-  static const double _flexPressR = 0.314, _flexPressD = 0.625; // الكبسولة بتتفسح
-  static const double _flexReleaseR = 0.36, _flexReleaseD = 0.60; // وبترتاح
-  static const double _liftOutset = 5; // بتكبر قد إيه من كل ناحية وهي مرفوعة
-  static const double _liftMagnify = 1.16; // تكبير الخانة تحت العدسة
-  static const double _flexScale = 1.0488; // تمدد الكبسولة
-  static const double _edgeDimension = 10.5; // مطاطية الطرف
-  static const double _rubberC = 0.55;
+  // ---- نوابض من uikitTabBar.ts ----
+  static const double _travelR = 0.40, _travelD = 0.85; // lensTravel
+  static const double _trackR = 0.15, _trackD = 1.00; // lensTrack
+  static const double _settleR = 0.50, _settleD = 1.00; // lensSettle
+  static const double _liftR = 0.25, _liftD = 1.00; // lift
+  static const double _flexPressR = 0.314, _flexPressD = 0.625; // flexPress
+  static const double _flexReleaseR = 0.36, _flexReleaseD = 0.60; // flexRelease
+  static const double _liftOutset = 8; // liftOutset
+  static const double _liftMagnify = 1.16; // liftMagnification
+  static const double _flexScale = 1.0488; // flexScale
+  static const double _edgeDimension = 10.5; // lensEdgeDimension
+  static const double _rubberC = 0.55; // مطاطية UIKit
   static const double _dragSlop = 4;
 
   static double _omega(double response) => 2 * math.pi / response;
@@ -1145,8 +1154,9 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   Ticker? _ticker;
   Duration _lastTick = Duration.zero;
 
-  double _width = 0;
-  double _slot = 0;
+  double _barW = 0;
+  double _itemW = 0;
+  List<double> _centres = const [];
   bool _rtl = true;
   bool _ready = false;
   int _fingers = 0;
@@ -1157,7 +1167,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
 
   bool get _reduce => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-  /// بيظبط النابض على هدف جديد بنوابض UIKit (response بالثانية، damping ratio)
   void _aim(_SpringSim sp, double target, double response, double ratio) {
     sp.omega = _omega(response);
     sp.zeta = ratio;
@@ -1193,37 +1202,43 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     }
   }
 
-  double _centreOf(int i) => _slot / 2 + i * _slot;
+  double _centreOf(int i) => i < _centres.length ? _centres[i] : 0;
 
   int _nearest(double u) {
-    if (widget.items.isEmpty) return 0;
-    final i = ((u - _slot / 2) / _slot).round();
-    final last = widget.items.length - 1;
-    return i < 0 ? 0 : (i > last ? last : i);
+    if (_centres.isEmpty) return 0;
+    var best = 0;
+    var bestD = double.infinity;
+    for (var i = 0; i < _centres.length; i++) {
+      final d = (_centres[i] - u).abs();
+      if (d < bestD - 1e-9) {
+        best = i;
+        bestD = d;
+      }
+    }
+    return best;
   }
 
-  /// مطاطية UIKit للطرف: c = 0.55
   double _rubber(double x, double d) {
     final ax = x.abs();
     return (1 - 1 / (ax * _rubberC / d + 1)) * d * x.sign;
   }
 
-  /// العدسة بتروح للصباع، وبتتمطط لو خرج برة أول خانة أو آخر خانة.
   double _lensTarget(double u) {
-    final lo = _slot / 2;
-    final hi = _width - _slot / 2;
+    if (_centres.isEmpty) return u;
+    final lo = _centres.first;
+    final hi = _centres.last;
     if (u < lo) return lo + _rubber(u - lo, _edgeDimension);
     if (u > hi) return hi + _rubber(u - hi, _edgeDimension);
     return u;
   }
 
-  double _uOf(double dx) => _rtl ? _width - dx : dx;
+  double _uOf(double dx) => _rtl ? _barW - dx : dx;
 
   void _press(double dx) {
     _downU = _uOf(dx);
     _dragging = false;
     _cancelled = false;
-    _hover = _nearest(_downU!.clamp(0.0, _width));
+    _hover = _nearest(_downU!.clamp(0.0, _barW));
     _aim(_lens, _lensTarget(_downU!), _travelR, _travelD);
     _aim(_lift, 1, _liftR, _liftD);
     _aim(_flex, _flexScale, _flexPressR, _flexPressD);
@@ -1231,19 +1246,19 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
 
   void _drag(double dx) {
     final u = _uOf(dx);
-    if (!_dragging && (_uOf(dx) - _downU!).abs() > _dragSlop) _dragging = true;
-    _hover = _nearest(u.clamp(0.0, _width));
+    if (!_dragging && (u - _downU!).abs() > _dragSlop) _dragging = true;
+    _hover = _nearest(u.clamp(0.0, _barW));
     _aim(_lens, _lensTarget(u), _trackR, _trackD);
   }
 
-  void _release(double dx, double dy, bool inside) {
+  void _release(double dx, double dy) {
     final u = _uOf(dx);
-    final off = !inside || dx < 0 || dx > _width || dy < 0 || dy > GlassTabBar.barHeight;
+    final off = dx < 0 || dx > _barW || dy < 0 || dy > GlassTabBar.barHeight;
     if (_cancelled || off) {
       _settleBack();
       return;
     }
-    final idx = _nearest(u.clamp(0.0, _width));
+    final idx = _nearest(u.clamp(0.0, _barW));
     _hover = null;
     _aim(_lens, _centreOf(idx), _settleR, _settleD);
     _aim(_lift, 0, _liftR, _liftD);
@@ -1263,7 +1278,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   void didUpdateWidget(GlassTabBar old) {
     super.didUpdateWidget(old);
     if (old.index != widget.index && _ready) {
-      // اختيار جاي من برة (زرار، أو رجوع): العدسة بتزحلق بنابض السفر.
       _aim(_lens, _centreOf(widget.index), _travelR, _travelD);
     }
   }
@@ -1280,14 +1294,24 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     final n = widget.items.length;
     _rtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(GlassTabBar.sideInset, 0, GlassTabBar.sideInset, GlassTabBar.bottomGap),
+      padding: const EdgeInsetsDirectional.fromSTEB(GlassTabBar.barInset, 0, GlassTabBar.barInset, GlassTabBar.barInset),
       child: LayoutBuilder(builder: (ctx, cons) {
-        final w = cons.maxWidth;
-        if ((w - _width).abs() > 0.5) {
-          _width = w;
-          _slot = w / (n == 0 ? 1 : n);
+        final maxW = cons.maxWidth;
+        final natural = GlassTabBar.naturalBase + GlassTabBar.naturalPerTab * n;
+        final barW = math.min(natural, maxW);
+        final itemW = math.min(
+          GlassTabBar.itemPerSlot * barW / (n == 0 ? 1 : n) + GlassTabBar.itemPerBar * barW + GlassTabBar.itemOffset,
+          barW - 2 * GlassTabBar.itemInset,
+        );
+        if ((barW - _barW).abs() > 0.5) {
+          _barW = barW;
           _ready = false;
         }
+        _itemW = itemW;
+        final first = GlassTabBar.itemInset + itemW / 2;
+        _centres = n <= 1
+            ? [barW / 2]
+            : List<double>.generate(n, (i) => first + (barW - 2 * first) * i / (n - 1));
         if (!_ready) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -1295,137 +1319,139 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
             setState(() => _ready = true);
           });
         }
-        return Listener(
-          onPointerDown: (e) {
-            _fingers++;
-            if (_fingers > 1) {
-              _cancelled = true;
-              _settleBack();
-              return;
-            }
-            _press(e.localPosition.dx);
-          },
-          onPointerMove: (e) {
-            if (_fingers != 1) return;
-            _drag(e.localPosition.dx);
-          },
-          onPointerUp: (e) {
-            _fingers = math.max(0, _fingers - 1);
-            _release(e.localPosition.dx, e.localPosition.dy, true);
-          },
-          onPointerCancel: (e) {
-            _fingers = math.max(0, _fingers - 1);
-            _settleBack();
-          },
-          child: Transform.scale(
-            scale: _flex.x,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 45, sigmaY: 45),
-                child: Container(
-                  height: GlassTabBar.barHeight,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
-                    borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-                    border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
-                  ),
-                  child: Builder(
-                    builder: (ctx2) {
-                      final lift = _lift.x.clamp(0.0, 1.0);
-                      final lensX = _ready ? _lens.x : _centreOf(widget.index);
-                      final s = (lensX - _slot / 2) / _slot;
-                      final stretch = (s - s.roundToDouble()).abs() * 2 * _slot;
-                      final lw = GlassTabBar.pillW + stretch;
-                      final lh = GlassTabBar.pillH;
-                      // وقت الراحة مربع مدور، ولما تتمطط طرفيها يبقوا دايرة كاملة
-                      final radius = GlassTabBar.pillRadius +
-                          (lh / 2 - GlassTabBar.pillRadius) * (stretch / 24).clamp(0.0, 1.0);
-                      final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
-                      final plate = PositionedDirectional(
-                          start: lensX - lw / 2,
-                          top: GlassTabBar.pillTop,
+        return Center(
+          child: SizedBox(
+            width: barW,
+            height: GlassTabBar.barHeight,
+            child: Transform.scale(
+              scale: _flex.x,
+              child: Listener(
+                onPointerDown: (e) {
+                  _fingers++;
+                  if (_fingers > 1) {
+                    _cancelled = true;
+                    _settleBack();
+                    return;
+                  }
+                  _press(e.localPosition.dx);
+                },
+                onPointerMove: (e) {
+                  if (_fingers != 1) return;
+                  _drag(e.localPosition.dx);
+                },
+                onPointerUp: (e) {
+                  _fingers = math.max(0, _fingers - 1);
+                  _release(e.localPosition.dx, e.localPosition.dy);
+                },
+                onPointerCancel: (e) {
+                  _fingers = math.max(0, _fingers - 1);
+                  _settleBack();
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
+                        borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
+                        border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
+                      ),
+                      child: Builder(builder: (ctx2) {
+                        final lift = _lift.x.clamp(0.0, 1.0);
+                        final lensU = _ready ? _lens.x : _centreOf(widget.index);
+                        final lw = itemW + 2 * _liftOutset * lift;
+                        final lh = GlassTabBar.itemHeight + 2 * _liftOutset * lift;
+                        final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
+                        final plate = PositionedDirectional(
+                          start: lensU - lw / 2,
+                          top: GlassTabBar.itemInset - _liftOutset * lift,
+                          width: lw,
+                          height: lh,
                           child: IgnorePointer(
                             child: Container(
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(radius),
-                                boxShadow: true
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.22 + 0.10 * lift),
-                                          blurRadius: 12 + 6 * lift,
-                                          offset: Offset(0, 4 + 2 * lift),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: ClipRRect(
-                              borderRadius: BorderRadius.circular(radius),
-                              child: BackdropFilter(
-                                filter: ImageFilter.blur(
-                                  sigmaX: 0,
-                                  sigmaY: 0,
-                                ),
-                                child: Container(
-                                  width: lw,
-                                  height: lh,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(
-                                      alpha: (dark ? 0.16 : 0.26) * (1 - 0.12 * lift),
-                                    ),
-                                    borderRadius: BorderRadius.circular(radius),
+                                color: Colors.white.withValues(alpha: (dark ? 0.10 : 0.42) + 0.06 * lift),
+                                borderRadius: BorderRadius.circular(lh / 2),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.10 * lift),
+                                    blurRadius: 16 * lift,
+                                    offset: Offset(0, 4 * lift),
                                   ),
-                                ),
+                                ],
                               ),
-                            ),
                             ),
                           ),
                         );
-                      final row = Row(children: [
+                        final items = <Widget>[
                           for (var i = 0; i < n; i++)
-                            Expanded(
+                            PositionedDirectional(
+                              start: _centres[i] - itemW / 2,
+                              top: GlassTabBar.itemInset,
+                              width: itemW,
+                              height: GlassTabBar.itemHeight,
                               child: Semantics(
                                 selected: i == widget.index,
                                 button: true,
                                 label: widget.items[i].label,
                                 onTap: () => widget.onSelect(i),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Stack(clipBehavior: Clip.none, children: [
-                                      Icon(
+                                child: Stack(clipBehavior: Clip.none, children: [
+                                  PositionedDirectional(
+                                    top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
+                                    start: 0,
+                                    end: 0,
+                                    child: Center(
+                                      child: Icon(
                                         i == active ? widget.items[i].activeIcon : widget.items[i].icon,
-                                        size: 26 * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
+                                        size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
                                         color: i == active ? Colors.white : const Color(0xFF9AA3B2),
-                                      ),
-                                      if (widget.items[i].badge > 0)
-                                        PositionedDirectional(
-                                          top: -4, start: -8,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                            decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(8)),
-                                            child: Text('${widget.items[i].badge}',
-                                                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white)),
-                                          ),
-                                        ),
-                                    ]),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      widget.items[i].label,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: i == active ? Colors.white : const Color(0xFF9AA3B2),
-                                        fontWeight: i == active ? FontWeight.w700 : FontWeight.w500,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  if (widget.items[i].badge > 0)
+                                    PositionedDirectional(
+                                      top: GlassTabBar.badgeOffsetY,
+                                      start: itemW / 2 + GlassTabBar.badgeOffsetX,
+                                      child: Container(
+                                        height: GlassTabBar.badgeHeight,
+                                        constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
+                                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE2445C),
+                                          borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
+                                        ),
+                                        child: Text('${widget.items[i].badge}',
+                                            style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
+                                      ),
+                                    ),
+                                  PositionedDirectional(
+                                    top: GlassTabBar.labelTop,
+                                    start: 0,
+                                    end: 0,
+                                    child: SizedBox(
+                                      height: 12,
+                                      child: Text(
+                                        widget.items[i].label,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: GlassTabBar.labelSize,
+                                          height: 12 / GlassTabBar.labelSize,
+                                          color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                          fontWeight: i == active ? FontWeight.w600 : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ]),
                               ),
                             ),
-                        ]);
-                      return Stack(children: [plate, row]);
-                    },
+                        ];
+                        return Stack(children: [plate, ...items]);
+                      }),
+                    ),
                   ),
                 ),
               ),
