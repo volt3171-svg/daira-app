@@ -196,13 +196,20 @@ class _AiScreenState extends State<AiScreen> {
     final text = _input.text.trim();
     if (busy || (text.isEmpty && _pending.isEmpty)) return;
     final files = _pending.map((f) => Map<String, dynamic>.from(f)).toList();
+    // أول صورة في المرفقات بتتحفظ مع الرسالة عشان تتعرض كصورة في الشات.
+    String? pic;
+    for (final f in files) {
+      final d = '${f['data'] ?? ''}';
+      if (f['kind'] == 'image' && d.startsWith('data:image')) { pic = d; break; }
+    }
     setState(() {
       busy = true;
       _stopped = false;
       msgs = [...msgs, {
         'id': -1, 'role': 'user',
         'content': text.isEmpty ? s.t('ai_attachment') : text,
-        if (files.isNotEmpty) 'file_name': files.map((f) => '${f['name']}').join('، '),
+        if (pic != null) 'image': pic,
+        if (files.isNotEmpty) 'file_name': files.where((f) => f['kind'] != 'image' || files.length > 1).map((f) => '${f['name']}').join('، '),
       }];
       _pending.clear();
       _input.clear();
@@ -410,6 +417,7 @@ class _AiScreenState extends State<AiScreen> {
               final olderWhen = older == null ? null : DateTime.tryParse('${older['created_at'] ?? ''}')?.toLocal();
               final showDay = when != null && (olderWhen == null || !_sameDay(when, olderWhen));
               final fileName = '${m['file_name'] ?? m['attachment_name'] ?? ''}'.trim();
+              final pic = '${m['image'] ?? ''}'.startsWith('data:image') ? '${m['image']}' : '';
               final opts = m['options'];
               final style = TextStyle(fontSize: 14.5, height: 1.6, color: mine && !err ? Colors.white : null);
               final side = mine ? CrossAxisAlignment.end : CrossAxisAlignment.start;
@@ -436,7 +444,19 @@ class _AiScreenState extends State<AiScreen> {
                           : null,
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      if (fileName.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
+                      if (pic.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.62, maxHeight: 260),
+                              child: Image.memory(base64Decode(pic.split(',').last), fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                            ),
+                          ),
+                        ),
+                      if (fileName.isNotEmpty && pic.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
                       GestureDetector(
                         onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
                         child: _markdown(body, style),
