@@ -1293,7 +1293,10 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     final dark = Theme.of(context).brightness == Brightness.dark;
     final n = widget.items.length;
     _rtl = Directionality.of(context) == TextDirection.rtl;
-    return Padding(
+    // ارتفاع محجوز ثابت عشان الشريط يفضل ملزوق في تحت الشاشة مهما حصل
+    return SizedBox(
+      height: GlassTabBar.totalHeight,
+      child: Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(GlassTabBar.barInset, 0, GlassTabBar.barInset, GlassTabBar.barInset),
       child: LayoutBuilder(builder: (ctx, cons) {
         final maxW = cons.maxWidth;
@@ -1468,6 +1471,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
           ),
         );
       }),
+      ),
     );
   }
 }
