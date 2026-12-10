@@ -430,10 +430,12 @@ class _AiScreenState extends State<AiScreen> {
                   alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                   child: Container(
                     margin: EdgeInsets.only(top: (older == null || '${older['role']}' != role) ? 12 : 4),
-                    padding: mine
-                        ? const EdgeInsets.symmetric(horizontal: 14, vertical: 11)
-                        : const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.80),
+                    padding: pic.isNotEmpty
+                        ? EdgeInsets.zero
+                        : (mine
+                            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 11)
+                            : const EdgeInsets.symmetric(horizontal: 2, vertical: 4)),
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * (pic.isNotEmpty ? 0.76 : 0.80)),
                     decoration: BoxDecoration(
                       color: err ? kPink.withValues(alpha: 0.16) : mine ? kPrimary : Colors.transparent,
                       borderRadius: mine
@@ -445,21 +447,24 @@ class _AiScreenState extends State<AiScreen> {
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       if (pic.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.62, maxHeight: 260),
-                              child: Image.memory(base64Decode(pic.split(',').last), fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-                            ),
+                        ClipRRect(
+                          borderRadius: const BorderRadiusDirectional.only(
+                            topStart: Radius.circular(18), topEnd: Radius.circular(18),
+                            bottomStart: Radius.zero, bottomEnd: Radius.zero),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: (MediaQuery.of(context).size.width * 0.55).clamp(140.0, 240.0),
+                              maxHeight: 260),
+                            child: Image.memory(base64Decode(pic.split(',').last), fit: BoxFit.scaleDown,
+                              errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                           ),
                         ),
                       if (fileName.isNotEmpty && pic.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 7), child: _fileChip(fileName, mine: mine)),
                       GestureDetector(
                         onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
-                        child: _markdown(body, style),
+                        child: pic.isNotEmpty && body.trim().isNotEmpty
+                            ? Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 10), child: _markdown(body, style))
+                            : _markdown(body, style),
                       ),
                     ]),
                   ),
