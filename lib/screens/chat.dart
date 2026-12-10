@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'message_actions.dart';
 import 'message_context_menu.dart';
 import 'image_viewer.dart';
@@ -384,15 +385,18 @@ class ChatDayChip extends StatelessWidget {
         : chatSameDay(d, yesterday)
             ? s.t('chat_yesterday')
             : '${d.day} ${_monthAr(d.month)}';
+    // في وضع الزجاج الفاصل بيبقى زجاج غامق شفاف بإطار فاتح، عشان النص يبان.
+    final glass = gGlass.value;
     return Center(
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color?.withValues(alpha: 0.9),
+          color: glass ? Colors.black.withValues(alpha: 0.32) : Theme.of(context).cardTheme.color?.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(10),
+          border: glass ? Border.all(color: Colors.white.withValues(alpha: 0.10), width: 1) : null,
         ),
-        child: Text(label, style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+        child: Text(label, style: TextStyle(fontSize: 11, color: glass ? Colors.white.withValues(alpha: 0.75) : Theme.of(context).hintColor)),
       ),
     );
   }
