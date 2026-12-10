@@ -1073,7 +1073,7 @@ class GlassTabItem {
 }
 
 /// شريط تابات زجاجي عايم فوق المحتوى: بيضة مدورة، بلور حقيقي، ٤ أقسام + «المزيد».
-class GlassTabBar extends StatelessWidget {
+class GlassTabBar extends StatefulWidget {
   final List<GlassTabItem> items;
   final int index;
   final ValueChanged<int> onSelect;
@@ -1084,70 +1084,135 @@ class GlassTabBar extends StatelessWidget {
   static const double bottomGap = 12;
   static const double totalHeight = barHeight + bottomGap;
 
+  /// مقاس لوحة الاختيار اللي بتتحرك بين الخانات.
+  static const double pillW = 52;
+  static const double pillH = 44;
+
   const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
+
+  @override
+  State<GlassTabBar> createState() => _GlassTabBarState();
+}
+
+class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 380), value: 1);
+  late double _from = widget.index.toDouble();
+  late double _to = widget.index.toDouble();
+
+  @override
+  void didUpdateWidget(GlassTabBar old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) {
+      final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      _from = _cur;
+      _to = widget.index.toDouble();
+      if (reduce) {
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+  }
+
+  double get _cur => _from + (_to - _from) * Curves.easeOutCubic.transform(_c.value);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final n = widget.items.length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(sideInset, 0, sideInset, bottomGap),
+      padding: const EdgeInsets.fromLTRB(GlassTabBar.sideInset, 0, GlassTabBar.sideInset, GlassTabBar.bottomGap),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(barHeight / 2),
+        borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 45, sigmaY: 45),
           child: Container(
-            height: barHeight,
+            height: GlassTabBar.barHeight,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
-              borderRadius: BorderRadius.circular(barHeight / 2),
+              borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
               border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
             ),
-            child: Row(children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: Semantics(
-                    selected: i == index,
-                    button: true,
-                    label: items[i].label,
-                    child: InkWell(
-                      onTap: () => onSelect(i),
-                      borderRadius: BorderRadius.circular(barHeight / 2),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Stack(clipBehavior: Clip.none, children: [
-                            Icon(
-                              i == index ? items[i].activeIcon : items[i].icon,
-                              size: 26,
-                              color: i == index ? Colors.white : const Color(0xFF9AA3B2),
-                            ),
-                            if (items[i].badge > 0)
-                              PositionedDirectional(
-                                top: -4, start: -8,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                  decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(8)),
-                                  child: Text('${items[i].badge}',
-                                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white)),
-                                ),
-                              ),
-                          ]),
-                          const SizedBox(height: 5),
-                          Text(
-                            items[i].label,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: i == index ? Colors.white : const Color(0xFF9AA3B2),
-                              fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
-                            ),
-                          ),
-                        ],
+            child: LayoutBuilder(builder: (ctx, cons) {
+              final slot = cons.maxWidth / n;
+              return AnimatedBuilder(
+                animation: _c,
+                builder: (ctx2, _) {
+                  final t = Curves.easeOutCubic.transform(_c.value);
+                  final pos = _from + (_to - _from) * t;
+                  // بتتمد بين الخانتين وهي ماشية وترجع لطولها في الآخر
+                  final stretch = (pos - pos.roundToDouble()).abs() * 2 * slot;
+                  final w = GlassTabBar.pillW + stretch;
+                  final cx = slot * pos + slot / 2;
+                  final left = cx - w / 2;
+                  return Stack(children: [
+                    PositionedDirectional(
+                      start: left, top: (GlassTabBar.barHeight - GlassTabBar.pillH) / 2,
+                      child: Container(
+                        width: w, height: GlassTabBar.pillH,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: dark ? 0.14 : 0.5),
+                          borderRadius: BorderRadius.circular(GlassTabBar.pillH / 2),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 0.8),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ]),
+                    Row(children: [
+                      for (var i = 0; i < n; i++)
+                        Expanded(
+                          child: Semantics(
+                            selected: i == widget.index,
+                            button: true,
+                            label: widget.items[i].label,
+                            child: InkWell(
+                              onTap: () => widget.onSelect(i),
+                              borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Stack(clipBehavior: Clip.none, children: [
+                                    Icon(
+                                      i == widget.index ? widget.items[i].activeIcon : widget.items[i].icon,
+                                      size: 26,
+                                      color: i == widget.index ? Colors.white : const Color(0xFF9AA3B2),
+                                    ),
+                                    if (widget.items[i].badge > 0)
+                                      PositionedDirectional(
+                                        top: -4, start: -8,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                          decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(8)),
+                                          child: Text('${widget.items[i].badge}',
+                                              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white)),
+                                        ),
+                                      ),
+                                  ]),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    widget.items[i].label,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: i == widget.index ? Colors.white : const Color(0xFF9AA3B2),
+                                      fontWeight: i == widget.index ? FontWeight.w700 : FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ]);
+                },
+              );
+            }),
           ),
         ),
       ),
