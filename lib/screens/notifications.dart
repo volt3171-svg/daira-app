@@ -86,6 +86,40 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await load();
   }
 
+  /// ضغطة مطولة على إشعار: مسح الإشعار ده لوحده، من غير خطوة تأكيد.
+  Future<void> _deleteOne(Map<String, dynamic> n) async {
+    final s = context.read<AppState>();
+    final id = (n['id'] as num?)?.toInt();
+    if (id == null) return;
+    final pick = await showModalBottomSheet<bool>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(
+        leading: const Icon(Icons.delete_outline_rounded),
+        title: Text(s.t('notif_delete')),
+        onTap: () => Navigator.pop(c, true),
+      ),
+    ])));
+    if (pick != true) return;
+    try {
+      await s.api.notifDelete(id);
+      await load();
+      if (mounted) toast(context, s.t('notif_deleted'), kind: ToastKind.done);
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
+  /// مسح كل الإشعارات وسجلها مرة واحدة، من غير خطوة تأكيد.
+  Future<void> _clearAll() async {
+    final s = context.read<AppState>();
+    try {
+      await s.api.notifClear();
+      await load();
+      if (mounted) toast(context, s.t('notif_cleared'), kind: ToastKind.done);
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
   /// كل الأوقات بساعة 12/12 من نفس المكان.
   String _stamp(dynamic v) => fmtTime('${v ?? ''}');
 
@@ -99,6 +133,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(title: Text(s.t('notif_title')), actions: [
         if (items.any((e) => e['read'] != true))
           IconButton(tooltip: s.t('notif_read_all'), icon: const Icon(Icons.done_all_rounded), onPressed: _readAll),
+        if (items.isNotEmpty)
+          IconButton(tooltip: s.t('notif_clear_all'), icon: const Icon(Icons.delete_sweep_outlined), onPressed: _clearAll),
       ]),
       body: loading
           ? const Center(child: DairaLoader())
@@ -115,6 +151,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     return Card(
                       child: ListTile(
                         onTap: () => _open(n),
+                        onLongPress: () => _deleteOne(n),
                         leading: Icon(msg ? Icons.chat_bubble_rounded : Icons.campaign_rounded,
                           color: msg ? kMint : kAmber, size: 24),
                         title: Text('${n['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,

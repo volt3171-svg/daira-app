@@ -490,6 +490,10 @@ class Api {
 
   Future<void> notifReadAll() => rpc('notif_read_all');
 
+  Future<void> notifClear() => rpc('notif_clear');
+
+  Future<void> notifDelete(int id) => rpc('notif_delete', {'p_id': id});
+
   Future<int> notifUnread() async => ((await rpc('notif_unread')) as num).toInt();
 
   Future<Map<String, dynamic>> myInvite() async => Map<String, dynamic>.from((await rpc('my_invite')) as Map);
