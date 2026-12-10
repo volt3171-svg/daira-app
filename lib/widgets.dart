@@ -1658,7 +1658,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   static const double _liftR = 0.25, _liftD = 1.00; // lift
   static const double _flexPressR = 0.314, _flexPressD = 0.625; // flexPress
   static const double _flexReleaseR = 0.36, _flexReleaseD = 0.60; // flexRelease
-  static const double _liftOutset = 8; // liftOutset
   static const double _liftMagnify = 1.16; // liftMagnification
   static const double _flexScale = 1.0488; // flexScale
   static const double _edgeDimension = 10.5; // lensEdgeDimension
@@ -1886,10 +1885,11 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     // عدسة أفقية: وقت السكون عرضها بعرض التاب بالظبط، فبتقعد جوّه
                     // الكبسولة بـ٤ من كل ناحية (٤ فوق و٤ تحت و٤ على الطرفين).
                     // مع الليفت بتكبر وبتاخد نسبة الحبّة، ووقتها مسموح تطلع بره.
-                    final lh = GlassTabBar.itemHeight + 6 * lift;
-                    final naturalW = itemW + 2 * _liftOutset * lift;
-                    final pillW = lh * 1.6;
-                    final lw = naturalW + math.max(0.0, pillW - naturalW) * lift;
+                    // مواصفته: وهي مضغوطة أو مسحوبة الطول ١٫٢٥ من السكون (بيطلع
+                    // فوق وتحت الكبسولة)، والعرض ١٫١ بالظبط وثابت طول السحب -
+                    // مش بيتأثر بسرعة ولا مسافة السحب.
+                    final lh = GlassTabBar.itemHeight * (1 + 0.25 * lift);
+                    final lw = itemW * (1 + 0.10 * lift);
                     final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
                     final plate = PositionedDirectional(
                       start: lensU - lw / 2,
