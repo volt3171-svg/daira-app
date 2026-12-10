@@ -1072,7 +1072,6 @@ class GlassTabItem {
   const GlassTabItem({required this.icon, required this.activeIcon, required this.label, this.badge = 0});
 }
 
-/// شريط تابات زجاجي عايم فوق المحتوى: بيضة مدورة، بلور حقيقي، ٤ أقسام + «المزيد».
 class GlassTabBar extends StatefulWidget {
   final List<GlassTabItem> items;
   final int index;
@@ -1085,8 +1084,8 @@ class GlassTabBar extends StatefulWidget {
   static const double totalHeight = barHeight + bottomGap;
 
   /// مقاس لوحة الاختيار اللي بتتحرك بين الخانات.
-  static const double pillW = 52;
-  static const double pillH = 44;
+  static const double pillW = 42;
+  static const double pillH = 34;
 
   const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
 
@@ -1153,13 +1152,19 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
                   final left = cx - w / 2;
                   return Stack(children: [
                     PositionedDirectional(
-                      start: left, top: (GlassTabBar.barHeight - GlassTabBar.pillH) / 2,
-                      child: Container(
-                        width: w, height: GlassTabBar.pillH,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: dark ? 0.14 : 0.5),
-                          borderRadius: BorderRadius.circular(GlassTabBar.pillH / 2),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 0.8),
+                      start: left, top: 11,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(GlassTabBar.pillH / 2),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                          child: Container(
+                            width: w, height: GlassTabBar.pillH,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: dark ? 0.13 : 0.45),
+                              borderRadius: BorderRadius.circular(GlassTabBar.pillH / 2),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 0.9),
+                            ),
+                          ),
                         ),
                       ),
                     ),
