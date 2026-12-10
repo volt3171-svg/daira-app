@@ -8,6 +8,7 @@ import 'profile.dart';
 import 'invite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../strings.dart';
+import '../ink_switch.dart';
 
 /// الإعدادات: الإشعارات، ساعات الهدوء، الظهور في الترتيب، اللغة، المحظورين، تواصل معنا.
 class SettingsV2 extends StatelessWidget {
@@ -21,7 +22,7 @@ class SettingsV2 extends StatelessWidget {
 
     Widget toggle(String key, String title, String sub) => Column(children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 8, 14),
+            padding: EdgeInsets.fromLTRB(16, 12, 14, 12),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -30,7 +31,7 @@ class SettingsV2 extends StatelessWidget {
                   Text(sub, style: TextStyle(fontSize: 12.5, color: t.hintColor)),
                 ]),
               ),
-              Switch(value: on(key), activeColor: kMint, onChanged: (v) => s.setSetting(key, v)),
+              InkSwitch(scale: kInkSwitchRowScale, value: on(key), onChanged: (v) => s.setSetting(key, v)),
             ]),
           ),
           Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5)),

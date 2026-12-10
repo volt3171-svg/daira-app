@@ -22,6 +22,7 @@ import 'challenges.dart';
 import 'football.dart';
 import 'spots.dart';
 import '../strings.dart';
+import '../ink_switch.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
@@ -440,23 +441,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 /// سويتش شكل التطبيق: زجاج أو عادي. الاختيار بيتحفظ وبيتطبق فوراً.
 Widget _lookSwitch(BuildContext c, AppState s) {
   final t = Theme.of(c);
-  Widget seg(String label, bool glass) {
-    final on = s.glass == glass;
-    return InkWell(
-      borderRadius: BorderRadius.circular(99),
-      onTap: () => s.setGlass(glass),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          color: on ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Text(label, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
-      ),
-    );
-  }
-
   return GlassCard(
     padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
     child: Row(children: [
@@ -466,14 +450,10 @@ Widget _lookSwitch(BuildContext c, AppState s) {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(T('appearance'), style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
-          Text(T('glass_hint'), style: TextStyle(fontSize: 11.5, height: 1.3, color: t.hintColor)),
+          Text(s.glass ? T('glass_word') : T('normal_word'), style: TextStyle(fontSize: 11.5, height: 1.3, color: t.hintColor)),
         ]),
       ),
-      Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.20), borderRadius: BorderRadius.circular(99)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [seg(T('glass_word'), true), seg(T('normal_word'), false)]),
-      ),
+      InkSwitch(scale: kInkSwitchRowScale, value: s.glass, onChanged: (v) => s.setGlass(v)),
     ]),
   );
 }

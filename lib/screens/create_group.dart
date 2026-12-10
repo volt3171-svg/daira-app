@@ -5,6 +5,7 @@ import '../api.dart';
 import '../widgets.dart';
 import 'chat.dart';
 import '../strings.dart';
+import '../ink_switch.dart';
 
 /// إنشاء جروب جديد: اسم، صورة، وصف، وجروب عام أو مقفول.
 class CreateGroupScreen extends StatefulWidget {
@@ -94,7 +95,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               const SizedBox(height: 2),
               Text(isPublic ? T('anyone_with_code') : T('invite_only_join'), style: TextStyle(fontSize: 12, color: t.hintColor)),
             ])),
-            Switch(value: isPublic, activeColor: kMint, onChanged: (v) => setState(() => isPublic = v)),
+            InkSwitch(scale: kInkSwitchRowScale, value: isPublic, onChanged: (v) => setState(() => isPublic = v)),
           ]),
         ),
         const SizedBox(height: 20),

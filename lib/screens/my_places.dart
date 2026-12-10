@@ -6,6 +6,7 @@ import '../widgets.dart';
 import 'chat.dart';
 import 'notifications.dart';
 import '../strings.dart';
+import '../ink_switch.dart';
 
 /// تاريخ قصير: 11/12
 String _dmy(dynamic d) {
@@ -521,9 +522,10 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
           decoration: InputDecoration(labelText: s.t('slot_price'), contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
             hintText: TP('egp_n', {'n': unitPrice}), helperText: s.t('slot_price_hint'), helperMaxLines: 2)),
         const SizedBox(height: 6),
-        SwitchListTile(contentPadding: EdgeInsets.zero, dense: true,
-          title: Text(s.t(active ? 'slot_on' : 'slot_off'), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-          value: active, onChanged: (v) => setD(() => active = v)),
+        Row(children: [
+          Expanded(child: Text(s.t(active ? 'slot_on' : 'slot_off'), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700))),
+          InkSwitch(scale: kInkSwitchRowScale, value: active, onChanged: (v) => setD(() => active = v)),
+        ]),
       ])),
       actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       actions: [
@@ -694,7 +696,7 @@ class OwnerSlotsView extends StatelessWidget {
                   color: on ? (booked > 0 ? kPink : kMint) : t.hintColor))),
           ]),
         ])),
-        Switch(value: on, onChanged: (v) => onToggle(sl, v)),
+        InkSwitch(scale: kInkSwitchRowScale, value: on, onChanged: (v) => onToggle(sl, v)),
       ])),
     ));
   }

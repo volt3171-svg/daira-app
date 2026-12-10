@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../push.dart';
 import '../strings.dart';
+import '../ink_switch.dart';
 
 /// Settings row that shows the real notification state and lets the user turn it on.
 class NotifTile extends StatefulWidget {
@@ -91,13 +92,12 @@ class _NotifTileState extends State<NotifTile> {
         : on
             ? T('notif_on_sub')
             : T('closed_f');
-    return SwitchListTile(
-      secondary: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
+    return ListTile(
+      leading: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
           color: on ? kMint : Theme.of(context).hintColor),
       title: Text(s.t('notif_title')),
       subtitle: busy ? const Text('...') : Text(sub, maxLines: 2, style: const TextStyle(fontSize: 12)),
-      value: on,
-      onChanged: busy ? null : (v) => v ? _turnOn() : _turnOff(),
+      trailing: InkSwitch(scale: kInkSwitchRowScale, value: on, onChanged: busy ? null : (v) => v ? _turnOn() : _turnOff()),
     );
   }
 }
