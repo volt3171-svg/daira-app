@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -1016,6 +1017,47 @@ class AttachDrawer extends StatelessWidget {
               ),
           ]),
         ]),
+      ),
+    );
+  }
+}
+
+/// سطح زجاجي: بلور حقيقي للي وراه + طبقة خفيفة + حد شعري رفيع.
+/// بيتستخدم للكروت والشيتات والقوايم وشريط التابات.
+class GlassPanel extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final EdgeInsets padding;
+  final double blur;
+  final double tint;
+  final bool edge;
+  const GlassPanel({
+    super.key,
+    required this.child,
+    this.radius = 20,
+    this.padding = EdgeInsets.zero,
+    this.blur = 18,
+    this.tint = 0.06,
+    this.edge = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final r = BorderRadius.circular(radius);
+    return ClipRRect(
+      borderRadius: r,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: (dark ? Colors.white : Colors.black).withValues(alpha: tint),
+            borderRadius: r,
+            border: edge ? Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.45), width: 0.8) : null,
+          ),
+          child: child,
+        ),
       ),
     );
   }
