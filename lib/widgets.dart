@@ -556,6 +556,90 @@ class _AiMarkPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// علامة «مساعد دايرة» وهي بتتحرك. نفس شكل الأفاتار بالحرف: حلقة كريمي مفتوحة
+/// (نص قطر ٠٫٣٣ وسمك ٠٫٠٥٢٥ من المقاس، وفتحة ٥٢ درجة)، نجمة دهبي مجوّفة في
+/// النص، ولمعة مينت فوق يمين. الحلقة بتلف حوالين النجمة، والنجمة بتتنفس،
+/// واللمعة بتلمع. الحركة مستمرة عشان الشكل مايبقاش واقف زي صورة.
+class LiveMark extends StatefulWidget {
+  final double size;
+  final bool dark;   // خلفية غامقة مدورة زي الأفاتار
+  final bool fast;   // أسرع وهي مستنية رد
+  const LiveMark({super.key, this.size = 42, this.dark = false, this.fast = false});
+  @override
+  State<LiveMark> createState() => _LiveMarkState();
+}
+
+class _LiveMarkState extends State<LiveMark> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: _dur)..repeat();
+  Duration get _dur => Duration(milliseconds: widget.fast ? 1500 : 4200);
+  @override
+  void didUpdateWidget(covariant LiveMark old) {
+    super.didUpdateWidget(old);
+    if (old.fast != widget.fast) {
+      c.duration = _dur;
+      c.repeat();
+    }
+  }
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: widget.size, height: widget.size,
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (_, __) => CustomPaint(painter: _LiveMarkPainter(c.value, dark: widget.dark)),
+        ),
+      );
+}
+
+class _LiveMarkPainter extends CustomPainter {
+  final double t;
+  final bool dark;
+  _LiveMarkPainter(this.t, {required this.dark});
+
+  static const _gold = Color(0xFFE8B96B);
+  static const _mint = Color(0xFF5ECCA9);
+  static const _bg = Color(0xFF1B2230);
+
+  /// نجمة مجوّفة بأربع روس: النص عند r، وضهر النص بيتقوّس لجوّه لحد waist.
+  void _sparkle(Canvas canvas, Offset c, double r, double waist, Color color) {
+    final p = Path();
+    for (var i = 0; i < 4; i++) {
+      final a = -math.pi / 2 + i * math.pi / 2;
+      final pt = c + Offset(r * math.cos(a), r * math.sin(a));
+      i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+      final mid = a + math.pi / 4;
+      final ctrl = c + Offset(waist * math.cos(mid), waist * math.sin(mid));
+      final next = c + Offset(r * math.cos(a + math.pi / 2), r * math.sin(a + math.pi / 2));
+      p.quadraticBezierTo(ctrl.dx, ctrl.dy, next.dx, next.dy);
+    }
+    p.close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final c = Offset(s / 2, s / 2);
+    if (dark) canvas.drawCircle(c, s / 2, Paint()..color = _bg);
+    final gap = math.pi * 52 / 180;
+    final turn = t * 2 * math.pi;
+    final start = -math.pi / 4 + gap / 2 + turn;
+    canvas.drawArc(Rect.fromCircle(center: c, radius: s * 0.330), start, 2 * math.pi - gap, false,
+        Paint()..style = PaintingStyle.stroke..strokeWidth = s * 0.0525..strokeCap = StrokeCap.round..color = kCream);
+    final breath = 1 + 0.035 * math.sin(turn);
+    _sparkle(canvas, c, s * 0.178 * breath, s * 0.052 * breath, _gold);
+    // اللمعة قاعدة في فتحة الحلقة، فبتلف معاها عشان الشكل يفضل زي اللوجو
+    final shine = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(turn));
+    final ma = -math.pi / 4 + turn;
+    _sparkle(canvas, c + Offset(s * 0.351 * math.cos(ma), s * 0.351 * math.sin(ma)),
+        s * 0.061, s * 0.018, _mint.withValues(alpha: shine));
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiveMarkPainter old) => old.t != t || old.dark != dark;
+}
+
 /// A short message that appears at the bottom of the screen for a moment.
 /// بانر جوه الشاشة بيفضل لحد ما المستخدم يدوس على الزر أو يقفله.
 /// بيتحط فوق شريط الكتابة، بخط رفيع بلون الحالة، ومن غير أي أحمر لو مفيش خطأ.

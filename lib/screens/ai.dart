@@ -83,15 +83,12 @@ bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month 
 
 /// الصورة الصغيرة بتاعة المساعد في الهيدر، مع شارة اللوجو على طرفها.
 class _AiAvatar extends StatelessWidget {
-  const _AiAvatar();
+  final bool busy;
+  const _AiAvatar({this.busy = false});
   @override
   Widget build(BuildContext context) => SizedBox(
         width: 46, height: 46,
-        child: Center(
-          child: ClipOval(
-            child: Image.asset('assets/assistant_avatar.png', width: 42, height: 42, fit: BoxFit.cover),
-          ),
-        ),
+        child: Center(child: LiveMark(size: 42, dark: true, fast: busy)),
       );
 }
 
@@ -335,7 +332,7 @@ class _AiScreenState extends State<AiScreen> {
         backgroundColor: Theme.of(context).colorScheme.surface,
         titleSpacing: 0,
         title: Row(children: [
-          const _AiAvatar(),
+          _AiAvatar(busy: busy),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             // العنوان والسطر اللي تحته بيتصغّروا لو المساحة ضاقت، ومابيتقصّوش نص كلمة.
@@ -599,7 +596,7 @@ class _AiScreenState extends State<AiScreen> {
     Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          ClipOval(child: Image.asset('assets/assistant_avatar.png', width: 44, height: 44, fit: BoxFit.cover)),
+          const LiveMark(size: 44, dark: true),
           const SizedBox(width: 10),
           Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         ]),
