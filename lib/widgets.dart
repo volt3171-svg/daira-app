@@ -1079,9 +1079,9 @@ class GlassTabBar extends StatelessWidget {
   final ValueChanged<int> onSelect;
 
   /// الارتفاع محسوب مرة واحدة هنا، والقوايم والشيتات والتوستات بتعدي من فوقه.
-  static const double barHeight = 62;
-  static const double sideInset = 16;
-  static const double bottomGap = 10;
+  static const double barHeight = 80;
+  static const double sideInset = 20;
+  static const double bottomGap = 12;
   static const double totalHeight = barHeight + bottomGap;
 
   const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
@@ -1118,7 +1118,7 @@ class GlassTabBar extends StatelessWidget {
                           Stack(clipBehavior: Clip.none, children: [
                             Icon(
                               i == index ? items[i].activeIcon : items[i].icon,
-                              size: 22,
+                              size: 26,
                               color: i == index ? Colors.white : const Color(0xFF9AA3B2),
                             ),
                             if (items[i].badge > 0)
@@ -1132,12 +1132,12 @@ class GlassTabBar extends StatelessWidget {
                                 ),
                               ),
                           ]),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 5),
                           Text(
                             items[i].label,
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               color: i == index ? Colors.white : const Color(0xFF9AA3B2),
                               fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
                             ),
