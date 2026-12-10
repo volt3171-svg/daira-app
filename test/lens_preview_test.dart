@@ -88,8 +88,8 @@ void main() {
 
     final bookC = t.getCenter(find.text('الكتاب'));
     final ballC = t.getCenter(find.text('الكورة'));
-    await g.moveTo(Offset((bookC.dx + ballC.dx) / 2 + 18, bookC.dy));
-    for (var i = 0; i < 4; i++) {
+    await g.moveTo(Offset((bookC.dx + ballC.dx) / 2, bookC.dy));
+    for (var i = 0; i < 14; i++) {
       await t.pump(const Duration(milliseconds: 16));
     }
     await shot('lens_stretch');
