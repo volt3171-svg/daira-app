@@ -1373,10 +1373,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: (dark ? 0.13 : 0.45) * (1 - 0.35 * lift)),
                                     borderRadius: BorderRadius.circular(lh / 2),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.18 + 0.30 * lift),
-                                      width: 0.9,
-                                    ),
                                   ),
                                 ),
                               ),
