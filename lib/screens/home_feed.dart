@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'daira_now.dart';
 import 'ai.dart';
 import 'challenges.dart';
@@ -89,21 +90,24 @@ class _HomeTabState extends State<HomeTab> {
 
     Widget dot(Color c) => Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle));
 
-    Widget chip(String label, IconData? icon) => Expanded(child: InkWell(
+    // الشرائح بتاخد عرضها الطبيعي وبترجع سطر تاني لو مفيش مكان،
+    // فالاسم بيبان كامل وما بيتقصش.
+    Widget chip(String label, IconData? icon) => InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: () => _go(const AiScreen()),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-            decoration: BoxDecoration(border: Border.all(color: t.dividerColor.withValues(alpha: .7)), borderRadius: BorderRadius.circular(99)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: GlassCard(
+            radius: 99,
+            fill: GlassStyle.fillLite,
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 13, color: kMint), const SizedBox(width: 4)],
-              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700))),
+              Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
             ]),
-          )));
+          ));
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SafeArea(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 104), children: [
+      body: SafeArea(child: GlassBackground(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 104), children: [
 
         // هيدر
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -113,9 +117,8 @@ class _HomeTabState extends State<HomeTab> {
             Text(T('make_today_useful'), style: TextStyle(fontSize: 12, color: t.hintColor, fontWeight: FontWeight.w400)),
           ])),
           const SizedBox(width: 8),
-          Container(
+          GlassBlur(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(99)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.local_fire_department_rounded, size: 15, color: kPink),
               const SizedBox(width: 5),
@@ -126,8 +129,9 @@ class _HomeTabState extends State<HomeTab> {
           InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: () => _go(const NewsTab()),
-            child: Container(width: 42, height: 42, decoration: BoxDecoration(color: cardColorOf(context), shape: BoxShape.circle),
-                child: const Icon(Icons.notifications_none_rounded, size: 20)),
+            child: GlassBlur(
+                radius: 21,
+                child: SizedBox(width: 42, height: 42, child: const Icon(Icons.notifications_none_rounded, size: 20))),
           ),
         ]),
         const SizedBox(height: 14),
@@ -136,9 +140,9 @@ class _HomeTabState extends State<HomeTab> {
         DairaNowCard(now: sum?['now'] as Map?),
         const SizedBox(height: 14),
 
-        Container(
+        GlassCard(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(22)),
+          tint: kMintText,
           child: Column(children: [
             Row(children: [
               Container(width: 42, height: 42, decoration: BoxDecoration(color: kMint.withValues(alpha: .14), shape: BoxShape.circle),
@@ -152,11 +156,9 @@ class _HomeTabState extends State<HomeTab> {
               ])),
             ]),
             const SizedBox(height: 12),
-            Row(children: [
+            Wrap(spacing: 7, runSpacing: 7, children: [
               chip(T('summarize_lesson'), Icons.summarize_rounded),
-              const SizedBox(width: 7),
               chip(T('practice_qs'), Icons.quiz_rounded),
-              const SizedBox(width: 7),
               chip(T('week_plan'), Icons.event_note_rounded),
             ]),
           ]),
@@ -173,9 +175,8 @@ class _HomeTabState extends State<HomeTab> {
         const SizedBox(height: 12),
 
         // يومك النهاردة
-        Container(
+        GlassCard(
           padding: const EdgeInsets.fromLTRB(14, 13, 14, 4),
-          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(22)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(T('your_day'), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
             if (event != null) ...[
@@ -203,9 +204,8 @@ class _HomeTabState extends State<HomeTab> {
             return InkWell(
               borderRadius: BorderRadius.circular(22),
               onTap: () => _go(const ChallengesScreen()),
-              child: Container(
+              child: GlassCard(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(22)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -229,7 +229,7 @@ class _HomeTabState extends State<HomeTab> {
             );
           }),
         ],
-      ]))),
+      ])))),
     );
   }
 }
@@ -272,9 +272,9 @@ class QuickTiles extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: t.onTap,
-      child: Container(
+      child: GlassCard(
+        radius: 18,
         padding: EdgeInsets.symmetric(vertical: 10, horizontal: wide ? 10 : 4),
-        decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(18)),
         child: wide
             ? Row(children: [box, const SizedBox(width: 10), label])
             : Column(mainAxisAlignment: MainAxisAlignment.center, children: [box, const SizedBox(height: 8), label]),

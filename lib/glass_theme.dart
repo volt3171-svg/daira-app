@@ -1,0 +1,235 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'widgets.dart';
+
+/// وضع المظهر: زجاج (الجديد) أو عادي (زي الأول بالظبط).
+/// التطبيق كله بيقرا من هنا، ومفيش أي شاشة بتحتفظ بنسخة من الستايل.
+final ValueNotifier<bool> gGlass = ValueNotifier<bool>(true);
+
+/// كل أرقام وألوان الزجاج في مكان واحد.
+class GlassStyle {
+  const GlassStyle._();
+
+  static const double cardRadius = 22;
+  static const double tileRadius = 18;
+  static const double pillRadius = 99;
+
+  /// تعبئة بيضاء شفافة: ٦٪ للكروت، ٤٪ للعناصر الأصغر.
+  static const double fill = 0.06;
+  static const double fillLite = 0.045;
+
+  /// الضباب الحقيقي للعناصر العائمة بس (مش للعناصر اللي في القوايم).
+  static const double blurSigma = 18;
+
+  static const Color glowGreen = Color(0xFF2FA98A);
+  static const Color glowGold = Color(0xFFC9A063);
+
+  static Color get white => Colors.white;
+}
+
+/// هالات خلفية كبيرة (أخضر وذهبي) عشان الزجاج يبان عليه حاجة.
+/// بتترسم ورا المحتوى، ومابتاخدش أي لمس.
+class GlassGlows extends StatelessWidget {
+  final double intensity;
+  const GlassGlows({super.key, this.intensity = 1});
+
+  Widget _glow(double size, Color c, double alpha) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              c.withValues(alpha: alpha),
+              c.withValues(alpha: alpha * 0.45),
+              c.withValues(alpha: 0),
+            ],
+            stops: const [0.0, 0.45, 1.0],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        if (!glass) return const SizedBox.shrink();
+        return IgnorePointer(
+          child: ClipRect(
+            child: Stack(children: [
+              // ذهبي فوق ناحية اليمين
+              Positioned(top: -200, right: -180, child: _glow(560, GlassStyle.glowGold, 0.15 * intensity)),
+              // أخضر كبير تحت
+              Positioned(bottom: -330, left: -220, child: _glow(820, GlassStyle.glowGreen, 0.17 * intensity)),
+              // أخضر خفيف في النص
+              Positioned(top: 210, left: -300, child: _glow(640, GlassStyle.glowGreen, 0.075 * intensity)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// إطار رفيع ١ بكسل بتدرّج: أفتح فوق وبيهدى تحت.
+class GlassRimPainter extends CustomPainter {
+  final double radius;
+  final Color? tint;
+  final double width;
+  const GlassRimPainter({required this.radius, this.tint, this.width = 1});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(rect.deflate(width / 2), Radius.circular(radius));
+    final base = tint ?? Colors.white;
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        base.withValues(alpha: 0.34),
+        Colors.white.withValues(alpha: 0.07),
+        Colors.white.withValues(alpha: 0.12),
+      ],
+      stops: const [0.0, 0.55, 1.0],
+    ).createShader(rect);
+    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = width..shader = shader);
+  }
+
+  @override
+  bool shouldRepaint(covariant GlassRimPainter old) => old.radius != radius || old.tint != tint || old.width != width;
+}
+
+/// كارت الزجاج اللي كل الشاشات بتستخدمه: تعبئة بيضاء ٦٪، إطار ١ بكسل،
+/// نفس الحواف المدورة، ومن غير أي blur (عشان السكرول يفضل ناعم).
+/// في الوضع العادي بيرجع نفس الكارت القديم بالظبط.
+class GlassCard extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry? padding;
+  final double fill;
+  final Color? tint;
+  final VoidCallback? onTap;
+  final bool rim;
+  final Color? normalColor;
+  const GlassCard({
+    super.key,
+    required this.child,
+    this.radius = GlassStyle.cardRadius,
+    this.padding,
+    this.fill = GlassStyle.fill,
+    this.tint,
+    this.onTap,
+    this.rim = true,
+    this.normalColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        final body = Container(
+          padding: padding,
+          decoration: glass
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  // سكريم غامق خفيف تحت التعبئة البيضاء عشان الكارت يفضل
+                  // أغمق من الهالة اللي وراه والنص يفضل واضح.
+                  color: Colors.black.withValues(alpha: 0.12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: fill + 0.015),
+                      Colors.white.withValues(alpha: fill * 0.55),
+                    ],
+                  ),
+                )
+              : BoxDecoration(
+                  color: normalColor ?? cardColorOf(c),
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+          child: glass && rim
+              ? CustomPaint(painter: GlassRimPainter(radius: radius, tint: tint), child: child)
+              : child,
+        );
+        if (onTap == null) return body;
+        return InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: body);
+      },
+    );
+  }
+}
+
+/// حاوية بضباب حقيقي (BackdropFilter) للعناصر العائمة بس:
+/// أزرار الهيدر، زر المساعد، الشيتس. نفس زجاج الشريط السفلي.
+class GlassBlur extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final double sigma;
+  final double fill;
+  final Color? tint;
+  final Color? normalColor;
+  final EdgeInsetsGeometry? padding;
+  const GlassBlur({
+    super.key,
+    required this.child,
+    this.radius = GlassStyle.pillRadius,
+    this.sigma = GlassStyle.blurSigma,
+    this.fill = 0.075,
+    this.tint,
+    this.normalColor,
+    this.padding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        if (!glass) {
+          return Container(
+            padding: padding,
+            decoration: BoxDecoration(color: normalColor ?? cardColorOf(c), borderRadius: BorderRadius.circular(radius)),
+            child: child,
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+            child: Container(
+              padding: padding,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: fill)),
+              child: CustomPaint(painter: GlassRimPainter(radius: radius, tint: tint), child: child),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// خلفية شاشة الزجاج: قاعدة غامقة + الهالات.
+class GlassBackground extends StatelessWidget {
+  final Widget child;
+  final double intensity;
+  const GlassBackground({super.key, required this.child, this.intensity = 1});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        // في الوضع العادي مفيش أي خلفية زيادة: الشاشة زي الأول بالظبط
+        if (!glass) return child;
+        return Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0xFF070B0D)),
+          GlassGlows(intensity: intensity),
+          child,
+        ]);
+      },
+    );
+  }
+}

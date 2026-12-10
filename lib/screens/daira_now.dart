@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import '../strings.dart';
 
 /// كارت «دايرتك دلوقتي»: بيذاكروا · بيلعبوا، بالصور الحقيقية من السيرفر.
@@ -16,9 +17,8 @@ class DairaNowCard extends StatelessWidget {
     final line = (study == 0 && play == 0)
         ? T('nobody_studying')
         : [if (study > 0) TP('n_studying', {'n': arNum(study)}), if (play > 0) TP('n_playing', {'n': arNum(play)})].join(' · ');
-    return Container(
+    return GlassCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-      decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(22)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

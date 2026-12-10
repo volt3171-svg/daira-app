@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import 'ai.dart';
 import 'chats_list.dart';
 import 'football.dart';
@@ -62,7 +63,19 @@ class AssistantButton extends StatelessWidget {
       size: size,
       interactive: true,
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen())),
-      child: const AssistantFace(size: size),
+      // في وضع الزجاج: نفس زجاج الشريط السفلي بضباب حقيقي ورا الزر،
+      // والعلامة نفسها ما اتغيرتش. في الوضع العادي: المكعب الأخضر زي ما هو.
+      child: ValueListenableBuilder<bool>(
+        valueListenable: gGlass,
+        builder: (c, glass, _) {
+          if (!glass) return const AssistantFace(size: size);
+          return GlassBlur(
+            radius: size / 2,
+            fill: 0.10,
+            child: SizedBox(width: size, height: size, child: Center(child: MarkGlyph(size: size * 0.62))),
+          );
+        },
+      ),
     );
   }
 }
