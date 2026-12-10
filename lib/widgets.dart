@@ -1658,7 +1658,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   static const double _liftR = 0.25, _liftD = 1.00; // lift
   static const double _flexPressR = 0.314, _flexPressD = 0.625; // flexPress
   static const double _flexReleaseR = 0.36, _flexReleaseD = 0.60; // flexRelease
-  static const double _liftMagnify = 1.16; // liftMagnification
+  static const double _splitMagnify = 1.15; // تكبير طبقة المحدد جوه العدسة
   static const double _flexScale = 1.0488; // flexScale
   static const double _edgeDimension = 10.5; // lensEdgeDimension
   static const double _rubberC = 0.55; // مطاطية UIKit
@@ -1681,7 +1681,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   bool _dragging = false;
   bool _cancelled = false;
   double? _downU;
-  int? _hover;
 
   bool get _reduce => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
@@ -1756,7 +1755,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     _downU = _uOf(dx);
     _dragging = false;
     _cancelled = false;
-    _hover = _nearest(_downU!.clamp(0.0, _barW));
     _aim(_lens, _lensTarget(_downU!), _travelR, _travelD);
     _aim(_lift, 1, _liftR, _liftD);
     _aim(_flex, _flexScale, _flexPressR, _flexPressD);
@@ -1765,7 +1763,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   void _drag(double dx) {
     final u = _uOf(dx);
     if (!_dragging && (u - _downU!).abs() > _dragSlop) _dragging = true;
-    _hover = _nearest(u.clamp(0.0, _barW));
     _aim(_lens, _lensTarget(u), _trackR, _trackD);
   }
 
@@ -1777,7 +1774,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
       return;
     }
     final idx = _nearest(u.clamp(0.0, _barW));
-    _hover = null;
     _aim(_lens, _centreOf(idx), _settleR, _settleD);
     _aim(_lift, 0, _liftR, _liftD);
     _aim(_flex, 1, _flexReleaseR, _flexReleaseD);
@@ -1785,7 +1781,6 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   }
 
   void _settleBack() {
-    _hover = null;
     _cancelled = false;
     _aim(_lens, _centreOf(widget.index), _settleR, _settleD);
     _aim(_lift, 0, _liftR, _liftD);
@@ -1890,11 +1885,89 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     // مش بيتأثر بسرعة ولا مسافة السحب.
                     final lh = GlassTabBar.itemHeight * (1 + 0.30 * lift);
                     final lw = itemW * (1 + 0.10 * lift);
-                    // المفعّل هو التاب اللي تحت نص العدسة بالظبط وقت السحب، عشان
-                    // مايبقاش فيه أكتر من تاب واحد شكله متحدد في أي لحظة.
-                    final active = _dragging
-                        ? _nearest(lensU.clamp(0.0, _barW))
-                        : (lift > 0.02 ? (_hover ?? widget.index) : widget.index);
+                    // عدسة "المحتوى المتقسم": بنرسم الصف مرتين - طبقة عادية
+                    // (أيقونات outline وأسماء عادية) وطبقة محددة (أيقونات مليانة
+                    // وأسماء عريضة). المحددة بتظهر جوه شكل العدسة بس ومكبّرة
+                    // حوالين مركزها، والعادية بتتشال من جوه العدسة. القص بالبكسل،
+                    // فأي أيقونة أو كلمة نصها جوه العدسة بيبان نصها متحدد.
+                    // lensU محسوبة من جهة البداية (يمين في RTL)، والقص بيشتغل
+                    // بإحداثيات من الشمال، فبنحوّل هنا.
+                    final lensLeft = _rtl ? (_barW - lensU - lw / 2) : (lensU - lw / 2);
+                    final lensRect = Rect.fromLTWH(
+                      lensLeft,
+                      GlassTabBar.itemInset - (lh - GlassTabBar.itemHeight) / 2,
+                      lw,
+                      lh,
+                    );
+                    // حافة القص: مستطيل في السكون (عشان تاب الراحة يبان زي ما هو
+                    // بالظبط من غير ما الحبّة تقص طرف الاسم)، وحبّة كاملة وهي مرفوعة.
+                    final clipR = (lh / 2) * lift.clamp(0.0, 1.0);
+                    final mag = 1 + (_splitMagnify - 1) * lift;
+                    final lensC = lensRect.center;
+
+                    Widget cell(int i, bool sel) {
+                      final fg = sel ? Colors.white : Colors.white.withValues(alpha: 0.80);
+                      final sh = sel ? null : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))];
+                      return Stack(clipBehavior: Clip.none, children: [
+                        PositionedDirectional(
+                          top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
+                          start: 0,
+                          end: 0,
+                          child: Center(
+                            child: Icon(
+                              sel ? widget.items[i].activeIcon : widget.items[i].icon,
+                              size: GlassTabBar.iconSize,
+                              color: fg,
+                              shadows: sh,
+                            ),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          top: GlassTabBar.labelTop,
+                          start: 0,
+                          end: 0,
+                          child: SizedBox(
+                            height: 12,
+                            child: DefaultTextStyle(
+                              style: DefaultTextStyle.of(context).style.copyWith(
+                                    fontSize: GlassTabBar.labelSize,
+                                    height: 12 / GlassTabBar.labelSize,
+                                    color: fg,
+                                    shadows: sh,
+                                    fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+                                  ),
+                              child: Text(
+                                widget.items[i].label,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ]);
+                    }
+
+                    // صف كامل بطبقة واحدة. اللمس والـsemantics على الطبقة العادية بس
+                    // عشان مايبقاش فيه هدفين فوق بعض.
+                    Widget row(bool sel, {bool semantic = false}) => Stack(clipBehavior: Clip.none, children: [
+                          for (var i = 0; i < n; i++)
+                            PositionedDirectional(
+                              start: _centres[i] - itemW / 2,
+                              top: GlassTabBar.itemInset,
+                              width: itemW,
+                              height: GlassTabBar.itemHeight,
+                              child: semantic
+                                  ? Semantics(
+                                      selected: i == widget.index,
+                                      button: true,
+                                      label: widget.items[i].label,
+                                      onTap: () => widget.onSelect(i),
+                                      child: cell(i, sel),
+                                    )
+                                  : cell(i, sel),
+                            ),
+                        ]);
+
                     final plate = PositionedDirectional(
                       start: lensU - lw / 2,
                       top: GlassTabBar.itemInset - (lh - GlassTabBar.itemHeight) / 2,
@@ -1930,81 +2003,51 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                         ),
                       ),
                     );
-                    final items = <Widget>[
-                      for (var i = 0; i < n; i++)
-                        PositionedDirectional(
-                          start: _centres[i] - itemW / 2,
-                          top: GlassTabBar.itemInset,
-                          width: itemW,
-                          height: GlassTabBar.itemHeight,
-                          child: Semantics(
-                            selected: i == widget.index,
-                            button: true,
-                            label: widget.items[i].label,
-                            onTap: () => widget.onSelect(i),
-                            child: Stack(clipBehavior: Clip.none, children: [
+                    // الشارات في طبقة لوحدها فوق الاتنين، من غير قص ولا تكبير،
+                    // عشان مايحصلش أي تقطيع ولا ازدواج للشارة وقت السحب.
+                    final badgeLayer = Positioned.fill(
+                      child: IgnorePointer(
+                        child: Stack(clipBehavior: Clip.none, children: [
+                          for (var i = 0; i < n; i++)
+                            if (widget.items[i].badge > 0)
                               PositionedDirectional(
-                                top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
-                                start: 0,
-                                end: 0,
-                                child: Center(
-                                  // التبديل فوري عشان يبقى فيه تاب واحد متحدد في أي
-                                  // لحظة، مش اتنين بيعملوا fade مع بعض.
-                                  child: Icon(
-                                    i == active ? widget.items[i].activeIcon : widget.items[i].icon,
-                                    size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
-                                    color: i == active ? Colors.white : Colors.white.withValues(alpha: 0.80),
-                                    shadows: i == active
-                                        ? null
-                                        : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))],
+                                start: _centres[i] + GlassTabBar.badgeOffsetX,
+                                top: GlassTabBar.itemInset + GlassTabBar.badgeOffsetY,
+                                child: Container(
+                                  height: GlassTabBar.badgeHeight,
+                                  constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE2445C),
+                                    borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
                                   ),
+                                  child: Text('${widget.items[i].badge}',
+                                      style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
                                 ),
                               ),
-                              if (widget.items[i].badge > 0)
-                                PositionedDirectional(
-                                  top: GlassTabBar.badgeOffsetY,
-                                  start: itemW / 2 + GlassTabBar.badgeOffsetX,
-                                  child: Container(
-                                    height: GlassTabBar.badgeHeight,
-                                    constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFE2445C),
-                                      borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
-                                    ),
-                                    child: Text('${widget.items[i].badge}',
-                                        style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
-                                  ),
-                                ),
-                              PositionedDirectional(
-                                top: GlassTabBar.labelTop,
-                                start: 0,
-                                end: 0,
-                                child: SizedBox(
-                                  height: 12,
-                                  child: DefaultTextStyle(
-                                    style: DefaultTextStyle.of(context).style.copyWith(
-                                      fontSize: GlassTabBar.labelSize,
-                                      height: 12 / GlassTabBar.labelSize,
-                                      color: i == active ? Colors.white : Colors.white.withValues(alpha: 0.80),
-                                      shadows: i == active
-                                          ? null
-                                          : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))],
-                                      fontWeight: i == active ? FontWeight.w600 : FontWeight.w500,
-                                    ),
-                                    child: Text(
-                                      widget.items[i].label,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ]),
-                          ),
+                        ]),
+                      ),
+                    );
+                    final normalLayer = Positioned.fill(
+                      child: ClipPath(
+                        key: const ValueKey('barRowNormal'),
+                        clipper: _LensOutsideClipper(lensRect, clipR),
+                        child: row(false, semantic: true),
+                      ),
+                    );
+                    final selectedLayer = Positioned.fill(
+                      child: ClipPath(
+                        key: const ValueKey('barRowSelected'),
+                        clipper: _LensInsideClipper(lensRect, clipR),
+                        child: Transform(
+                          transform: Matrix4.translationValues(lensC.dx, lensC.dy, 0) *
+                              Matrix4.diagonal3Values(mag, mag, 1) *
+                              Matrix4.translationValues(-lensC.dx, -lensC.dy, 0),
+                          child: row(true),
                         ),
-                    ];
+                      ),
+                    );
                     // الزجاج بيتقص على شكل الكبسولة، والعدسة بتترسم فوقه من غير قص عشان تقدر تطلع بره وقت السحب
                     // الظل بره الكبسولة بس، مفيش أي حاجة سودة بتترسم تحتها من جوه
                     final shadow = Positioned.fill(
@@ -2047,7 +2090,9 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                       shadow,
                       Positioned.fill(child: glass),
                       plate,
-                      ...items,
+                      normalLayer,
+                      selectedLayer,
+                      badgeLayer,
                     ]);
                   }),
                 ),
@@ -2097,4 +2142,31 @@ class GlassMoreRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// قص طبقة الصف المحددة على شكل العدسة بالظبط (نص الكلمة جوه يبان متحدد).
+class _LensInsideClipper extends CustomClipper<Path> {
+  final Rect rect;
+  final double radius;
+  const _LensInsideClipper(this.rect, this.radius);
+  @override
+  Path getClip(Size size) => Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+  @override
+  bool shouldReclip(covariant _LensInsideClipper old) => old.rect != rect || old.radius != radius;
+}
+
+/// عكسها: كل حاجة بره العدسة، عشان الطبقة العادية تختفي من جوه العدسة.
+class _LensOutsideClipper extends CustomClipper<Path> {
+  final Rect rect;
+  final double radius;
+  const _LensOutsideClipper(this.rect, this.radius);
+  @override
+  Path getClip(Size size) {
+    final p = Path()..fillType = PathFillType.evenOdd;
+    p.addRect(Rect.fromLTWH(-size.width, -size.height, size.width * 3, size.height * 3));
+    p.addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    return p;
+  }
+  @override
+  bool shouldReclip(covariant _LensOutsideClipper old) => old.rect != rect || old.radius != radius;
 }

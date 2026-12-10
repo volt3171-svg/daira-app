@@ -155,7 +155,21 @@ void main() {
     await g.up();
     await settle();
 
-    // ٤) بعد السيب على تاب طرفي
+    // ٤) حافة العدسة وهي بين تابين - القص بيقطع نص الكلمة
+    g = await tester.startGesture(Offset(cap0.center.dx, cap0.center.dy));
+    for (var k = 0; k < 10; k++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    for (var k = 0; k < 6; k++) {
+      await g.moveBy(const Offset(-6, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await measure('BOUNDARY');
+    await shot('lens_split_boundary');
+    await g.up();
+    await settle();
+
+    // ٥) بعد السيب على تاب طرفي
     await measure('AFTER-RELEASE');
     await shot('lens_after_release');
   });

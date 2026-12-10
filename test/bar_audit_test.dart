@@ -26,6 +26,11 @@ Widget frame({int index = 0, ValueChanged<int>? onSelect, bool reduce = false}) 
       ),
     );
 
+Finder normText(String label) => find.descendant(
+      of: find.byKey(const ValueKey('barRowNormal')),
+      matching: find.text(label),
+    );
+
 Finder iconOf(String label) => find.descendant(
       of: find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label),
       matching: find.byType(Icon),
@@ -55,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final it in items) {
       final icon = tester.getRect(iconOf(it.label));
-      final label = tester.getRect(find.text(it.label));
+      final label = tester.getRect(normText(it.label));
       debugPrint('${it.label}: icon=${icon.center.dy} label=${label.center.dy}');
       expect(icon.center.dy, lessThan(label.center.dy), reason: 'الأيقونة فوق الاسم في ${it.label}');
     }
@@ -72,9 +77,18 @@ void main() {
     final deco = box.decoration as BoxDecoration;
     expect((deco.borderRadius as BorderRadius).topLeft.x, closeTo(lens.height / 2, 0.6), reason: 'حبّة: نص القطر = نص الارتفاع');
     expect(lens.width, greaterThan(lens.height * 1.4), reason: 'حبّة أفقية مش دايرة');
+    // الطبقة العادية كلها outline، والطبقة المحددة كلها مليانة، والقرار بيتاخد بالقص
     for (var i = 0; i < items.length; i++) {
       final ic = tester.widget<Icon>(iconOf(items[i].label));
-      expect(ic.icon, i == 2 ? items[i].activeIcon : items[i].icon, reason: 'أيقونة ${items[i].label}');
+      expect(ic.icon, items[i].icon, reason: 'الطبقة العادية outline: ${items[i].label}');
+    }
+    final selIcons = tester.widgetList<Icon>(find.descendant(
+      of: find.byKey(const ValueKey('barRowSelected')),
+      matching: find.byType(Icon),
+    )).toList();
+    expect(selIcons.length, items.length, reason: 'طبقة محددة لكل تاب');
+    for (var i = 0; i < items.length; i++) {
+      expect(selIcons[i].icon, items[i].activeIcon, reason: 'الطبقة المحددة مليانة: ${items[i].label}');
     }
   });
 
@@ -174,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(items.length, 5);
     for (final it in items) {
-      expect(find.text(it.label), findsOneWidget);
+      expect(normText(it.label), findsOneWidget);
     }
     expect(find.byType(GlassTabBar), findsOneWidget);
   });
