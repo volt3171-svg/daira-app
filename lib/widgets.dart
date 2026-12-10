@@ -1169,9 +1169,10 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   }
 
   void _start() {
-    if (_ticker?.isActive ?? false) return;
+    final tk = _ticker ??= createTicker(_onTick);
+    if (tk.isActive) return;
     _lastTick = Duration.zero;
-    _ticker = createTicker(_onTick)..start();
+    tk.start();
   }
 
   void _onTick(Duration elapsed) {
