@@ -1443,7 +1443,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                       height: 12,
                                       child: AnimatedDefaultTextStyle(
                                         duration: const Duration(milliseconds: 150),
-                                        style: TextStyle(
+                                        style: DefaultTextStyle.of(context).style.copyWith(
                                           fontSize: GlassTabBar.labelSize,
                                           height: 12 / GlassTabBar.labelSize,
                                           color: i == active ? Colors.white : const Color(0xFF9AA3B2),
