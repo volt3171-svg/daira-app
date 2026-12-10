@@ -139,7 +139,7 @@ function jwtSub(token: string): string | null {
 // small budget; a hard one gets a real one. The values differ per family:
 // gpt-oss takes low|medium|high, DeepSeek V4 on NIM takes none|high|max.
 function reasoningOpt(model: string, strong = false): Record<string, unknown> {
-  if (/gpt-oss/i.test(model)) return { reasoning_effort: "low" };
+  if (/gpt-oss/i.test(model)) return { reasoning_effort: strong ? "medium" : "low" };
   if (/deepseek-v4/i.test(model)) return { reasoning_effort: strong ? "high" : "none" };
   return {};
 }
@@ -375,50 +375,14 @@ Deno.serve(async (req) => {
   }
 
 
-// ---------- curriculum rendering: the subject list comes from the rows, never from the model ----------
-const SUBJ_LEX = ["الرياضيات مستوى متقدم","الفيزياء مستوى متقدم","الكيمياء مستوى متقدم","العربية مستوى متقدم","الإنجليزية مستوى متقدم","الفيزياء التطبيقية","الكيمياء التطبيقية","الرياضيات التطبيقية","اللغة الأجنبية الثانية","اللغة الأجنبية الأولى","التربية الرياضية","الثقافة المالية","التربية الدينية","التربية الوطنية","الدراسات الاجتماعية","العلوم المتكاملة","تكنولوجيا المعلومات","البرمجة والذكاء الاصطناعي","الذكاء الاصطناعي","إدارة الأعمال","اللغة العربية","اللغة الإنجليزية","اللغة الفرنسية","اللغة الألمانية","اللغة الإسبانية","اللغة الإيطالية","الرياضيات","الفيزياء","الكيمياء","الأحياء","الجيولوجيا","علوم البيئة","التاريخ","الجغرافيا","الفلسفة","المنطق","علم النفس","الاجتماع","الإحصاء","الاقتصاد","المحاسبة","البرمجة","الحاسب الآلي","الموسيقى","التربية الفنية","الميكانيكا","الاستاتيكا","الديناميكا","الجبر","الهندسة","التفاضل والتكامل","المهارات المهنية"];
-
-function hasUnknownSubject(text: string, rows: any[]): boolean {
-  const allowed = rows.map((r) => String(r.subject ?? ""));
-  for (const sub of SUBJ_LEX) {
-    if (!text.includes(sub)) continue;
-    const ok = allowed.some((a) => a.length > 0 && a.includes(sub));
-    if (!ok) return true;
-  }
-  return false;
-}
-
+// ---------- curriculum reference: data only, the model writes the answer ----------
 const isCurriculumWord = (t: string) =>
-  ["منهج","مناهج","مواد","مادة","مقرر","مقررات","مجموع","درجات","درجة","امتحان","امتحانات","المنهج","مسار","مسارات","مش دي","مش دى"].some((w) => t.includes(w));
+  ["منهج","مناهج","مواد","مادة","مقرر","مقررات","مجموع","درجات","درجة","امتحان","امتحانات","المنهج","مسار","مسارات"].some((w) => t.includes(w));
 
 function gradeLabel(g: number): string {
   return g === 1 ? "الأول" : g === 2 ? "التاني" : g === 3 ? "التالت" : String(g);
 }
 
-function renderCurriculum(rows: any[]): string {
-  const sys = rows[0].system === "baccalaureate" ? "البكالوريا المصرية" : "الثانوية العامة";
-  const out: string[] = [`${sys} — الصف ${gradeLabel(Number(rows[0].grade))}`];
-  const block = (rs: any[], title?: string) => {
-    const chosen = rs.filter((r) => r.chosen);
-    const plain = rs.filter((r) => !r.chosen);
-    const inside = plain.filter((r) => r.in_total).map((r) => r.subject + (r.marks ? ` (${r.marks} درجة)` : ""));
-    const outside = plain.filter((r) => !r.in_total).map((r) => r.subject);
-    if (title) out.push("", title);
-    if (inside.length) out.push(`داخل المجموع: ${inside.join("، ")}`);
-    if (chosen.length) out.push(`مادة التخصص (بتختار واحدة): ${chosen.map((r) => r.subject).join(" أو ")}`);
-    if (outside.length) out.push(`بره المجموع: ${outside.join("، ")}`);
-  };
-  const tracks = [...new Set(rows.map((r) => r.track).filter(Boolean))] as string[];
-  const common = rows.filter((r) => !r.track);
-  if (tracks.length <= 1) {
-    block(rows.filter((r) => r.track), tracks.length === 1 ? `مسار ${tracks[0]}:` : undefined);
-    if (common.length) block(common, "مواد كل المسارات:");
-  } else {
-    if (common.length) block(common, "مواد كل المسارات:");
-    for (const t of tracks) block(rows.filter((r) => r.track === t), `مسار ${t}:`);
-  }
-  return out.join("\n");
-}
 
   // ---------- chat ----------
   const rawText = typeof body?.message === "string" ? body.message.trim() : "";
@@ -487,8 +451,8 @@ function renderCurriculum(rows: any[]): string {
   // Route by need: a short everyday question goes to the fast model, a long or
   // reasoning-heavy one starts on the strong model. Whichever order we pick, a
   // provider that fails or runs out of quota still hands over to the next one.
-  const strongNeed = composed.length >= 320 ||
-    /اشرح|فسّر|فسر|برهن|اثبت|قارن|خطة|خطط|لخص|ملخص|استنتج|مسألة|why|explain|derive|prove|compare|plan|summari[sz]e|solve|step by step/i.test(composed);
+  const strongNeed = composed.length >= 120 || /[?؟]/.test(composed) ||
+    /اشرح|فسّر|فسر|برهن|اثبت|قارن|خطة|خطط|لخص|ملخص|استنتج|مسألة|ليه|ازاي|يعني|ايه|إيه|why|explain|derive|prove|compare|plan|summari[sz]e|solve|step by step/i.test(composed);
   const byTier = (t: string) => providers.filter((p) => (p.tier ?? "any") === t);
   const fastList = byTier("fast");
   const restList = byTier("any");
@@ -535,16 +499,12 @@ function renderCurriculum(rows: any[]): string {
   const asksAboutMaker = !imageData && !pdfDatas.length && (
     /صاحب التطبيق|صاحب دايرة|صاحب البرنامج|مين عاملك|مين اللي عاملك|مين عملك|مين اللي عملك|مين مالك|مين بيدير|مين اللي بيدير|مين مؤسس|who (made|owns|runs|created) (you|this|the app)/.test(norm)
   );
-  const isGreeting = !imageData && !pdfDatas.length && norm.length < 40 && (
-    /^(السلام عليكم|سلام عليكم|سلام|اهلا|اهلا وسهلا|هاي|هلا|صباح الخير|مساء الخير|ازيك|اخبارك|عامل ايه|hi|hello|hey|good morning|good evening)( يا [\p{L} ]+)?$/.test(norm)
-  );
-  if ((asksAboutMaker && ownerName) || isGreeting) {
+  // كل حاجة بتروح للموديل، بما فيها السلام: مفيش رد محفوظ بيتقال بداله.
+  if (asksAboutMaker && ownerName) {
     const { data: me } = await db.from("profiles").select("name, username").eq("id", uid).maybeSingle();
     const myName = String((me as any)?.name ?? "").trim() || String((me as any)?.username ?? "").trim();
     const first = myName ? myName.split(/\s+/)[0] : "";
-    const localAnswer = asksAboutMaker
-      ? `${ownerName} هو اللي عامل ${appName} وصاحبها${first ? " يا " + first : ""}.`
-      : `أهلاً${first ? " يا " + first : ""}! عامل إيه؟ اسألني اللي تحبه.`;
+    const localAnswer = `${ownerName} هو اللي عامل ${appName} وصاحبها${first ? " يا " + first : ""}.`;
     const savedConv = await saveTurn(db, uid, Number(body?.conversation_id) || null, composed || "[صورة]", localAnswer, "local");
     await db.rpc("ai_finish", { p_usage: usageId, p_provider: "local", p_status: "ok", p_attempts: 0, p_tokens: null });
     return reply({ ok: true, answer: localAnswer, remaining, conversation_id: (savedConv as number | null) ?? null, local: true, options: optionsFor(composed || "", localAnswer) });
@@ -553,7 +513,11 @@ function renderCurriculum(rows: any[]): string {
   // conversation + last 10 messages, read server side (never trusting client history)
   const hist = histRes.data as any;
   let convId: number | null = hist?.conversation_id ?? null;
-  const history: { role: string; content: string }[] = (hist?.history ?? []) as { role: string; content: string }[];
+  // Groq rejects a message that carries any property beyond role/content, so the
+  // rows from ai_history (id, created_at) are reduced to the two fields that matter.
+  const history: { role: string; content: string }[] = ((hist?.history ?? []) as any[])
+    .map((m) => ({ role: m?.role === "assistant" ? "assistant" : "user", content: String(m?.content ?? "") }))
+    .filter((m) => m.content.trim().length > 0);
 
   const userContent: unknown = imageDatas.length
     ? [{ type: "text", text: composed || (imageDatas.length > 1 ? "اشرح الصور دي." : "اشرح الصورة دي.") },
@@ -570,6 +534,9 @@ function renderCurriculum(rows: any[]): string {
     hour: "2-digit", minute: "2-digit", hour12: true,
   }).format(new Date());
   systemParts.push(`الوقت والتاريخ دلوقتي في القاهرة: ${cairoNow}`);
+  // ذاكرة الجهاز: حاجات المستخدم قالها عن نفسه في محادثات سابقة، بتيجي من التطبيق.
+  const memBlock = typeof body?.memory === "string" ? body.memory.trim().slice(0, 1400) : "";
+  if (memBlock) systemParts.push(memBlock);
   if (persona) systemParts.push(`شخصية المساعد (دي أمثلة على الروح المطلوبة: اكتب تعليق جديد بكلامك كل مرة، وممنوع تنقل جملة منها حرفيًا):\n${persona}`);
   if (appInfo) systemParts.push(`بيانات التطبيق:\n${appInfo}`);
 
@@ -577,7 +544,10 @@ function renderCurriculum(rows: any[]): string {
   // source and whether that source is the ministry itself or a press report.
   const cur = curRes?.data as any;
   const curRows: any[] = Array.isArray(cur?.rows) ? cur.rows : [];
-  if (curRows.length) {
+  // السؤال بيسأل عن المواد أو الدرجات أو الامتحانات؟ ساعتها بس المرجع يتحط قدام الموديل.
+  const examIntent = /مجموع|درجات|درجة|امتحان|امتحانات|مادة|مواد|مقرر|مقررات|مسار|مسارات/.test(rawText);
+  const curRelevant = examIntent || isCurriculumWord(rawText);
+  if (curRows.length && curRelevant) {
     const line = (r: any) =>
       `${r.system === "baccalaureate" ? "بكالوريا" : "ثانوية عامة"} | الصف ${r.grade} | ${r.track ?? "كل المسارات"} | ${r.subject} | ${r.in_total ? "داخل المجموع" : "خارج المجموع"}${r.marks ? " | " + r.marks + " درجة" : ""}${r.pass_pct ? " | النجاح " + r.pass_pct + "%" : ""}${r.chosen ? " | مادة يختارها الطالب" : ""} | ${r.status === "confirmed" ? "مؤكد من الوزارة" : "منقول من الصحافة ولسه محتاج تأكيد الوزارة"}`;
     const notes: any[] = Array.isArray(cur?.notes) ? cur.notes.slice(0, 4) : [];
@@ -585,6 +555,7 @@ function renderCurriculum(rows: any[]): string {
       `المرجع الدراسي (وزارة التربية والتعليم):\n${curRows.map(line).join("\n")}` +
       (notes.length ? `\nقواعد الامتحان:\n${notes.map((n: any) => `- ${n.note}${n.grade ? " (الصف " + n.grade + ")" : ""}`).join("\n")}` : "") +
       `\n\nقواعد استخدام المرجع:
+- المرجع ده بيانات للرجوع وقت الحاجة، مش رد جاهز. جاوب الأول على السؤال اللي اتسأل بالظبط، ولو السؤال مش عن المواد أو الدرجات أو الامتحانات متسردش المواد خالص.
 - لو السؤال عن المنهج أو المواد أو الدرجات أو الامتحانات، جاوب من المرجع ده بس، وأول سطر في ردك يقول الصف والمسار والترم اللي بترد عليهم.
 - لو السؤال عن صف من غير مسار، اذكر مسارات الصف كلها اللي في المرجع، كل مسار بمواده، ومتكتبش أي سطر زي «مافيش مواد تانية في المرجع».
 - اذكر كل المواد اللي في المرجع للصف والمسار، ومتسيبش ولا مادة، ومتضيفش أي مادة مش في المرجع حتى لو انت متأكد منها.
@@ -618,74 +589,18 @@ function renderCurriculum(rows: any[]): string {
     { role: "user", content: userContent },
   ];
 
-  // ---------- curriculum: answered from the rows only, never by the model ----------
-  const curParsed = ((cur && (cur as any).parsed) ?? {}) as any;
-  const convKey = Number(body?.conversation_id) || convId || null;
-  let curState: any = null;
-  if (convKey) {
-    const st = await db.rpc("ai_curriculum_get", { p_conv: convKey, p_user: uid });
-    if (!st.error) curState = st.data ?? null;
-  }
-  const hasCurContent = !!(curParsed.grade || curParsed.track || curParsed.system);
-  // The curriculum reference answers subjects, marks and exams only. A lesson or problem question
-  // that has book passages must go to the model with those passages, never to the reference table.
-  const examIntent = /مجموع|درجات|درجة|امتحان|امتحانات|مادة|مواد|مقرر|مقررات|مسار|مسارات/.test(rawText);
-  const prepCur = ((cur && (cur as any).parsed)?.system ?? null) === "prep";
-  const mentionsCur = !prepCur && (examIntent || (bookHits.length === 0 && (isCurriculumWord(rawText) || hasCurContent || curRows.length > 0)));
-  const mSys = curParsed.system ?? (mentionsCur ? curState?.system ?? null : null);
-  const mGrade = curParsed.grade ?? (mentionsCur ? curState?.grade ?? null : null);
-  const mTrack = curParsed.track ?? (mentionsCur ? curState?.track ?? null : null);
-  const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
-  const replyCur = async (text: string) => {
-    const saved = await saveTurn(db, uid, Number(body?.conversation_id) || convId, composed || rawText, text, "reference");
-    const cid = (saved as number | null) ?? convId;
-    const stateKey = convKey ?? cid;
-    if (stateKey) {
-      try {
-        await db.rpc("ai_curriculum_set", { p_conv: stateKey, p_user: uid, p_system: mSys, p_grade: mGrade, p_track: mTrack, p_last: text });
-      } catch { /* state is a convenience, never a blocker */ }
-    }
-    await db.rpc("ai_finish", { p_usage: usageId, p_provider: "reference", p_status: "ok", p_attempts: 0, p_tokens: null });
-    if (body?.stream === true) {
-      const encC = new TextEncoder();
-      const streamC = new ReadableStream({
-        start(ctrl) {
-          for (const part of text.match(/[\s\S]{1,140}/g) ?? []) {
-            ctrl.enqueue(encC.encode(`data: ${JSON.stringify({ delta: part })}\n\n`));
-          }
-          ctrl.enqueue(encC.encode(`data: ${JSON.stringify({ ok: true, done: true, answer: text, remaining, conversation_id: cid, options: optionsFor(composed || rawText, text) })}\n\n`));
-          try { ctrl.close(); } catch { /* ignore */ }
-        },
-      });
-      return new Response(streamC, { headers: { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", "X-Accel-Buffering": "no" } });
-    }
-    return json({ ok: true, answer: text, remaining, conversation_id: cid, options: optionsFor(composed || rawText, text) });
-  };
-  if (mentionsCur) {
-    if (!mSys || !mGrade) {
-      const text = !mGrade
-        ? pick(["أنهي صف؟ الأول ولا التاني ولا التالت؟", "قولي الصف وأنا أطلعلك المواد من المرجع.", "صف كام بالظبط؟"])
-        : pick(["بكالوريا ولا ثانوية عامة؟", "النظام إيه، بكالوريا ولا ثانوية عامة؟", "دي بكالوريا ولا ثانوية عامة؟"]);
-      return await replyCur(text);
-    }
-    const q2 = `${mSys === "baccalaureate" ? "بكالوريا" : "ثانوية عامة"} الصف ${mGrade === 1 ? "الأول" : mGrade === 2 ? "التاني" : "التالت"}${mTrack ? " مسار " + mTrack : ""}`;
-    const r2 = await db.rpc("curriculum_for", { p_text: q2 });
-    const rows2: any[] = Array.isArray((r2.data as any)?.rows) ? (r2.data as any).rows : [];
-    if (!rows2.length) {
-      return await replyCur(pick([
-        "المواد دي مش في المرجع اللي عندي. اللي عندي المواد المنشورة بس، مش التفاصيل دي.",
-        "مش لاقي الجزء ده في المرجع اللي معايا.",
-        "ده مش متوفر في المرجع عندي للأسف.",
-      ]));
-    }
-    return await replyCur(renderCurriculum(rows2));
-  }
+  // The curriculum reference used to answer here instead of the model: any message
+  // that mentioned مواد/مادة/امتحان/مسار was answered from the rows table, and the
+  // question itself was ignored. The rows now ride along as context above and the
+  // model answers whatever was actually asked.
 
   // ---------- streaming path (SSE): first words reach the app immediately ----------
   if (body?.stream === true && !imageData && !pdfDatas.length) {
     const enc = new TextEncoder();
     const send = (ctrl: ReadableStreamDefaultController, obj: unknown) =>
       ctrl.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
+    const t0 = Date.now();
+    let firstDeltaMs: number | null = null;
     const stream = new ReadableStream({
       async start(ctrl) {
         let streamed = "";
@@ -706,6 +621,7 @@ function renderCurriculum(rows: any[]): string {
                 const out = cleaned.slice(emitted);
                 emitted = cleaned.length;
                 streamed = cleaned;
+                if (firstDeltaMs === null) firstDeltaMs = Date.now() - t0;
                 try { send(ctrl, { delta: out }); } catch { /* client gone */ }
               }
             }, strongProvider(p));
@@ -717,10 +633,11 @@ function renderCurriculum(rows: any[]): string {
           if (!streamed.trim()) {
             send(ctrl, { ok: false, error: "busy", message_ar: BUSY.ar, message_en: BUSY.en, remaining });
           } else {
-            if (curRows.length && hasUnknownSubject(streamed, curRows)) streamed = renderCurriculum(curRows);
             const savedConv = await saveTurn(db, uid, Number(body?.conversation_id) || convId, composed || "[صورة]", streamed.trim(), usedP?.name ?? "unknown");
             await db.rpc("ai_finish", { p_usage: usageId, p_provider: usedP?.name ?? "unknown", p_status: "ok", p_attempts: attemptsS, p_tokens: null });
-            send(ctrl, { ok: true, done: true, answer: streamed, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed) });
+            const totalMs = Date.now() - t0;
+            console.log(`ai-chat timing provider=${usedP?.name ?? "?"} first_ms=${firstDeltaMs ?? -1} total_ms=${totalMs} chars=${streamed.length}`);
+            send(ctrl, { ok: true, done: true, answer: streamed, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed), first_ms: firstDeltaMs, total_ms: totalMs });
           }
         } catch (e) {
           try { send(ctrl, { ok: false, error: "stream_failed", message_ar: BUSY.ar, message_en: BUSY.en }); } catch { /* ignore */ }
@@ -753,7 +670,6 @@ function renderCurriculum(rows: any[]): string {
     return json({ ok: false, error: "busy", remaining, message_ar: BUSY.ar, message_en: BUSY.en });
   }
 
-  if (curRows.length && hasUnknownSubject(answer, curRows)) answer = renderCurriculum(curRows);
 
   const savedConv = await saveTurn(db, uid, convId, composed || "[صورة]", answer, used!.name);
   convId = (savedConv as number | null) ?? convId;

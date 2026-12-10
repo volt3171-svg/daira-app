@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../ai_memory.dart';
 import 'ai_persona.dart';
 import 'chat.dart' show ChatWallpaper;
 
@@ -190,9 +191,13 @@ class _AiScreenState extends State<AiScreen> {
     });
     _down();
     var streamed = '';
+    // ذاكرة الجهاز: بنتعلم من رسالته قبل ما نبعت، وبنبعت اللي اتعلمناه كسياق.
+    final memUid = '${s.me?['id'] ?? ''}';
+    final mem = await AiMemory.load(memUid);
+    if (text.isNotEmpty && mem.learn(text)) await mem.save(memUid);
     _streamClient = http.Client();
     final r = await s.api.aiSendStream(
-      conversationId: convId, message: text, attachments: files, client: _streamClient,
+      conversationId: convId, message: text, attachments: files, client: _streamClient, memory: mem.block(),
       onDelta: (d) {
         if (!mounted) return;
         final first = streamed.isEmpty;

@@ -621,12 +621,14 @@ class Api {
     String? imageDataUrl,
     List<Map<String, dynamic>>? attachments,
     http.Client? client,
+    String? memory,
     void Function(String delta)? onDelta,
   }) async {
     final token = sb.auth.currentSession?.accessToken;
     if (token == null) return {'ok': false, 'error': 'unauthorized'};
     final body = jsonEncode({
       if (conversationId != null && conversationId > 0) 'conversation_id': conversationId,
+      if (memory != null && memory.trim().isNotEmpty) 'memory': memory,
       'message': message,
       if (pdfBase64 != null) 'pdf': pdfBase64,
       if (imageDataUrl != null) 'image': imageDataUrl,
