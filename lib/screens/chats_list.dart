@@ -16,6 +16,16 @@ class ChatsTab2 extends StatefulWidget {
   State<ChatsTab2> createState() => _ChatsTab2State();
 }
 
+/// مكان الزر العايم فوق الشريط الزجاجي (شمال، فوق الكبسولة).
+class _AboveBarFab extends FloatingActionButtonLocation {
+  const _AboveBarFab();
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry g) {
+    final y = g.scaffoldSize.height - GlassTabBar.totalHeight - g.floatingActionButtonSize.height - 6;
+    return Offset(16, y);
+  }
+}
+
 class _ChatsTab2State extends State<ChatsTab2> {
   int seg = 0; // 0 محادثات · 1 مجموعات
   final _q = TextEditingController();
@@ -50,7 +60,8 @@ class _ChatsTab2State extends State<ChatsTab2> {
         actions: [
           IconButton(tooltip: T('groups_word'), icon: const Icon(Icons.groups_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GroupsTab()))),
           const NotifBell(), const SizedBox(width: 6)]),
-      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      // الزر الأخضر فوق الشريط الزجاجي مش وراه
+      floatingActionButtonLocation: const _AboveBarFab(),
       floatingActionButton: SizedBox(
         width: 58,
         height: 58,

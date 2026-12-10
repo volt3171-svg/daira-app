@@ -40,12 +40,15 @@ void main() {
     expect(capsule.height, GlassTabBar.barHeight);
     expect(capsule.bottom, lessThanOrEqualTo(850 - GlassTabBar.barInset + 0.5)); // ٢١ فوق الحد
     expect(find.byType(BackdropFilter), findsOneWidget); // ضباب الزجاج
-    final box = tester.widget<Container>(find.byKey(const ValueKey('barCapsule')));
+    final box = tester.widget<DecoratedBox>(find.byKey(const ValueKey('barCapsule')));
     final deco = box.decoration as BoxDecoration;
-    final alpha = deco.color!.a;
-    debugPrint('glass alpha=$alpha border=${deco.border != null} radius=${deco.borderRadius}');
-    expect(alpha, lessThan(0.2)); // شفاف
-    expect(deco.border, isNotNull);
+    final grad = deco.gradient as LinearGradient;
+    final top = grad.colors.first.a, bottom = grad.colors.last.a;
+    debugPrint('glass top=$top bottom=$bottom stops=${grad.colors.length}');
+    expect(top, lessThan(0.2), reason: 'التعبية خفيفة');
+    expect(top, greaterThan(bottom), reason: 'أفتح فوق وبيفتح لتحت');
+    // إطار متدرّج مش لون واحد
+    expect(find.byType(CustomPaint), findsWidgets);
   });
 
   testWidgets('٢ الأيقونة فوق الاسم في كل تاب', (tester) async {
@@ -66,9 +69,10 @@ void main() {
     final icon = tester.getRect(iconOf(items[2].label));
     debugPrint('lens=$lens icon=${icon.center}');
     expect(lens.contains(icon.center), isTrue, reason: 'الليونز تحت التاب المختار');
-    final box = tester.widget<Container>(find.byKey(const ValueKey('barLens')));
+    final box = tester.widget<DecoratedBox>(find.byKey(const ValueKey('barLens')));
     final deco = box.decoration as BoxDecoration;
     expect((deco.borderRadius as BorderRadius).topLeft.x, closeTo(lens.height / 2, 0.6), reason: 'حبّة: نص القطر = نص الارتفاع');
+    expect(lens.width, greaterThan(lens.height * 1.4), reason: 'حبّة أفقية مش دايرة');
     for (var i = 0; i < items.length; i++) {
       final ic = tester.widget<Icon>(iconOf(items[i].label));
       expect(ic.icon, i == 2 ? items[i].activeIcon : items[i].icon, reason: 'أيقونة ${items[i].label}');
@@ -134,6 +138,8 @@ void main() {
     final lifted = tester.getRect(find.byKey(const ValueKey('barLens')));
     debugPrint('rest=$restLens lifted=$lifted');
     expect(lifted.height, greaterThan(restLens.height + 0.3), reason: 'الليونز بيطلع لفوق');
+    expect(find.ancestor(of: find.byKey(const ValueKey('barLens')), matching: find.byType(ClipRRect)), findsNothing,
+        reason: 'العدسة مش جوّه قص الكبسولة، فبتطلع بره وقت السحب');
     expect((lifted.center.dx - start.dx).abs(), lessThan(20), reason: 'الليونز بينزل تحت الصباع مع الضغط');
     final beforeDrag = lifted.center.dx;
     for (var i = 0; i < 6; i++) {

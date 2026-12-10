@@ -58,6 +58,11 @@ const kAmber = Color(0xFF9DB4D9);
 const kPaidGold = Color(0xFFE3B872);
 /// لون مربع المساعد اللي اتختار (٢): زمردي أغمق شوية.
 const kAssistantCube = Color(0xFF158552);
+
+/// شكل زر المساعد دلوقتي. غيّر السطر ده لوحده لو عايز ترجّع مكعب الجلي الأخضر.
+const JellyLook kJellyLook = JellyLook.dark;
+
+enum JellyLook { dark, green }
 const kMintText = Color(0xFF4FD1A5);
 const kCardDark = Color(0xFF1B2030);
 const kBgDark = Color(0xFF0E1119);
@@ -645,6 +650,40 @@ class JellyCubeFace extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// وش زر المساعد: الشكل القديم بالحرف (سطح غامق زي ما هو، من غير تدرّج ولا لمعة)
+/// أو مكعب الجلي الأخضر لو kJellyLook اتغيّر.
+class AssistantFace extends StatelessWidget {
+  final double size;
+  const AssistantFace({super.key, this.size = 62});
+  @override
+  Widget build(BuildContext context) {
+    if (kJellyLook == JellyLook.green) {
+      return JellyCubeFace(size: size, accent: kAssistantCube);
+    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(color: kCardDark, shape: BoxShape.circle),
+      child: Center(child: AiMark(size: size * 40 / 62)),
+    );
+  }
+}
+
+/// وش أفاتار الهيدر في شات المساعد بنفس قاعدة التبديل.
+class AssistantAvatarFace extends StatelessWidget {
+  final double size;
+  const AssistantAvatarFace({super.key, this.size = 42});
+  @override
+  Widget build(BuildContext context) {
+    if (kJellyLook == JellyLook.green) {
+      return JellyCubeFace(size: size, accent: kAssistantCube);
+    }
+    return ClipOval(
+      child: Image.asset('assets/assistant_avatar.png', width: size, height: size, fit: BoxFit.cover),
     );
   }
 }
@@ -1387,10 +1426,116 @@ class _SpringSim {
     v = 0;
   }
   void tick(double dt) {
-    final a = omega * omega * (target - x) - 2 * zeta * omega * v;
-    v += a * dt;
-    x += v * dt;
+    // خطوات صغيرة جوه الفريم: لو الفريم اتأخر (٣٠ فريم/ث أو أقل) التكامل
+    // المباشر بيقلب ويكبر لوحده، فبنقسّم الزمن لخطوات ≤ ١/٢٤٠ ثانية.
+    var left = dt;
+    while (left > 1e-6) {
+      final h = math.min(left, 1 / 240);
+      final a = omega * omega * (target - x) - 2 * zeta * omega * v;
+      v += a * h;
+      x += v * h;
+      left -= h;
+    }
   }
+}
+
+/// مصفوفة زيادة التشبع للمحتوى اللي ورا الزجاج (s = 1.8).
+const List<double> _kSatBoost = <double>[
+  1.62992, -0.57216, -0.05776, 0, 0, //
+  -0.17008, 1.22784, -0.05776, 0, 0, //
+  -0.17008, -0.57216, 1.74224, 0, 0, //
+  0, 0, 0, 1, 0, //
+];
+
+/// إطار الكبسولة: لمعة قوية فوق، خفيف على الجناب، ولمعة صغيرة تحت.
+class _GlassRimPainter extends CustomPainter {
+  const _GlassRimPainter({required this.radius, required this.dark});
+  final double radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius));
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: dark
+          ? [
+              Colors.white.withValues(alpha: 0.55),
+              Colors.white.withValues(alpha: 0.11),
+              Colors.white.withValues(alpha: 0.06),
+              Colors.white.withValues(alpha: 0.24),
+            ]
+          : [
+              Colors.white.withValues(alpha: 0.95),
+              Colors.white.withValues(alpha: 0.45),
+              Colors.white.withValues(alpha: 0.34),
+              Colors.white.withValues(alpha: 0.60),
+            ],
+      stops: const [0.0, 0.34, 0.82, 1.0],
+    ).createShader(rect);
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..isAntiAlias = true
+        ..shader = shader,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassRimPainter old) => old.dark != dark || old.radius != radius;
+}
+
+/// إطار العدسة: رفيع ولامع من فوق، ولمعة داخلية على الجزء العلوي.
+class _LensRimPainter extends CustomPainter {
+  const _LensRimPainter({required this.radius, required this.dark});
+  final double radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius));
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..isAntiAlias = true
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [Colors.white.withValues(alpha: 0.60), Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.20)]
+              : [Colors.white.withValues(alpha: 1.0), Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0.62)],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(rect),
+    );
+    // لمعة علوية جوّه العدسة
+    final hi = RRect.fromRectAndRadius(rect.deflate(2.2), Radius.circular(radius - 2.2));
+    canvas.drawRRect(
+      hi,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..isAntiAlias = true
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: dark ? 0.20 : 0.45),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.62],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LensRimPainter old) => old.dark != dark || old.radius != radius;
 }
 
 /// شريط تابات زجاجي عايم فوق المحتوى، منقول من UITabBar بتاع iOS 26.
@@ -1596,182 +1741,231 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     return SizedBox(
       height: GlassTabBar.totalHeight,
       child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(GlassTabBar.barInset, 0, GlassTabBar.barInset, GlassTabBar.barInset),
-      child: LayoutBuilder(builder: (ctx, cons) {
-        final maxW = cons.maxWidth;
-        final natural = GlassTabBar.naturalBase + GlassTabBar.naturalPerTab * n;
-        final barW = math.min(natural, maxW);
-        final itemW = math.min(
-          GlassTabBar.itemPerSlot * barW / (n == 0 ? 1 : n) + GlassTabBar.itemPerBar * barW + GlassTabBar.itemOffset,
-          barW - 2 * GlassTabBar.itemInset,
-        );
-        if ((barW - _barW).abs() > 0.5) {
-          _barW = barW;
-          _ready = false;
-        }
-        _itemW = itemW;
-        final first = GlassTabBar.itemInset + itemW / 2;
-        _centres = n <= 1
-            ? [barW / 2]
-            : List<double>.generate(n, (i) => first + (barW - 2 * first) * i / (n - 1));
-        if (!_ready) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            _lens.jumpTo(_centreOf(widget.index));
-            setState(() => _ready = true);
-          });
-        }
-        return Center(
-          child: SizedBox(
-            width: barW,
-            height: GlassTabBar.barHeight,
-            child: Transform.scale(
-              scale: _flex.x,
-              child: Listener(
-                onPointerDown: (e) {
-                  _fingers++;
-                  if (_fingers > 1) {
-                    _cancelled = true;
+        padding: const EdgeInsetsDirectional.fromSTEB(GlassTabBar.barInset, 0, GlassTabBar.barInset, GlassTabBar.barInset),
+        child: LayoutBuilder(builder: (ctx, cons) {
+          final maxW = cons.maxWidth;
+          final natural = GlassTabBar.naturalBase + GlassTabBar.naturalPerTab * n;
+          final barW = math.min(natural, maxW);
+          final itemW = math.min(
+            GlassTabBar.itemPerSlot * barW / (n == 0 ? 1 : n) + GlassTabBar.itemPerBar * barW + GlassTabBar.itemOffset,
+            barW - 2 * GlassTabBar.itemInset,
+          );
+          if ((barW - _barW).abs() > 0.5) {
+            _barW = barW;
+            _ready = false;
+          }
+          _itemW = itemW;
+          final first = GlassTabBar.itemInset + itemW / 2;
+          _centres = n <= 1
+              ? [barW / 2]
+              : List<double>.generate(n, (i) => first + (barW - 2 * first) * i / (n - 1));
+          if (!_ready) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              _lens.jumpTo(_centreOf(widget.index));
+              setState(() => _ready = true);
+            });
+          }
+          const r = GlassTabBar.barHeight / 2;
+          return Center(
+            child: SizedBox(
+              width: barW,
+              height: GlassTabBar.barHeight,
+              child: Transform.scale(
+                scale: _flex.x,
+                child: Listener(
+                  onPointerDown: (e) {
+                    _fingers++;
+                    if (_fingers > 1) {
+                      _cancelled = true;
+                      _settleBack();
+                      return;
+                    }
+                    _press(e.localPosition.dx);
+                  },
+                  onPointerMove: (e) {
+                    if (_fingers != 1) return;
+                    _drag(e.localPosition.dx);
+                  },
+                  onPointerUp: (e) {
+                    _fingers = math.max(0, _fingers - 1);
+                    _release(e.localPosition.dx, e.localPosition.dy);
+                  },
+                  onPointerCancel: (e) {
+                    _fingers = math.max(0, _fingers - 1);
                     _settleBack();
-                    return;
-                  }
-                  _press(e.localPosition.dx);
-                },
-                onPointerMove: (e) {
-                  if (_fingers != 1) return;
-                  _drag(e.localPosition.dx);
-                },
-                onPointerUp: (e) {
-                  _fingers = math.max(0, _fingers - 1);
-                  _release(e.localPosition.dx, e.localPosition.dy);
-                },
-                onPointerCancel: (e) {
-                  _fingers = math.max(0, _fingers - 1);
-                  _settleBack();
-                },
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: Container(
-                      key: const ValueKey('barCapsule'),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
-                        borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-                        border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
-                      ),
-                      child: Builder(builder: (ctx2) {
-                        final lift = _lift.x.clamp(0.0, 1.0);
-                        final lensU = _ready ? _lens.x : _centreOf(widget.index);
-                        final lw = itemW + 2 * _liftOutset * lift;
-                        final lh = GlassTabBar.itemHeight + 2 * _liftOutset * lift;
-                        final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
-                        final plate = PositionedDirectional(
-                          start: lensU - lw / 2,
-                          top: GlassTabBar.itemInset - _liftOutset * lift,
-                          width: lw,
-                          height: lh,
-                          child: IgnorePointer(
-                            child: Container(
-                              key: const ValueKey('barLens'),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: (dark ? 0.10 : 0.42) + 0.06 * lift),
-                                borderRadius: BorderRadius.circular(lh / 2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.10 * lift),
-                                    blurRadius: 16 * lift,
-                                    offset: Offset(0, 4 * lift),
-                                  ),
-                                ],
-                              ),
+                  },
+                  child: Builder(builder: (ctx2) {
+                    final lift = _lift.x.clamp(0.0, 1.0);
+                    final lensU = _ready ? _lens.x : _centreOf(widget.index);
+                    // عدسة أفقية: الطول بيزيد مع الليفت، والارتفاع بيكبر شوية بس
+                    final lh = GlassTabBar.itemHeight + 6 * lift;
+                    final lw = math.max(itemW + 2 * _liftOutset * lift, lh * 1.6);
+                    final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
+                    final plate = PositionedDirectional(
+                      start: lensU - lw / 2,
+                      top: GlassTabBar.itemInset - (lh - GlassTabBar.itemHeight) / 2,
+                      width: lw,
+                      height: lh,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          key: const ValueKey('barLens'),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(lh / 2),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: dark
+                                  ? [
+                                      Colors.white.withValues(alpha: 0.15 + 0.06 * lift),
+                                      Colors.white.withValues(alpha: 0.06 + 0.03 * lift),
+                                    ]
+                                  : [
+                                      Colors.white.withValues(alpha: 0.62),
+                                      Colors.white.withValues(alpha: 0.36),
+                                    ],
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.16 * lift),
+                                blurRadius: 18 * lift,
+                                offset: Offset(0, 5 * lift),
+                              ),
+                            ],
                           ),
-                        );
-                        final items = <Widget>[
-                          for (var i = 0; i < n; i++)
-                            PositionedDirectional(
-                              start: _centres[i] - itemW / 2,
-                              top: GlassTabBar.itemInset,
-                              width: itemW,
-                              height: GlassTabBar.itemHeight,
-                              child: Semantics(
-                                selected: i == widget.index,
-                                button: true,
-                                label: widget.items[i].label,
-                                onTap: () => widget.onSelect(i),
-                                child: Stack(clipBehavior: Clip.none, children: [
-                                  PositionedDirectional(
-                                    top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
-                                    start: 0,
-                                    end: 0,
-                                    child: Center(
-                                      child: AnimatedSwitcher(
-                                        duration: const Duration(milliseconds: 150),
-                                        switchInCurve: Curves.easeOut,
-                                        switchOutCurve: Curves.easeIn,
-                                        child: Icon(
-                                          i == active ? widget.items[i].activeIcon : widget.items[i].icon,
-                                          key: ValueKey<bool>(i == active),
-                                          size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
-                                          color: i == active ? Colors.white : const Color(0xFF9AA3B2),
-                                        ),
-                                      ),
+                          child: CustomPaint(painter: _LensRimPainter(radius: lh / 2, dark: dark)),
+                        ),
+                      ),
+                    );
+                    final items = <Widget>[
+                      for (var i = 0; i < n; i++)
+                        PositionedDirectional(
+                          start: _centres[i] - itemW / 2,
+                          top: GlassTabBar.itemInset,
+                          width: itemW,
+                          height: GlassTabBar.itemHeight,
+                          child: Semantics(
+                            selected: i == widget.index,
+                            button: true,
+                            label: widget.items[i].label,
+                            onTap: () => widget.onSelect(i),
+                            child: Stack(clipBehavior: Clip.none, children: [
+                              PositionedDirectional(
+                                top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
+                                start: 0,
+                                end: 0,
+                                child: Center(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 150),
+                                    switchInCurve: Curves.easeOut,
+                                    switchOutCurve: Curves.easeIn,
+                                    child: Icon(
+                                      i == active ? widget.items[i].activeIcon : widget.items[i].icon,
+                                      key: ValueKey<bool>(i == active),
+                                      size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
+                                      color: i == active ? Colors.white : const Color(0xFF9AA3B2),
                                     ),
                                   ),
-                                  if (widget.items[i].badge > 0)
-                                    PositionedDirectional(
-                                      top: GlassTabBar.badgeOffsetY,
-                                      start: itemW / 2 + GlassTabBar.badgeOffsetX,
-                                      child: Container(
-                                        height: GlassTabBar.badgeHeight,
-                                        constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
-                                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFE2445C),
-                                          borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
-                                        ),
-                                        child: Text('${widget.items[i].badge}',
-                                            style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
-                                      ),
+                                ),
+                              ),
+                              if (widget.items[i].badge > 0)
+                                PositionedDirectional(
+                                  top: GlassTabBar.badgeOffsetY,
+                                  start: itemW / 2 + GlassTabBar.badgeOffsetX,
+                                  child: Container(
+                                    height: GlassTabBar.badgeHeight,
+                                    constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE2445C),
+                                      borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
                                     ),
-                                  PositionedDirectional(
-                                    top: GlassTabBar.labelTop,
-                                    start: 0,
-                                    end: 0,
-                                    child: SizedBox(
-                                      height: 12,
-                                      child: AnimatedDefaultTextStyle(
-                                        duration: const Duration(milliseconds: 150),
-                                        style: DefaultTextStyle.of(context).style.copyWith(
-                                          fontSize: GlassTabBar.labelSize,
-                                          height: 12 / GlassTabBar.labelSize,
-                                          color: i == active ? Colors.white : const Color(0xFF9AA3B2),
-                                          fontWeight: i == active ? FontWeight.w600 : FontWeight.w500,
-                                        ),
-                                        child: Text(
-                                          widget.items[i].label,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                        ),
-                                      ),
+                                    child: Text('${widget.items[i].badge}',
+                                        style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
+                                  ),
+                                ),
+                              PositionedDirectional(
+                                top: GlassTabBar.labelTop,
+                                start: 0,
+                                end: 0,
+                                child: SizedBox(
+                                  height: 12,
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 150),
+                                    style: DefaultTextStyle.of(context).style.copyWith(
+                                      fontSize: GlassTabBar.labelSize,
+                                      height: 12 / GlassTabBar.labelSize,
+                                      color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                      fontWeight: i == active ? FontWeight.w600 : FontWeight.w500,
+                                    ),
+                                    child: Text(
+                                      widget.items[i].label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
                                     ),
                                   ),
-                                ]),
+                                ),
+                              ),
+                            ]),
+                          ),
+                        ),
+                    ];
+                    // الزجاج بيتقص على شكل الكبسولة، والعدسة بتترسم فوقه من غير قص عشان تقدر تطلع بره وقت السحب
+                    final glass = DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.22),
+                            blurRadius: 34,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 14),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(r),
+                        child: BackdropFilter(
+                          filter: ImageFilter.compose(
+                            outer: const ColorFilter.matrix(_kSatBoost),
+                            inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          ),
+                          child: DecoratedBox(
+                            key: const ValueKey('barCapsule'),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: dark
+                                    ? [
+                                        Colors.white.withValues(alpha: 0.10),
+                                        Colors.white.withValues(alpha: 0.040),
+                                        Colors.white.withValues(alpha: 0.022),
+                                      ]
+                                    : [
+                                        Colors.white.withValues(alpha: 0.62),
+                                        Colors.white.withValues(alpha: 0.44),
+                                        Colors.white.withValues(alpha: 0.34),
+                                      ],
                               ),
                             ),
-                        ];
-                        return Stack(children: [plate, ...items]);
-                      }),
-                    ),
-                  ),
+                            child: CustomPaint(painter: _GlassRimPainter(radius: r, dark: dark)),
+                          ),
+                        ),
+                      ),
+                    );
+                    return Stack(clipBehavior: Clip.none, children: [
+                      Positioned.fill(child: glass),
+                      plate,
+                      ...items,
+                    ]);
+                  }),
                 ),
               ),
             ),
-          ),
-        );
-      }),
+          );
+        }),
       ),
     );
   }

@@ -90,7 +90,7 @@ class _AiAvatar extends StatelessWidget {
         child: Center(
           child: const JellyMotion(
             size: 42,
-            child: JellyCubeFace(size: 42, accent: kAssistantCube),
+            child: AssistantAvatarFace(size: 42),
           ),
         ),
       );
@@ -602,7 +602,7 @@ class _AiScreenState extends State<AiScreen> {
         Row(children: [
           const JellyMotion(
             size: 44,
-            child: JellyCubeFace(size: 44, accent: kAssistantCube),
+            child: AssistantFace(size: 44),
           ),
           const SizedBox(width: 10),
           Text(s.t('ai_title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),

@@ -62,7 +62,7 @@ class AssistantButton extends StatelessWidget {
       size: size,
       interactive: true,
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen())),
-      child: const JellyCubeFace(size: size, accent: kAssistantCube),
+      child: const AssistantFace(size: size),
     );
   }
 }
