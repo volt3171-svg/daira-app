@@ -1103,8 +1103,6 @@ class GlassTabBar extends StatefulWidget {
   final int index;
   final ValueChanged<int> onSelect;
 
-  /// شكل العدسة: ١ = على الأيقونة بس ولفوق، ٢ = الأيقونة والاسم، ٣ = نفس ٢ بس فوق المحتوى.
-  final int lensVariant;
 
   /// الارتفاع محسوب مرة واحدة هنا، والقوايم والشيتات والتوستات بتعدي من فوقه.
   static const double barHeight = 80;
@@ -1112,14 +1110,13 @@ class GlassTabBar extends StatefulWidget {
   static const double bottomGap = 12;
   static const double totalHeight = barHeight + bottomGap;
 
-  /// العدسة واحدة لكل الخانات: عرضها من عرض الخانة، وارتفاعها ثابت، وشكلها كبسولة.
-  static const double pillSlotRatio = 0.94; // عرض العدسة = ٩٠٪ من عرض الخانة
-  static const double pillH = 54;
-  static const double pillTop = 13;
-  static const double pillIconH = 36;
-  static const double pillIconTop = 11;
+  /// العدسة واحدة لكل الخانات: مربع مدور حوالين الأيقونة بس، والاسم براها.
+  static const double pillW = 36;
+  static const double pillH = 36;
+  static const double pillTop = 11;
+  static const double pillRadius = 12;
 
-  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect, this.lensVariant = 2});
+  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
 
   @override
   State<GlassTabBar> createState() => _GlassTabBarState();
@@ -1337,36 +1334,50 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     builder: (ctx2) {
                       final lift = _lift.x.clamp(0.0, 1.0);
                       final lensX = _ready ? _lens.x : _centreOf(widget.index);
-                      final plateW = _slot * GlassTabBar.pillSlotRatio;
                       final s = (lensX - _slot / 2) / _slot;
                       final stretch = (s - s.roundToDouble()).abs() * 2 * _slot;
-                      final lw = plateW + stretch;
-                      final lh = widget.lensVariant == 1 ? GlassTabBar.pillIconH : GlassTabBar.pillH;
+                      final lw = GlassTabBar.pillW + stretch;
+                      final lh = GlassTabBar.pillH;
+                      // وقت الراحة مربع مدور، ولما تتمطط طرفيها يبقوا دايرة كاملة
+                      final radius = GlassTabBar.pillRadius +
+                          (lh / 2 - GlassTabBar.pillRadius) * (stretch / 24).clamp(0.0, 1.0);
                       final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
                       final plate = PositionedDirectional(
                           start: lensX - lw / 2,
-                          top: widget.lensVariant == 1 ? GlassTabBar.pillIconTop : GlassTabBar.pillTop,
+                          top: GlassTabBar.pillTop,
                           child: IgnorePointer(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(lh / 2),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(radius),
+                                boxShadow: true
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.30 + 0.12 * lift),
+                                          blurRadius: 20 + 8 * lift,
+                                          offset: Offset(0, 8 + 2 * lift),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: ClipRRect(
+                              borderRadius: BorderRadius.circular(radius),
                               child: BackdropFilter(
                                 filter: ImageFilter.blur(
-                                  sigmaX: widget.lensVariant == 3 ? 0 : 22 + 6 * lift,
-                                  sigmaY: widget.lensVariant == 3 ? 0 : 22 + 6 * lift,
+                                  sigmaX: 0,
+                                  sigmaY: 0,
                                 ),
                                 child: Container(
                                   width: lw,
                                   height: lh,
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(
-                                      alpha: widget.lensVariant == 3
-                                          ? (dark ? 0.12 : 0.16) * (1 - 0.30 * lift)
-                                          : (dark ? 0.13 : 0.45) * (1 - 0.35 * lift),
+                                      alpha: (dark ? 0.16 : 0.26) * (1 - 0.12 * lift),
                                     ),
-                                    borderRadius: BorderRadius.circular(lh / 2),
+                                    borderRadius: BorderRadius.circular(radius),
                                   ),
                                 ),
                               ),
+                            ),
                             ),
                           ),
                         );
@@ -1413,7 +1424,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                               ),
                             ),
                         ]);
-                      return Stack(children: widget.lensVariant == 3 ? [row, plate] : [plate, row]);
+                      return Stack(children: [plate, row]);
                     },
                   ),
                 ),
