@@ -444,17 +444,24 @@ class _AiScreenState extends State<AiScreen> {
                     ]),
                   ),
                 ),
-                if (when != null && lastOfGroup) Padding(
+                // صف الوقت والنسخ: بيظهر دايمًا، حتى للرسايل الجديدة اللي لسه معندهاش وقت من السيرفر.
+                if (lastOfGroup && (when != null || body.trim().isNotEmpty))
+                  Padding(
                   padding: const EdgeInsets.only(top: 4, left: 6, right: 6),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) _copyBtn(context, s, body),
-                    if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) const SizedBox(width: 6),
-                    Text(_timeLabel(when), textDirection: TextDirection.ltr,
+                    if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) ...[
+                      _copyBtn(context, s, body),
+                      if (when != null) const SizedBox(width: 6),
+                    ],
+                    if (when != null) Text(_timeLabel(when), textDirection: TextDirection.ltr,
                       style: TextStyle(fontSize: 10.5, height: 1.2, color: Theme.of(context).hintColor)),
                     if (mine) ...[
-                      const SizedBox(width: 3),
-                      Icon(Icons.done_all_rounded, size: 12, color: Theme.of(context).hintColor),
-                      if (body.trim().isNotEmpty) ...[const SizedBox(width: 6), _copyBtn(context, s, body)],
+                      if (when != null) const SizedBox(width: 3),
+                      if (when != null) Icon(Icons.done_all_rounded, size: 12, color: Theme.of(context).hintColor),
+                      if (body.trim().isNotEmpty) ...[
+                        if (when != null) const SizedBox(width: 6),
+                        _copyBtn(context, s, body),
+                      ],
                     ],
                   ]),
                 ),

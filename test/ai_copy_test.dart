@@ -51,8 +51,8 @@ void main() {
           home: AiScreen(previewMessages: [
             {'id': 1, 'role': 'user', 'content': 'عايز أذاكر الفيزياء بكرة، أبدأ منين؟', 'created_at': now},
             {'id': 2, 'role': 'assistant', 'content': 'ابدأ بالقوانين الأساسية في أول الفصل، وبعدها حل مسألتين على كل قانون. لو حابب أعملك خطة على ٣ أيام قولهالي.', 'created_at': now},
-            {'id': 3, 'role': 'user', 'content': 'تمام، اعملي خطة ٣ أيام', 'created_at': now},
-            {'id': 4, 'role': 'assistant', 'content': 'يوم ١: القوانين و٤ مسائل. يوم ٢: أسئلة الامتحانات. يوم ٣: مراجعة سريعة وملخص.', 'created_at': now},
+            {'id': -1, 'role': 'user', 'content': 'تمام، اعملي خطة ٣ أيام'},
+            {'id': -2, 'role': 'assistant', 'content': 'يوم ١: القوانين و٤ مسائل. يوم ٢: أسئلة الامتحانات. يوم ٣: مراجعة سريعة وملخص.'},
           ]),
         ),
       ),
@@ -64,7 +64,7 @@ void main() {
       final b = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
       final img = await b.toImage(pixelRatio: 2);
       final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('/downloads/ai_copy.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      File('/downloads/ai_copy_nofields.png').writeAsBytesSync(bytes!.buffer.asUint8List());
     });
   });
 }
