@@ -1658,7 +1658,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   static const double _liftR = 0.25, _liftD = 1.00; // lift
   static const double _flexPressR = 0.314, _flexPressD = 0.625; // flexPress
   static const double _flexReleaseR = 0.36, _flexReleaseD = 0.60; // flexRelease
-  static const double _splitMagnify = 1.15; // تكبير طبقة المحدد جوه العدسة
+  static const double _splitMagnify = 1.06; // تكبير طبقة المحدد جوه العدسة
   static const double _flexScale = 1.0488; // flexScale
   static const double _edgeDimension = 10.5; // lensEdgeDimension
   static const double _rubberC = 0.55; // مطاطية UIKit
