@@ -1439,13 +1439,36 @@ class _SpringSim {
   }
 }
 
-/// مصفوفة زيادة التشبع للمحتوى اللي ورا الزجاج (s = 1.8).
-const List<double> _kSatBoost = <double>[
-  1.62992, -0.57216, -0.05776, 0, 0, //
-  -0.17008, 1.22784, -0.05776, 0, 0, //
-  -0.17008, -0.57216, 1.74224, 0, 0, //
-  0, 0, 0, 1, 0, //
-];
+/// ظل ناعم بره الكبسولة بس: جوّه الكبسولة مفيش أي حاجة بتترسم، عشان الزجاج
+/// الشفاف ميبانش تحته كبسولة سودة تانية.
+class _OuterShadowPainter extends CustomPainter {
+  const _OuterShadowPainter({required this.radius, required this.dark});
+  final double radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = Path()..addRRect(RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius)));
+    canvas.save();
+    // نقص الشكل نفسه من مساحة الرسم، فالظل يبان حواليه من بره وبس
+    canvas.clipPath(Path.combine(
+      PathOperation.difference,
+      Path()..addRect(rect.inflate(80)),
+      shape,
+    ));
+    canvas.drawPath(
+      shape.shift(const Offset(0, 8)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: dark ? 0.25 : 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OuterShadowPainter old) => old.dark != dark || old.radius != radius;
+}
 
 /// إطار الكبسولة: لمعة قوية فوق، خفيف على الجناب، ولمعة صغيرة تحت.
 class _GlassRimPainter extends CustomPainter {
@@ -1863,7 +1886,10 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                       i == active ? widget.items[i].activeIcon : widget.items[i].icon,
                                       key: ValueKey<bool>(i == active),
                                       size: GlassTabBar.iconSize * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
-                                      color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                      color: i == active ? Colors.white : Colors.white.withValues(alpha: 0.80),
+                                      shadows: i == active
+                                          ? null
+                                          : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))],
                                     ),
                                   ),
                                 ),
@@ -1896,7 +1922,10 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                     style: DefaultTextStyle.of(context).style.copyWith(
                                       fontSize: GlassTabBar.labelSize,
                                       height: 12 / GlassTabBar.labelSize,
-                                      color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                      color: i == active ? Colors.white : Colors.white.withValues(alpha: 0.80),
+                                      shadows: i == active
+                                          ? null
+                                          : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))],
                                       fontWeight: i == active ? FontWeight.w600 : FontWeight.w500,
                                     ),
                                     child: Text(
@@ -1912,50 +1941,45 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                         ),
                     ];
                     // الزجاج بيتقص على شكل الكبسولة، والعدسة بتترسم فوقه من غير قص عشان تقدر تطلع بره وقت السحب
-                    final glass = DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.22),
-                            blurRadius: 34,
-                            spreadRadius: 2,
-                            offset: const Offset(0, 14),
-                          ),
-                        ],
+                    // الظل بره الكبسولة بس، مفيش أي حاجة سودة بتترسم تحتها من جوه
+                    final shadow = Positioned.fill(
+                      child: CustomPaint(
+                        key: const ValueKey('barShadow'),
+                        painter: _OuterShadowPainter(radius: r, dark: dark),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(r),
-                        child: BackdropFilter(
-                          filter: ImageFilter.compose(
-                            outer: const ColorFilter.matrix(_kSatBoost),
-                            inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    );
+                    // تعبئة واحدة فاتحة، ومعاها لمعة بسيطة فوق بس
+                    final glass = ClipRRect(
+                      borderRadius: BorderRadius.circular(r),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: DecoratedBox(
+                          key: const ValueKey('barCapsule'),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: dark ? 0.075 : 0.50),
                           ),
-                          child: DecoratedBox(
-                            key: const ValueKey('barCapsule'),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: dark
-                                    ? [
-                                        Colors.white.withValues(alpha: 0.10),
-                                        Colors.white.withValues(alpha: 0.040),
-                                        Colors.white.withValues(alpha: 0.022),
-                                      ]
-                                    : [
-                                        Colors.white.withValues(alpha: 0.62),
-                                        Colors.white.withValues(alpha: 0.44),
-                                        Colors.white.withValues(alpha: 0.34),
-                                      ],
+                          child: Stack(fit: StackFit.expand, children: [
+                            DecoratedBox(
+                              key: const ValueKey('barSheen'),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.white.withValues(alpha: dark ? 0.10 : 0.34),
+                                    Colors.white.withValues(alpha: 0.0),
+                                  ],
+                                  stops: const [0.0, 0.55],
+                                ),
                               ),
                             ),
-                            child: CustomPaint(painter: _GlassRimPainter(radius: r, dark: dark)),
-                          ),
+                            CustomPaint(painter: _GlassRimPainter(radius: r, dark: dark)),
+                          ]),
                         ),
                       ),
                     );
                     return Stack(clipBehavior: Clip.none, children: [
+                      shadow,
                       Positioned.fill(child: glass),
                       plate,
                       ...items,

@@ -42,13 +42,12 @@ void main() {
     expect(find.byType(BackdropFilter), findsOneWidget); // ضباب الزجاج
     final box = tester.widget<DecoratedBox>(find.byKey(const ValueKey('barCapsule')));
     final deco = box.decoration as BoxDecoration;
-    final grad = deco.gradient as LinearGradient;
-    final top = grad.colors.first.a, bottom = grad.colors.last.a;
-    debugPrint('glass top=$top bottom=$bottom stops=${grad.colors.length}');
-    expect(top, lessThan(0.2), reason: 'التعبية خفيفة');
-    expect(top, greaterThan(bottom), reason: 'أفتح فوق وبيفتح لتحت');
-    // إطار متدرّج مش لون واحد
-    expect(find.byType(CustomPaint), findsWidgets);
+    final fill = deco.color!.a;
+    final sheen = (tester.widget<DecoratedBox>(find.byKey(const ValueKey('barSheen'))).decoration as BoxDecoration).gradient as LinearGradient;
+    debugPrint('glass fill=$fill sheen=${sheen.colors.first.a}->${sheen.colors.last.a}');
+    expect(fill, lessThan(0.2), reason: 'تعبئة واحدة خفيفة');
+    expect(sheen.colors.first.a, greaterThan(sheen.colors.last.a), reason: 'لمعة فوق بس');
+    expect(find.byKey(const ValueKey('barShadow')), findsOneWidget, reason: 'الظل بره الكبسولة');
   });
 
   testWidgets('٢ الأيقونة فوق الاسم في كل تاب', (tester) async {
