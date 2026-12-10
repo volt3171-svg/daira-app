@@ -68,6 +68,23 @@ Widget _markdown(String raw, TextStyle style) {
   return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: kids);
 }
 
+/// زر صغير لنسخ نص الرسالة كامل.
+Widget _copyBtn(BuildContext context, AppState s, String body) => InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: body.trim()));
+        if (context.mounted) toast(context, s.t('copied'), kind: ToastKind.done);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.copy_rounded, size: 12, color: Theme.of(context).hintColor),
+          const SizedBox(width: 3),
+          Text(s.t('copy'), style: TextStyle(fontSize: 10.5, height: 1.2, color: Theme.of(context).hintColor)),
+        ]),
+      ),
+    );
+
 /// Study assistant. The app only ever calls the ai-chat function; no key and no provider name lives here.
 class AiScreen extends StatefulWidget {
   final int? conversationId;
@@ -424,46 +441,22 @@ class _AiScreenState extends State<AiScreen> {
                         onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
                         child: _markdown(body, style),
                       ),
-                      // نسخ الرد كامل: زر صغير تحت كلام المساعد
-                      if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(99),
-                            onTap: () async {
-                              await Clipboard.setData(ClipboardData(text: body.trim()));
-                              if (context.mounted) toast(context, s.t('copied'), kind: ToastKind.done);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Icon(Icons.copy_rounded, size: 13, color: Theme.of(context).hintColor),
-                                const SizedBox(width: 4),
-                                Text(s.t('copy'), style: TextStyle(fontSize: 11, height: 1.2, color: Theme.of(context).hintColor)),
-                              ]),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (when != null && lastOfGroup) Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: mine
-                              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                                  Text(_timeLabel(when), textDirection: TextDirection.ltr,
-                                    style: TextStyle(fontSize: 10, height: 1.2, color: Colors.white.withValues(alpha: 0.8))),
-                                  const SizedBox(width: 3),
-                                  Icon(Icons.done_all_rounded, size: 12, color: Colors.white.withValues(alpha: 0.8)),
-                                ])
-                              : Text('مساعد دايرة · ${_timeLabel(when)}',
-                                  textDirection: TextDirection.rtl,
-                                  style: TextStyle(fontSize: 10, height: 1.2, color: Theme.of(context).hintColor)),
-                        ),
-                      ),
                     ]),
                   ),
+                ),
+                if (when != null && lastOfGroup) Padding(
+                  padding: const EdgeInsets.only(top: 4, left: 6, right: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) _copyBtn(context, s, body),
+                    if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) const SizedBox(width: 6),
+                    Text(_timeLabel(when), textDirection: TextDirection.ltr,
+                      style: TextStyle(fontSize: 10.5, height: 1.2, color: Theme.of(context).hintColor)),
+                    if (mine) ...[
+                      const SizedBox(width: 3),
+                      Icon(Icons.done_all_rounded, size: 12, color: Theme.of(context).hintColor),
+                      if (body.trim().isNotEmpty) ...[const SizedBox(width: 6), _copyBtn(context, s, body)],
+                    ],
+                  ]),
                 ),
                 if (!mine && !err && opts is List && opts.isNotEmpty) _options(s, opts),
               ]);
