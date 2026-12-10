@@ -79,19 +79,14 @@ class _AiPersonaScreenState extends State<AiPersonaScreen> {
         const SizedBox(height: 12),
         Text(s.t('ai_persona_hint'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
         const SizedBox(height: 10),
-        for (final p in presets) Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: InkWell(
+        for (final p in presets) Padding(padding: const EdgeInsets.only(bottom: 10), child: Card(child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: busy ? null : () => _save('${p['key']}'),
-          child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16), child: Row(children: [
             Icon(selected == p['key'] ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
               color: selected == p['key'] ? kMint : Theme.of(context).hintColor, size: 20),
             const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${p['label']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text('${p['body']}'.split('\n').take(2).join(' '), maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, height: 1.4, color: Theme.of(context).hintColor)),
-            ])),
+            Expanded(child: Text('${p['label']}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
           ])),
         ))),
         const SizedBox(height: 14),
