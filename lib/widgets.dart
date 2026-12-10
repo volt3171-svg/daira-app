@@ -1062,3 +1062,134 @@ class GlassPanel extends StatelessWidget {
     );
   }
 }
+
+/// بند في شريط التابات الزجاجي.
+class GlassTabItem {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final int badge;
+  const GlassTabItem({required this.icon, required this.activeIcon, required this.label, this.badge = 0});
+}
+
+/// شريط تابات زجاجي عايم فوق المحتوى: بيضة مدورة، بلور حقيقي، ٤ أقسام + «المزيد».
+class GlassTabBar extends StatelessWidget {
+  final List<GlassTabItem> items;
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  /// الارتفاع محسوب مرة واحدة هنا، والقوايم والشيتات والتوستات بتعدي من فوقه.
+  static const double barHeight = 62;
+  static const double sideInset = 16;
+  static const double bottomGap = 10;
+  static const double totalHeight = barHeight + bottomGap;
+
+  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(sideInset, 0, sideInset, bottomGap),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(barHeight / 2),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 45, sigmaY: 45),
+          child: Container(
+            height: barHeight,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
+              borderRadius: BorderRadius.circular(barHeight / 2),
+              border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
+            ),
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: Semantics(
+                    selected: i == index,
+                    button: true,
+                    label: items[i].label,
+                    child: InkWell(
+                      onTap: () => onSelect(i),
+                      borderRadius: BorderRadius.circular(barHeight / 2),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Stack(clipBehavior: Clip.none, children: [
+                            Icon(
+                              i == index ? items[i].activeIcon : items[i].icon,
+                              size: 22,
+                              color: i == index ? Colors.white : const Color(0xFF9AA3B2),
+                            ),
+                            if (items[i].badge > 0)
+                              PositionedDirectional(
+                                top: -4, start: -8,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(8)),
+                                  child: Text('${items[i].badge}',
+                                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white)),
+                                ),
+                              ),
+                          ]),
+                          const SizedBox(height: 3),
+                          Text(
+                            items[i].label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: i == index ? Colors.white : const Color(0xFF9AA3B2),
+                              fontWeight: i == index ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// صف في صفحة «المزيد»: أيقونة + اسم + سهم، مع شارة اختيارية وحالة تعطيل.
+class GlassMoreRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final int badge;
+  final bool enabled;
+  final VoidCallback? onTap;
+  const GlassMoreRow({super.key, required this.icon, required this.label, this.badge = 0, this.enabled = true, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final dim = !enabled;
+    final fg = dim ? Theme.of(context).hintColor.withValues(alpha: 0.45) : null;
+    return Opacity(
+      opacity: dim ? 0.45 : 1,
+      child: InkWell(
+        onTap: dim ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label, style: TextStyle(fontSize: 14.5, color: fg))),
+            if (badge > 0)
+              Container(
+                margin: const EdgeInsets.only(left: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(9)),
+                child: Text('$badge', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
+              ),
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_left, size: 18, color: fg ?? Theme.of(context).hintColor),
+          ]),
+        ),
+      ),
+    );
+  }
+}
