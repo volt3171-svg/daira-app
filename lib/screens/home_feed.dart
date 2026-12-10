@@ -90,19 +90,23 @@ class _HomeTabState extends State<HomeTab> {
 
     Widget dot(Color c) => Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle));
 
-    // الشرائح بتاخد عرضها الطبيعي وبترجع سطر تاني لو مفيش مكان،
-    // فالاسم بيبان كامل وما بيتقصش.
+    // التلات شرائح في سطر واحد مهما ضاق العرض: كل واحدة بتاخد تلت المتاح،
+    // والمحتوى بيتصغّر جوّاها لو احتاج، فمفيش لفّ ولا قص.
     Widget chip(String label, IconData? icon) => InkWell(
           borderRadius: BorderRadius.circular(99),
           onTap: () => _go(const AiScreen()),
           child: GlassCard(
             radius: 99,
             fill: GlassStyle.fillLite,
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, size: 13, color: kMint), const SizedBox(width: 4)],
-              Text(label, style: const TextStyle(fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w700)),
-            ]),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 7),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icon != null) ...[Icon(icon, size: 12, color: kMint), const SizedBox(width: 3)],
+                Text(label, maxLines: 1, softWrap: false,
+                    style: const TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w700)),
+              ]),
+            ),
           ));
 
     return Scaffold(
@@ -156,10 +160,12 @@ class _HomeTabState extends State<HomeTab> {
               ])),
             ]),
             const SizedBox(height: 12),
-            Wrap(spacing: 7, runSpacing: 7, children: [
-              chip(T('summarize_lesson'), Icons.summarize_rounded),
-              chip(T('practice_qs'), Icons.quiz_rounded),
-              chip(T('week_plan'), Icons.event_note_rounded),
+            Row(children: [
+              Expanded(child: chip(T('summarize_lesson'), Icons.summarize_rounded)),
+              const SizedBox(width: 6),
+              Expanded(child: chip(T('practice_qs'), Icons.quiz_rounded)),
+              const SizedBox(width: 6),
+              Expanded(child: chip(T('week_plan'), Icons.event_note_rounded)),
             ]),
           ]),
         ),

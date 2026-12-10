@@ -23,6 +23,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final tabs = [HomeTab(), ChatsTab2(), StudyTab(), FootballTab(), ProfileTab()];
+    // لون خلفية الوضع الحالي، الستارة بتدوب فيه
+    final fadeBase = gGlass.value ? const Color(0xFF070B0D) : const Color(0xFF111620);
     return Scaffold(
       // المحتوى بيمشي تحت الشريط الزجاجي العايم، والشريط نفسه شفاف حواليه
       extendBody: true,
@@ -33,6 +35,28 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: MediaQuery.of(context).padding.copyWith(bottom: GlassTabBar.contentPad),
           ),
           child: IndexedStack(index: tab, children: tabs),
+        ),
+        // ستارة تدرّج في آخر الشاشة: أي كارت لسه بيتحرك تحت الشريط العايم
+        // بيدوب في الخلفية بدل ما يبان مقطوع بحرف حاد. اللون بيتبع لون
+        // خلفية الوضع الحالي عشان مايبانش فرق بين اللونين.
+        Positioned(
+          left: 0, right: 0, bottom: 0,
+          height: GlassTabBar.totalHeight + 52,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    fadeBase.withValues(alpha: 0),
+                    fadeBase,
+                  ],
+                  stops: const [0.0, 0.85],
+                ),
+              ),
+            ),
+          ),
         ),
         if (tab == 0)
           Positioned(right: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),

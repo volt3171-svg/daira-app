@@ -1169,9 +1169,10 @@ class _AppBgPainter extends CustomPainter {
     }
     c.drawCircle(Offset(o.dx + w * 0.147, o.dy - w * 0.0825), 4.5, Paint()..color = const Color(0xFFC8A464).withValues(alpha: 0.75));
     final box = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.05);
+    // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
+    // وبيبان كأنه كارت مقطوع ورا شريط التابات.
     final b = Offset(w * 0.13, h * 0.92);
     c.drawCircle(b, w * 0.28, box);
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-20, h * 0.85, w * 0.17, w * 0.28), const Radius.circular(6)), box);
     void star(Offset p, double r, Color col) {
       final path = Path()
         ..moveTo(p.dx, p.dy - r)..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
