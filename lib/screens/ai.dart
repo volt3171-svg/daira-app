@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -422,6 +423,28 @@ class _AiScreenState extends State<AiScreen> {
                       GestureDetector(
                         onLongPress: (!mine && !err && id > 0) ? () => _report(id) : null,
                         child: _markdown(body, style),
+                      ),
+                      // نسخ الرد كامل: زر صغير تحت كلام المساعد
+                      if (!mine && !err && body.trim().isNotEmpty && !(busy && i == 0)) Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(99),
+                            onTap: () async {
+                              await Clipboard.setData(ClipboardData(text: body.trim()));
+                              if (context.mounted) toast(context, s.t('copied'), kind: ToastKind.done);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Icon(Icons.copy_rounded, size: 13, color: Theme.of(context).hintColor),
+                                const SizedBox(width: 4),
+                                Text(s.t('copy'), style: TextStyle(fontSize: 11, height: 1.2, color: Theme.of(context).hintColor)),
+                              ]),
+                            ),
+                          ),
+                        ),
                       ),
                       if (when != null && lastOfGroup) Padding(
                         padding: const EdgeInsets.only(top: 4),
