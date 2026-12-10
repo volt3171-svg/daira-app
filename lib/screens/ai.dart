@@ -455,14 +455,6 @@ class _AiScreenState extends State<AiScreen> {
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                width: 34, height: 4,
-                margin: const EdgeInsets.only(bottom: 4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.32),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
               if (_pending.isNotEmpty) Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Align(
