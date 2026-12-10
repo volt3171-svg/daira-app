@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/physics.dart';
 import 'package:provider/provider.dart';
 import 'api.dart';
 import 'strings.dart';
@@ -1072,6 +1074,30 @@ class GlassTabItem {
   const GlassTabItem({required this.icon, required this.activeIcon, required this.label, this.badge = 0});
 }
 
+/// نابض واحد بيتحرك بخطوات زمنية زي ما UIKit بتعمل: a = w2(target - x) - 2*zeta*w*v
+class _SpringSim {
+  double x;
+  double v = 0;
+  double target;
+  double omega;
+  double zeta;
+  _SpringSim({required this.x, required this.omega, required this.zeta}) : target = x;
+  bool get atRest => (x - target).abs() < 0.05 && v.abs() < 0.5;
+  void jumpTo(double value) {
+    x = value;
+    target = value;
+    v = 0;
+  }
+  void tick(double dt) {
+    final a = omega * omega * (target - x) - 2 * zeta * omega * v;
+    v += a * dt;
+    x += v * dt;
+  }
+}
+
+/// شريط تابات زجاجي عايم فوق المحتوى: بيضة مدورة، بلور حقيقي، خمس خانات.
+/// العدسة بتتحرك بفيزياء iOS المقاسة من UITabBar (iOS 26): بترفع تحت الصباع،
+/// وبتتبع السحب، وبتستقر على أقرب خانة بنابض، والكبسولة بتتفسح مع الصباع.
 class GlassTabBar extends StatefulWidget {
   final List<GlassTabItem> items;
   final int index;
@@ -1083,7 +1109,7 @@ class GlassTabBar extends StatefulWidget {
   static const double bottomGap = 12;
   static const double totalHeight = barHeight + bottomGap;
 
-  /// مقاس لوحة الاختيار اللي بتتحرك بين الخانات.
+  /// مقاس لوحة الاختيار وقت الراحة.
   static const double pillW = 42;
   static const double pillH = 34;
 
@@ -1093,31 +1119,154 @@ class GlassTabBar extends StatefulWidget {
   State<GlassTabBar> createState() => _GlassTabBarState();
 }
 
-class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 380), value: 1);
-  late double _from = widget.index.toDouble();
-  late double _to = widget.index.toDouble();
+class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin {
+  // نوابض UIKit المقاسة (response بالثانية، damping ratio) — uikitTabBar.ts
+  static const double _travelR = 0.40, _travelD = 0.85; // العدسة بتروح للصباع
+  static const double _trackR = 0.15, _trackD = 1.00; // العدسة بتجري ورا السحب
+  static const double _settleR = 0.50, _settleD = 1.00; // بتستقر بعد الرفع
+  static const double _liftR = 0.25, _liftD = 1.00; // الرفع والرجوع
+  static const double _flexPressR = 0.314, _flexPressD = 0.625; // الكبسولة بتتفسح
+  static const double _flexReleaseR = 0.36, _flexReleaseD = 0.60; // وبترتاح
+  static const double _liftOutset = 5; // بتكبر قد إيه من كل ناحية وهي مرفوعة
+  static const double _liftMagnify = 1.16; // تكبير الخانة تحت العدسة
+  static const double _flexScale = 1.0488; // تمدد الكبسولة
+  static const double _edgeDimension = 10.5; // مطاطية الطرف
+  static const double _rubberC = 0.55;
+  static const double _dragSlop = 4;
+
+  static double _omega(double response) => 2 * math.pi / response;
+
+  late final _SpringSim _lens = _SpringSim(x: 0, omega: _omega(_travelR), zeta: _travelD);
+  late final _SpringSim _lift = _SpringSim(x: 0, omega: _omega(_liftR), zeta: _liftD);
+  late final _SpringSim _flex = _SpringSim(x: 1, omega: _omega(_flexPressR), zeta: _flexPressD);
+  Ticker? _ticker;
+  Duration _lastTick = Duration.zero;
+
+  double _width = 0;
+  double _slot = 0;
+  bool _rtl = true;
+  bool _ready = false;
+  int _fingers = 0;
+  bool _dragging = false;
+  bool _cancelled = false;
+  double? _downU;
+  int? _hover;
+
+  bool get _reduce => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  /// بيظبط النابض على هدف جديد بنوابض UIKit (response بالثانية، damping ratio)
+  void _aim(_SpringSim sp, double target, double response, double ratio) {
+    sp.omega = _omega(response);
+    sp.zeta = ratio;
+    if (_reduce) {
+      sp.jumpTo(target);
+      return;
+    }
+    sp.target = target;
+    _start();
+  }
+
+  void _start() {
+    if (_ticker?.isActive ?? false) return;
+    _lastTick = Duration.zero;
+    _ticker = createTicker(_onTick)..start();
+  }
+
+  void _onTick(Duration elapsed) {
+    final dt = _lastTick == Duration.zero
+        ? 1 / 120
+        : ((elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond).clamp(0.0, 1 / 30);
+    _lastTick = elapsed;
+    _lens.tick(dt);
+    _lift.tick(dt);
+    _flex.tick(dt);
+    if (mounted) setState(() {});
+    if (_lens.atRest && _lift.atRest && _flex.atRest) {
+      _lens.v = 0;
+      _lift.v = 0;
+      _flex.v = 0;
+      _ticker?.stop();
+    }
+  }
+
+  double _centreOf(int i) => _slot / 2 + i * _slot;
+
+  int _nearest(double u) {
+    if (widget.items.isEmpty) return 0;
+    final i = ((u - _slot / 2) / _slot).round();
+    final last = widget.items.length - 1;
+    return i < 0 ? 0 : (i > last ? last : i);
+  }
+
+  /// مطاطية UIKit للطرف: c = 0.55
+  double _rubber(double x, double d) {
+    final ax = x.abs();
+    return (1 - 1 / (ax * _rubberC / d + 1)) * d * x.sign;
+  }
+
+  /// العدسة بتروح للصباع، وبتتمطط لو خرج برة أول خانة أو آخر خانة.
+  double _lensTarget(double u) {
+    final lo = _slot / 2;
+    final hi = _width - _slot / 2;
+    if (u < lo) return lo + _rubber(u - lo, _edgeDimension);
+    if (u > hi) return hi + _rubber(u - hi, _edgeDimension);
+    return u;
+  }
+
+  double _uOf(double dx) => _rtl ? _width - dx : dx;
+
+  void _press(double dx) {
+    _downU = _uOf(dx);
+    _dragging = false;
+    _cancelled = false;
+    _hover = _nearest(_downU!.clamp(0.0, _width));
+    _aim(_lens, _lensTarget(_downU!), _travelR, _travelD);
+    _aim(_lift, 1, _liftR, _liftD);
+    _aim(_flex, _flexScale, _flexPressR, _flexPressD);
+  }
+
+  void _drag(double dx) {
+    final u = _uOf(dx);
+    if (!_dragging && (_uOf(dx) - _downU!).abs() > _dragSlop) _dragging = true;
+    _hover = _nearest(u.clamp(0.0, _width));
+    _aim(_lens, _lensTarget(u), _trackR, _trackD);
+  }
+
+  void _release(double dx, double dy, bool inside) {
+    final u = _uOf(dx);
+    final off = !inside || dx < 0 || dx > _width || dy < 0 || dy > GlassTabBar.barHeight;
+    if (_cancelled || off) {
+      _settleBack();
+      return;
+    }
+    final idx = _nearest(u.clamp(0.0, _width));
+    _hover = null;
+    _aim(_lens, _centreOf(idx), _settleR, _settleD);
+    _aim(_lift, 0, _liftR, _liftD);
+    _aim(_flex, 1, _flexReleaseR, _flexReleaseD);
+    widget.onSelect(idx);
+  }
+
+  void _settleBack() {
+    _hover = null;
+    _cancelled = false;
+    _aim(_lens, _centreOf(widget.index), _settleR, _settleD);
+    _aim(_lift, 0, _liftR, _liftD);
+    _aim(_flex, 1, _flexReleaseR, _flexReleaseD);
+  }
 
   @override
   void didUpdateWidget(GlassTabBar old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index) {
-      final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-      _from = _cur;
-      _to = widget.index.toDouble();
-      if (reduce) {
-        _c.value = 1;
-      } else {
-        _c.forward(from: 0);
-      }
+    if (old.index != widget.index && _ready) {
+      // اختيار جاي من برة (زرار، أو رجوع): العدسة بتزحلق بنابض السفر.
+      _aim(_lens, _centreOf(widget.index), _travelR, _travelD);
     }
   }
 
-  double get _cur => _from + (_to - _from) * Curves.easeOutCubic.transform(_c.value);
-
   @override
   void dispose() {
-    _c.dispose();
+    _ticker?.dispose();
     super.dispose();
   }
 
@@ -1125,102 +1274,144 @@ class _GlassTabBarState extends State<GlassTabBar> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final n = widget.items.length;
+    _rtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
       padding: const EdgeInsets.fromLTRB(GlassTabBar.sideInset, 0, GlassTabBar.sideInset, GlassTabBar.bottomGap),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 45, sigmaY: 45),
-          child: Container(
-            height: GlassTabBar.barHeight,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
+      child: LayoutBuilder(builder: (ctx, cons) {
+        final w = cons.maxWidth;
+        if ((w - _width).abs() > 0.5) {
+          _width = w;
+          _slot = w / (n == 0 ? 1 : n);
+          _ready = false;
+        }
+        if (!_ready) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _lens.jumpTo(_centreOf(widget.index));
+            setState(() => _ready = true);
+          });
+        }
+        return Listener(
+          onPointerDown: (e) {
+            _fingers++;
+            if (_fingers > 1) {
+              _cancelled = true;
+              _settleBack();
+              return;
+            }
+            _press(e.localPosition.dx);
+          },
+          onPointerMove: (e) {
+            if (_fingers != 1) return;
+            _drag(e.localPosition.dx);
+          },
+          onPointerUp: (e) {
+            _fingers = math.max(0, _fingers - 1);
+            _release(e.localPosition.dx, e.localPosition.dy, true);
+          },
+          onPointerCancel: (e) {
+            _fingers = math.max(0, _fingers - 1);
+            _settleBack();
+          },
+          child: Transform.scale(
+            scale: _flex.x,
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-              border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
-            ),
-            child: LayoutBuilder(builder: (ctx, cons) {
-              final slot = cons.maxWidth / n;
-              return AnimatedBuilder(
-                animation: _c,
-                builder: (ctx2, _) {
-                  final t = Curves.easeOutCubic.transform(_c.value);
-                  final pos = _from + (_to - _from) * t;
-                  // بتتمد بين الخانتين وهي ماشية وترجع لطولها في الآخر
-                  final stretch = (pos - pos.roundToDouble()).abs() * 2 * slot;
-                  final w = GlassTabBar.pillW + stretch;
-                  final cx = slot * pos + slot / 2;
-                  final left = cx - w / 2;
-                  return Stack(children: [
-                    PositionedDirectional(
-                      start: left, top: 11,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(GlassTabBar.pillH / 2),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                          child: Container(
-                            width: w, height: GlassTabBar.pillH,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: dark ? 0.13 : 0.45),
-                              borderRadius: BorderRadius.circular(GlassTabBar.pillH / 2),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 0.9),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Row(children: [
-                      for (var i = 0; i < n; i++)
-                        Expanded(
-                          child: Semantics(
-                            selected: i == widget.index,
-                            button: true,
-                            label: widget.items[i].label,
-                            child: InkWell(
-                              onTap: () => widget.onSelect(i),
-                              borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Stack(clipBehavior: Clip.none, children: [
-                                    Icon(
-                                      i == widget.index ? widget.items[i].activeIcon : widget.items[i].icon,
-                                      size: 26,
-                                      color: i == widget.index ? Colors.white : const Color(0xFF9AA3B2),
-                                    ),
-                                    if (widget.items[i].badge > 0)
-                                      PositionedDirectional(
-                                        top: -4, start: -8,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                          decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(8)),
-                                          child: Text('${widget.items[i].badge}',
-                                              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white)),
-                                        ),
-                                      ),
-                                  ]),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    widget.items[i].label,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: i == widget.index ? Colors.white : const Color(0xFF9AA3B2),
-                                      fontWeight: i == widget.index ? FontWeight.w700 : FontWeight.w500,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 45, sigmaY: 45),
+                child: Container(
+                  height: GlassTabBar.barHeight,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: dark ? 0.09 : 0.55),
+                    borderRadius: BorderRadius.circular(GlassTabBar.barHeight / 2),
+                    border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.65), width: 0.9),
+                  ),
+                  child: Builder(
+                    builder: (ctx2) {
+                      final lift = _lift.x.clamp(0.0, 1.0);
+                      final lensX = _ready ? _lens.x : _centreOf(widget.index);
+                      final s = (lensX - _slot / 2) / _slot;
+                      final stretch = (s - s.roundToDouble()).abs() * 2 * _slot;
+                      final lw = GlassTabBar.pillW + stretch + 2 * _liftOutset * lift;
+                      final lh = GlassTabBar.pillH + 2 * _liftOutset * lift;
+                      final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
+                      return Stack(children: [
+                        PositionedDirectional(
+                          start: lensX - lw / 2,
+                          top: 11 - _liftOutset * lift,
+                          child: IgnorePointer(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(lh / 2),
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 22 + 6 * lift, sigmaY: 22 + 6 * lift),
+                                child: Container(
+                                  width: lw,
+                                  height: lh,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: (dark ? 0.13 : 0.45) * (1 - 0.35 * lift)),
+                                    borderRadius: BorderRadius.circular(lh / 2),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.18 + 0.30 * lift),
+                                      width: 0.9,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                    ]),
-                  ]);
-                },
-              );
-            }),
+                        Row(children: [
+                          for (var i = 0; i < n; i++)
+                            Expanded(
+                              child: Semantics(
+                                selected: i == widget.index,
+                                button: true,
+                                label: widget.items[i].label,
+                                onTap: () => widget.onSelect(i),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Stack(clipBehavior: Clip.none, children: [
+                                      Icon(
+                                        i == active ? widget.items[i].activeIcon : widget.items[i].icon,
+                                        size: 26 * (i == active ? 1 + (_liftMagnify - 1) * lift : 1),
+                                        color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                      ),
+                                      if (widget.items[i].badge > 0)
+                                        PositionedDirectional(
+                                          top: -4, start: -8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                            decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(8)),
+                                            child: Text('${widget.items[i].badge}',
+                                                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white)),
+                                          ),
+                                        ),
+                                    ]),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      widget.items[i].label,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: i == active ? Colors.white : const Color(0xFF9AA3B2),
+                                        fontWeight: i == active ? FontWeight.w700 : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ]),
+                      ]);
+                    },
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
