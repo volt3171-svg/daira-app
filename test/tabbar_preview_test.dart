@@ -15,7 +15,7 @@ const tabs = [
   GlassTabItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'شات', badge: 3),
   GlassTabItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: 'الكتاب'),
   GlassTabItem(icon: Icons.sports_soccer_outlined, activeIcon: Icons.sports_soccer, label: 'الكورة'),
-  GlassTabItem(icon: Icons.more_horiz_rounded, activeIcon: Icons.more_horiz_rounded, label: 'المزيد'),
+  GlassTabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'البروفايل'),
 ];
 
 Widget homePanel() => ClipRRect(
@@ -76,14 +76,14 @@ Widget morePanel() => ClipRRect(
             ),
           ]),
         )),
-        Positioned(left: 0, right: 0, bottom: 0, child: GlassTabBar(items: tabs, index: 4, onSelect: (_) {})),
+        Positioned(left: 0, right: 0, bottom: 0, child: GlassTabBar(items: tabs, index: 1, onSelect: (_) {})),
       ]),
     );
 
 void main() {
   testWidgets('glass tab bar + more list', (t) async {
     await loadPreviewFonts();
-    t.view.physicalSize = const Size(820 * 3, 880 * 3);
+    t.view.physicalSize = const Size(404 * 3, 880 * 3);
     t.view.devicePixelRatio = 3.0;
     addTearDown(t.view.reset);
 
@@ -101,11 +101,7 @@ void main() {
             backgroundColor: const Color(0xFF0B0E13),
             body: Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Expanded(child: homePanel()),
-                const SizedBox(width: 12),
-                Expanded(child: morePanel()),
-              ]),
+              child: homePanel(),
             ),
           ),
         ),

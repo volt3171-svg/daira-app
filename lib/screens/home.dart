@@ -23,19 +23,22 @@ class _HomeScreenState extends State<HomeScreen> {
     final s = context.watch<AppState>();
     final tabs = [HomeTab(), ChatsTab2(), StudyTab(), FootballTab(), ProfileTab()];
     return Scaffold(
+      // المحتوى بيمشي تحت الشريط الزجاجي العايم، والشريط نفسه شفاف حواليه
+      extendBody: true,
       body: Stack(children: [
         IndexedStack(index: tab, children: tabs),
-        if (tab == 0) const Positioned(right: 16, bottom: 16, child: AssistantButton()),
+        if (tab == 0)
+          Positioned(right: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),
       ]),
-      bottomNavigationBar: DairaNavBar(
+      bottomNavigationBar: GlassTabBar(
         index: tab,
         onSelect: (i) => setState(() => tab = i),
         items: [
-          DairaNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: T('home_word')),
-          DairaNavItem(icon: Icons.chat_bubble_outline_rounded, selectedIcon: Icons.chat_bubble_rounded, label: T('chat_word'), badge: s.unreadTotal),
-          DairaNavItem(icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book_rounded, label: T('ev_study')),
-          DairaNavItem(icon: Icons.sports_soccer_outlined, selectedIcon: Icons.sports_soccer_rounded, label: T('football')),
-          DairaNavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: T('profile')),
+          GlassTabItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: T('home_word')),
+          GlassTabItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: T('chat_word'), badge: s.unreadTotal),
+          GlassTabItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: T('ev_study')),
+          GlassTabItem(icon: Icons.sports_soccer_outlined, activeIcon: Icons.sports_soccer, label: T('football')),
+          GlassTabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: T('profile')),
         ],
       ),
     );
