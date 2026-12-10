@@ -1109,9 +1109,10 @@ class GlassTabBar extends StatefulWidget {
   static const double bottomGap = 12;
   static const double totalHeight = barHeight + bottomGap;
 
-  /// مقاس لوحة الاختيار وقت الراحة.
-  static const double pillW = 42;
-  static const double pillH = 34;
+  /// مقاس لوحة الاختيار وقت الراحة: بتحضن الأيقونة والاسم مع هامش صغير فوق وتحت.
+  static const double pillH = 56;
+  static const double pillTop = 12;
+  static const double pillMinW = 44;
 
   const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect});
 
@@ -1143,6 +1144,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   Duration _lastTick = Duration.zero;
 
   double _width = 0;
+  double _plateW = 0;
   double _slot = 0;
   bool _rtl = true;
   bool _ready = false;
@@ -1255,6 +1257,23 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     _aim(_flex, 1, _flexReleaseR, _flexReleaseD);
   }
 
+  /// عرض اللوحة = أعرض اسم في الشريط + هامش، وبحد أقصى عرض الخانة ناقص ٨.
+  double _measurePlate() {
+    var widest = 0.0;
+    for (final it in widget.items) {
+      final tp = TextPainter(
+        text: TextSpan(text: it.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+        textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      if (tp.width > widest) widest = tp.width;
+    }
+    final wanted = widest + 18 < GlassTabBar.pillMinW ? GlassTabBar.pillMinW : widest + 18;
+    final cap = _slot > 8 ? _slot - 8 : _slot;
+    return wanted > cap ? cap : wanted;
+  }
+
   @override
   void didUpdateWidget(GlassTabBar old) {
     super.didUpdateWidget(old);
@@ -1283,7 +1302,9 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
           _width = w;
           _slot = w / (n == 0 ? 1 : n);
           _ready = false;
+          _plateW = 0;
         }
+        if (_plateW == 0) _plateW = _measurePlate();
         if (!_ready) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -1330,15 +1351,16 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     builder: (ctx2) {
                       final lift = _lift.x.clamp(0.0, 1.0);
                       final lensX = _ready ? _lens.x : _centreOf(widget.index);
+                      final plateW = _plateW > 0 ? _plateW : GlassTabBar.pillMinW;
                       final s = (lensX - _slot / 2) / _slot;
                       final stretch = (s - s.roundToDouble()).abs() * 2 * _slot;
-                      final lw = GlassTabBar.pillW + stretch + 2 * _liftOutset * lift;
+                      final lw = plateW + stretch + 2 * _liftOutset * lift;
                       final lh = GlassTabBar.pillH + 2 * _liftOutset * lift;
                       final active = lift > 0.02 ? (_hover ?? widget.index) : widget.index;
                       return Stack(children: [
                         PositionedDirectional(
                           start: lensX - lw / 2,
-                          top: 11 - _liftOutset * lift,
+                          top: GlassTabBar.pillTop - _liftOutset * lift,
                           child: IgnorePointer(
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(lh / 2),
