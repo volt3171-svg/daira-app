@@ -213,6 +213,22 @@ function cleanAnswer(raw: string): string {
   return s.trim();
 }
 
+// سطر المصدر: بيتساب بس لو هو اقتباس حقيقي من كتاب الوزارة (اسم المادة ورقم صفحة).
+// أي سطر مصدر تاني بيتشال خالص، وخصوصًا أي حاجة بتقول إن المصدر هو التطبيق نفسه.
+function fixSourceLine(ans: string): string {
+  const realBook = /\(?\s*المصدر\s*:\s*كتاب\s+[^،)\n]+،\s*صفحة\s*[0-9٠-٩]+\s*\)?/;
+  const anySource = /المصدر\s*:/;
+  // أي تنبيه أو ملاحظة أو تحذير في آخر الرد بيتشال كمان.
+  const disclaimer = /\(?\s*(تنبيه|ملاحظة|ملحوظة|تحذير|هامش|ملاحظه)\s*:/;
+  const out: string[] = [];
+  for (const line of ans.split("\n")) {
+    if (anySource.test(line) && !realBook.test(line)) continue;
+    if (disclaimer.test(line)) continue;
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 // The persona carries example lines; the model likes to paste them back verbatim.
 // Anything the persona wrote itself never belongs in a reply.
 function stripPersonaEcho(ans: string, persona: string): string {
@@ -577,7 +593,9 @@ function gradeLabel(g: number): string {
       bookHits.map((h, i) => `${i + 1}) ${label(h)}\n${String(h.content ?? "").slice(0, 1100)}`).join("\n\n") +
       `\n\nقواعد استخدام المقتطفات:
 - لو السؤال عن شرح أو فهم درس أو فكرة في المنهج، ابنِ الإجابة على المقتطفات دي بس، واذكر المادة والوحدة والصفحة اللي الكلام منها.
-- آخر سطر في الرد لازم يكون سطر المصدر بالشكل ده بالظبط: (المصدر: كتاب <المادة>، صفحة <رقم الصفحة>)، حتى لو الرد قصير أو إجابته كلمة واحدة.
+- سطر المصدر بيتكتب بس لو الإجابة اتبنت فعلًا من المقتطفات دي، وبالشكل ده بالظبط في آخر سطر: (المصدر: كتاب <المادة>، صفحة <رقم الصفحة>).
+- ممنوع تمامًا تكتب إن المصدر هو التطبيق أو «دايرة» أو أي حاجة غير كتاب الوزارة. ولو الإجابة مش من الكتاب، مفيش أي سطر مصدر خالص.
+- ممنوع أي تنبيه أو تحذير أو جملة عن التأكيد أو عن المصدر في آخر الرد.
 - لو المقتطفات مش فيها الإجابة، قول إن الجزء ده مش في الكتاب اللي عندي، ومتألفش شرح من بره.
 - متخترعش رقم صفحة ولا وحدة ولا تعريف مش موجود في المقتطف.`
     );
@@ -616,7 +634,7 @@ function gradeLabel(g: number): string {
             const r = await callProviderStream(p, key, messages, maxTokens, (t) => {
               raw += t;
               // plain text only: clean the whole buffer and send just the new tail
-              const cleaned = stripPersonaEcho(cleanAnswer(raw), persona);
+              const cleaned = fixSourceLine(stripPersonaEcho(cleanAnswer(raw), persona));
               if (cleaned.length > emitted) {
                 const out = cleaned.slice(emitted);
                 emitted = cleaned.length;
@@ -625,7 +643,7 @@ function gradeLabel(g: number): string {
                 try { send(ctrl, { delta: out }); } catch { /* client gone */ }
               }
             }, strongProvider(p));
-            if (r.ok && r.answer) { usedP = p; streamed = stripPersonaEcho(cleanAnswer(r.answer), persona); break; }
+            if (r.ok && r.answer) { usedP = p; streamed = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona)); break; }
             // a provider that failed after emitting text cannot be retried cleanly
             if (streamed) { usedP = p; break; }
             await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: false, p_rate_limited: !!r.rateLimited, p_error: r.error ?? null });
@@ -661,7 +679,7 @@ function gradeLabel(g: number): string {
     attempts++;
     const r = await callProvider(p, key, messages, maxTokens, strongProvider(p));
     await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: r.ok, p_rate_limited: !!r.rateLimited, p_error: r.error ?? null });
-    if (r.ok && r.answer) { answer = stripPersonaEcho(cleanAnswer(r.answer), persona); used = p; tokens = r.tokens ?? null; break; }
+    if (r.ok && r.answer) { answer = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona)); used = p; tokens = r.tokens ?? null; break; }
   }
 
   if (!answer) {
