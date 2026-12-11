@@ -628,6 +628,22 @@ class Api {
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  // ---- صوت غرف المذاكرة (LiveKit)
+  Future<Map<String, dynamic>> voiceConfig() async =>
+      Map<String, dynamic>.from((await rpc('voice_config')) as Map);
+
+  /// توكن المكالمة بيطلع من السيرفر بالسر، ومش بيوصل للتطبيق أبداً.
+  Future<Map<String, dynamic>> voiceToken(int room) async {
+    try {
+      final res = await sb.functions.invoke('voice-token', body: {'room': room});
+      final d = res.data;
+      if (d is Map) return Map<String, dynamic>.from(d);
+      return {'error': 'bad_response'};
+    } catch (e) {
+      return {'error': '$e'};
+    }
+  }
+
   Future<Map<String, dynamic>> aiSend({int? conversationId, required String message, String? pdfBase64, String? imageDataUrl, List<Map<String, dynamic>>? attachments}) async {
     try {
       final res = await sb.functions.invoke('ai-chat', body: {

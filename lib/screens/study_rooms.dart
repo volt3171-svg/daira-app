@@ -6,6 +6,7 @@ import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
 import 'voice_room.dart';
+import 'voice_live.dart';
 
 /// رسالة خطأ مفهومة لأخطاء الغرف.
 String roomErr(AppState s, Object e) {
@@ -429,7 +430,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             tooltip: s.t('room_voice'),
             icon: const Icon(Icons.mic_rounded),
             onPressed: () => Navigator.push(context, MaterialPageRoute(
-              builder: (_) => VoiceRoomScreen(roomId: widget.roomId, title: '${r?['name'] ?? ''}'),
+              builder: (_) => VoiceLiveScreen(roomId: widget.roomId, title: '${r?['name'] ?? ''}'),
             )),
           ),
           IconButton(tooltip: s.t('room_leave'), icon: const Icon(Icons.logout_rounded), onPressed: busy ? null : _leave),
