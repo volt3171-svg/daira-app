@@ -10,7 +10,6 @@ import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.net.Uri
@@ -80,8 +79,9 @@ class OverlayBubbleService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
             .putExtra("open_room", room).putExtra("open_room_title", title),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            Notification.Builder(this, CH_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
+        val b: Notification.Builder =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CH_ID)
+            else Notification.Builder(this)
         return b.setContentTitle("إنت في غرفة صوت")
             .setContentText("دوس ترجع للغرفة")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
@@ -117,10 +117,13 @@ class OverlayBubbleService : Service() {
         var touchX = 0f
         var touchY = 0f
         var moved = false
+        var downAt = 0L
+        var closed = false
         v.setOnTouchListener { _, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    startX = p.x; startY = p.y; touchX = e.rawX; touchY = e.rawY; moved = false; true
+                    startX = p.x; startY = p.y; touchX = e.rawX; touchY = e.rawY
+                    moved = false; closed = false; downAt = System.currentTimeMillis(); true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (e.rawX - touchX).toInt(); val dy = (e.rawY - touchY).toInt()
@@ -130,13 +133,14 @@ class OverlayBubbleService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) openRoom()
+                    val held = System.currentTimeMillis() - downAt
+                    if (!moved && held > 600) { closed = true; stopSelf() }
+                    else if (!moved) openRoom()
                     true
                 }
                 else -> false
             }
         }
-        v.setOnLongClickListener { stopSelf(); true }
         wm?.addView(v, p)
         bubble = v
         params = p
