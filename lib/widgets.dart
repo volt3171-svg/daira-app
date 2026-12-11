@@ -246,8 +246,8 @@ class FramedAvatar extends StatelessWidget {
 /// سطح الزر في وضع الزجاج: بلور حقيقي للي وراه، طبقة فاتحة شفافة بلمسة خضراء،
 /// وحد شعري فاتح من فوق. مفيش أي تعبئة مصمتة.
 Widget _glassButtonFace(BorderRadius shape, Widget child) {
-  return Stack(fit: StackFit.expand, children: [
-    ClipRRect(
+  return Stack(children: [
+    Positioned.fill(child: ClipRRect(
       borderRadius: shape,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
@@ -263,11 +263,11 @@ Widget _glassButtonFace(BorderRadius shape, Widget child) {
           ))),
         ]),
       ),
-    ),
-    DecoratedBox(decoration: BoxDecoration(
+    )),
+    Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
       borderRadius: shape,
       border: Border.all(color: Colors.white.withValues(alpha: 0.42), width: 1),
-    )),
+    ))),
     child,
   ]);
 }
