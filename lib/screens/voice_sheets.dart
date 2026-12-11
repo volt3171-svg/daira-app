@@ -121,12 +121,12 @@ class VoiceReactionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SheetFrame(title: 'تفاعل', maxHeight: 220, child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 26),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         for (final e in emojis) GestureDetector(onTap: () => onPick(e),
-          child: Container(width: 48, height: 48, alignment: Alignment.center,
+          child: Container(width: 44, height: 44, alignment: Alignment.center,
             decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x14FFFFFF), border: Border.all(color: const Color(0x1FFFFFFF))),
-            child: Text(e, style: const TextStyle(fontSize: 24, fontFamily: 'EmojiPreview')))),
+            child: Text(e, style: const TextStyle(fontSize: 22, fontFamily: 'EmojiPreview')))),
       ]),
     ));
   }

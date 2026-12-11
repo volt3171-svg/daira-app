@@ -20,6 +20,7 @@ import 'screens/settings_v2.dart';
 import 'package:app_links/app_links.dart';
 import 'widgets.dart';
 import 'bubble.dart';
+import 'room_session.dart';
 import 'screens/voice_live.dart';
 
 /// Screenshot builds only: opens one screen directly. Off in normal builds.
@@ -43,7 +44,7 @@ void main() {
   // الأيقونة العايمة: تدوس عليها تفتح الغرفة اللي إنت فيها.
   RoomBubble.init();
   RoomBubble.onOpenRoom = (room, title) {
-    if (room <= 0) return;
+    if (room <= 0 || RoomSession.screenOpen) return;
     navKey.currentState?.push(MaterialPageRoute(
       builder: (_) => VoiceLiveScreen(roomId: room, title: title)));
   };

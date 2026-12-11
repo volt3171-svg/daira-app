@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../bubble.dart';
+import '../room_session.dart';
 import '../widgets.dart';
 import 'voice_sheets.dart';
 
@@ -56,16 +57,27 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   @override
   void initState() {
     super.initState();
-    _start();
+    RoomSession.screenOpen = true;
+    if (RoomSession.matches(widget.roomId)) {
+      // رجع من الأيقونة العايمة والمكالمة شغالة: بنكمل عليها بدل ما نعمل واحدة جديدة.
+      final r = RoomSession.room!;
+      room = r;
+      muted = RoomSession.muted;
+      connecting = false;
+      _events = r.createListener()..on<DataReceivedEvent>(_onData);
+      _loadDetail(first: true);
+      _poll = Timer.periodic(const Duration(seconds: 6), (_) => _loadDetail());
+    } else {
+      _start();
+    }
   }
 
   @override
   void dispose() {
+    RoomSession.screenOpen = false;
     _poll?.cancel();
     _events?.dispose();
-    room?.disconnect();
-    room?.dispose();
-    RoomBubble.hide();
+    // المكالمة بتكمل شغالة لو الشاشة اتقفلت، والقفل الحقيقي في _leave.
     super.dispose();
   }
 
@@ -77,10 +89,10 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       if (!mounted) return;
       final notes = ((d['notes'] as List?) ?? const []).cast<Map>().map((e) {
         final m = Map<String, dynamic>.from(e);
-        m['time'] = _hmt('${m['created_at'] ?? ''}');
-        m['name'] = '${m['name'] ?? m['user_name'] ?? 'عضو'}';
+        m['time'] = _hmt('${m['at'] ?? m['created_at'] ?? ''}');
+        m['name'] = '${m['name'] ?? 'عضو'}';
         return m;
-      }).toList();
+      }).toList().reversed.toList();
       final newest = notes.isEmpty ? 0 : (notes.last['id'] as num).toInt();
       setState(() {
         _detail = d;
@@ -156,6 +168,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       await r.localParticipant?.setMicrophoneEnabled(true);
       if (!mounted) return;
       _events = r.createListener()..on<DataReceivedEvent>(_onData);
+      RoomSession.keep(r, widget.roomId, widget.title);
       setState(() { room = r; connecting = false; });
       await _loadDetail(first: true);
       _poll = Timer.periodic(const Duration(seconds: 6), (_) => _loadDetail());
@@ -208,7 +221,11 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
 
   void _sheet(Widget child) {
     showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-      builder: (_) => child);
+      useSafeArea: false,
+      builder: (c) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+        child: child,
+      ));
   }
 
   void _openChat() {
@@ -257,11 +274,14 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     if (r == null) return;
     final on = !muted;
     await r.localParticipant?.setMicrophoneEnabled(!on);
+    RoomSession.muted = on;
     if (mounted) setState(() => muted = on);
   }
 
   Future<void> _leave() async {
-    await room?.disconnect();
+    _events?.dispose();
+    _events = null;
+    await RoomSession.leave();
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -505,7 +525,7 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
             ],
             if (widget.pinned.isNotEmpty) ...[
               SizedBox(height: g3),
-              _PinnedBar(text: widget.pinned, by: widget.pinnedBy),
+              GestureDetector(onTap: widget.onChat, child: _PinnedBar(text: widget.pinned, by: widget.pinnedBy)),
             ],
           ],
         ]),
