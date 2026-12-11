@@ -26,6 +26,12 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
+        // الأجهزة القديمة بمعمارية ٣٢ بت مش مستهدفة، ومكتبة المكالمات بتحط نسخ
+        // من ملفاتها لكل معمارية فبتكبر الـAPK من غير داعي.
+        ndk {
+            abiFilters.clear()
+            abiFilters.add("arm64-v8a")
+        }
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
