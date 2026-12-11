@@ -417,7 +417,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final s = context.watch<AppState>();
     if (u == null) return Scaffold(appBar: AppBar(), body: Center(child: err != null ? Text(err!) : const CircularProgressIndicator()));
     final blocked = u!['blocked'] == true;
-    return Scaffold(appBar: AppBar(), body: ListView(padding: const EdgeInsets.all(16), children: [
+    return Scaffold(appBar: AppBar(actions: [
+      if (s.isSuperAdmin) IconButton(
+        tooltip: s.t('adm_user_actions'),
+        icon: const Icon(Icons.admin_panel_settings_rounded),
+        onPressed: () async {
+          final done = await showModalBottomSheet<bool>(
+            context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+            builder: (_) => AdminUserActions(userId: widget.userId, name: '${u!['name'] ?? ''}'));
+          if (done == true) load();
+        }),
+      const SizedBox(width: 6),
+    ]), body: ListView(padding: const EdgeInsets.all(16), children: [
       Center(child: Avatar(photo: u!['photo'], name: u!['name'], size: 96)), const SizedBox(height: 12),
       Text(u!['name'], textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
       if ((u!['bio'] ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(u!['bio'], textAlign: TextAlign.center)),
@@ -448,6 +459,147 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 }
 
+
+/// إجراءات سريعة للأدمن على أي حساب: زيادة أو خصم نقط، وتغيير الخطة.
+/// الصلاحية بتتحاسب على السيرفر كمان، مش في الواجهة بس.
+class AdminUserActions extends StatefulWidget {
+  final String userId;
+  final String name;
+  const AdminUserActions({super.key, required this.userId, required this.name});
+  @override
+  State<AdminUserActions> createState() => _AdminUserActionsState();
+}
+
+class _AdminUserActionsState extends State<AdminUserActions> {
+  Map<String, dynamic>? d;
+  bool busy = false;
+  String plan = 'free';
+  final _days = TextEditingController(text: '30');
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  @override
+  void dispose() { _days.dispose(); super.dispose(); }
+
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    try {
+      final r = await s.api.adminUserDetail(widget.userId);
+      if (mounted) setState(() { d = r; plan = '${r['plan'] ?? 'free'}'; });
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
+  Future<void> _points(bool give) async {
+    final s = context.read<AppState>();
+    final amount = TextEditingController();
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: Text(s.t(give ? 'adm_give_points' : 'adm_take_points')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: amount, autofocus: true, keyboardType: TextInputType.number,
+          decoration: InputDecoration(hintText: s.t('adm_points_amount'))),
+        const SizedBox(height: 8),
+        TextField(controller: reason, maxLines: 2,
+          decoration: InputDecoration(hintText: s.t('adm_points_reason'))),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('adm_apply'))),
+      ],
+    ));
+    if (ok != true) return;
+    final n = int.tryParse(amount.text.trim()) ?? 0;
+    final why = reason.text.trim();
+    if (n <= 0 || why.length < 2) { if (mounted) toast(context, s.t('adm_points_reason'), kind: ToastKind.error); return; }
+    setState(() => busy = true);
+    try {
+      await s.api.adminAdjustPoints(widget.userId, give ? n : -n, why);
+      if (mounted) toast(context, s.t('adm_points_done'), kind: ToastKind.done);
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _setPlan() async {
+    final s = context.read<AppState>();
+    setState(() => busy = true);
+    try {
+      await s.api.adminSetPlan(widget.userId, plan, int.tryParse(_days.text.trim()) ?? 30);
+      if (mounted) toast(context, s.t('adm_plan_done'), kind: ToastKind.done);
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final points = (d?['points'] as num?)?.toInt();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: GlassPanel(
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.admin_panel_settings_rounded, size: 20, color: kAmber),
+            const SizedBox(width: 8),
+            Expanded(child: Text(s.t('adm_user_actions'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+            IconButton(onPressed: () => Navigator.pop(context, busy), icon: const Icon(Icons.close_rounded)),
+          ]),
+          Text(widget.name, style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: _kv(context, s.t('adm_points_label'), points == null ? '—' : '$points')),
+            Expanded(child: _kv(context, s.t('adm_plan_now'), s.t('adm_plan_$plan'))),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+              onPressed: busy ? null : () => _points(true),
+              icon: const Icon(Icons.add_rounded), label: Text(s.t('adm_give_points')))),
+            const SizedBox(width: 10),
+            Expanded(child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: kDanger),
+              onPressed: busy ? null : () => _points(false),
+              icon: const Icon(Icons.remove_rounded), label: Text(s.t('adm_take_points')))),
+          ]),
+          const SizedBox(height: 16),
+          Text(s.t('adm_plan_set'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (final p in ['free', 'plus', 'pro']) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(
+              label: Text(s.t('adm_plan_$p')), selected: plan == p, onSelected: (_) => setState(() => plan = p))),
+          ]),
+          if (plan == 'plus') Padding(padding: const EdgeInsets.only(top: 8), child: TextField(
+            controller: _days, keyboardType: TextInputType.number,
+            decoration: InputDecoration(hintText: s.t('adm_plan_days')))),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+            onPressed: busy ? null : _setPlan,
+            child: Text(s.t('adm_apply'))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _kv(BuildContext c, String k, String v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(k, style: TextStyle(fontSize: 11.5, color: Theme.of(c).hintColor)),
+    const SizedBox(height: 2),
+    Text(v, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+  ]);
+}
 
 /// سويتش شكل التطبيق: زجاج أو عادي. الاختيار بيتحفظ وبيتطبق فوراً.
 Widget _lookSwitch(BuildContext c, AppState s) {

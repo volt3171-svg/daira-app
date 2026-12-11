@@ -519,6 +519,12 @@ class Api {
   Future<int> adminAdjustPoints(String userId, int delta, String reason) async =>
       ((await rpc('admin_adjust_points', {'p_id': userId, 'p_delta': delta, 'p_reason': reason})) as num).toInt();
 
+  Future<Map<String, dynamic>> adminUserDetail(String userId) async =>
+      Map<String, dynamic>.from((await rpc('admin_user_detail', {'p_id': userId})) as Map);
+
+  Future<Map<String, dynamic>> adminSetPlan(String userId, String plan, [int days = 30]) async =>
+      Map<String, dynamic>.from((await rpc('admin_set_plan', {'p_user': userId, 'p_plan': plan, 'p_days': days})) as Map);
+
   Future<List<Map<String, dynamic>>> adminListUsers(String q) async {
     final r = await rpc('admin_list_users', {'p_q': q});
     return (r as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
