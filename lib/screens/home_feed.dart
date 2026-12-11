@@ -111,7 +111,8 @@ class _HomeTabState extends State<HomeTab> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SafeArea(child: GlassBackground(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: EdgeInsets.fromLTRB(16, 6, 16, gGlass.value ? 104 + 62 + 16 : 104), children: [
+      // الخلفية بتغطي الشاشة كلها لتحت الشريط العايم، والحشو بيدخل جواها
+      body: GlassBackground(child: SafeArea(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: EdgeInsets.fromLTRB(16, 6, 16, gGlass.value ? 104 + 62 + 16 : 104), children: [
 
         // هيدر
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
