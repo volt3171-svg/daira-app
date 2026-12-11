@@ -24,8 +24,8 @@ Future<void> loadPreviewFonts() async {
 }
 
 /// نفس ثيم التطبيق، بس بخط عربي واحد لكل الأوزان لأن هارنس الاختبار مابيسجّلش أوزان.
-ThemeData harnessTheme() {
-  final t = buildTheme(Brightness.dark, step: 2);
+ThemeData harnessTheme({Brightness brightness = Brightness.dark}) {
+  final t = buildTheme(brightness, step: brightness == Brightness.dark ? 2 : 0);
   const ar = TextStyle(fontFamily: kAppFont, fontFamilyFallback: ['Noto Sans Arabic', 'Noto Sans'], fontWeight: FontWeight.w700);
   TextStyle? norm(TextStyle? st) => st?.copyWith(
       fontFamily: kAppFont,

@@ -102,6 +102,7 @@ PageTransitionsTheme _bgTransitions() {
 
 ThemeData buildTheme(Brightness b, {int step = 2}) {
   final dark = b == Brightness.dark;
+  final light = !dark;
   final i = step < 0 ? 0 : (step > 2 ? 2 : step);
   final bg = dark ? kBgSteps[i] : kBgSteps[0];
   final card = dark ? kCardSteps[i] : kCardSteps[0];
@@ -117,32 +118,32 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
     cardTheme: CardThemeData(
-        color: gGlass.value ? Colors.white.withValues(alpha: GlassStyle.fill) : card,
+        color: gGlass.value ? Colors.white.withValues(alpha: light ? 0.86 : GlassStyle.fill) : card,
         elevation: 0, margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1) : BorderSide.none,
+          side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14), width: 1) : BorderSide.none,
         )),
     // في وضع الزجاج: الشرائح والحوارات والشيتس كلها نفس عيلة الزجاج
     chipTheme: ChipThemeData(
-      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: 0.06) : card,
+      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: light ? 0.80 : 0.06) : card,
       selectedColor: kPrimary,
-      side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14)) : BorderSide.none,
+      side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: gGlass.value ? const Color(0xF20C1114) : card,
+      backgroundColor: gGlass.value ? (light ? const Color(0xFFFDFBF5) : const Color(0xF20C1114)) : card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14)) : BorderSide.none,
+        side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: gGlass.value ? const Color(0xF20C1114) : card,
+      backgroundColor: gGlass.value ? (light ? const Color(0xFFFDFBF5) : const Color(0xF20C1114)) : card,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.14)) : BorderSide.none,
+        side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
       ),
     ),
     // ستايل واحد لكل حقول الكتابة في التطبيق: حواف مدورة، تعبئة ناعمة، ومفيش

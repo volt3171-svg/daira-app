@@ -37,6 +37,29 @@ class SettingsV2 extends StatelessWidget {
           Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5)),
         ]);
 
+    // صف شكل التطبيق: عرض بس — أيقونة شرارة والقيمة (زجاج). مفيش اختيارات تانية.
+    Widget look() => Column(children: [
+          InkWell(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppearanceScreen())),
+            child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 14, 12),
+            child: Row(children: [
+              const Icon(Icons.auto_awesome_rounded, size: 18, color: kMint),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(T('appearance'), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 3),
+                  Text(T('glass_word'), style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                ]),
+              ),
+              Icon(Icons.chevron_left_rounded, color: t.hintColor, size: 22),
+            ]),
+          ),
+          ),
+          Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5)),
+        ]);
+
     Widget link(String title, String? value, VoidCallback tap) => Column(children: [
           InkWell(
             onTap: tap,
@@ -69,8 +92,7 @@ class SettingsV2 extends StatelessWidget {
         ])),
         const SizedBox(height: 12),
         GlassGroup(child: Column(children: [
-        link(T('appearance'), [T('light_word'), T('dark_word'), T('dark_strong')][s.appearance.clamp(0, 2)],
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppearanceScreen()))),
+        look(),
         link(T('language'), s.lang == 'en' ? 'English' : 'العربية', () => s.setLang(s.lang == 'en' ? 'ar' : 'en')),
         link(T('change_email'), '${s.me?['email'] ?? ''}',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeEmailScreen()))),
@@ -144,8 +166,7 @@ class ContactScreen extends StatelessWidget {
   }
 }
 
-
-/// شكل التطبيق: تلات اختيارات بالاسم، والمعاينة الحقيقية هي الشاشة نفسها لأن الثيم بيتغير فوراً.
+/// شكل التطبيق: اختيارين — فاتح وداكن. المعاينة الحقيقية هي الشاشة نفسها لأن الثيم بيتغير فوراً.
 class AppearanceScreen extends StatelessWidget {
   AppearanceScreen({super.key});
 
@@ -153,15 +174,16 @@ class AppearanceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    final names = [T('light_word'), T('dark_word'), T('dark_strong')];
-    final subs = [T('light_sub'), T('theme_dark_sub'), T('darkest_sub')];
+    const ids = [0, 2]; // 0 = فاتح، 2 = داكن
+    final names = [T('light_word'), T('dark_strong')];
+    final subs = [T('light_sub'), T('darkest_sub')];
 
-    Widget preview(int i) => Container(
+    Widget preview(int id) => Container(
           height: 54, width: 86,
-          decoration: BoxDecoration(color: kBgSteps[i], borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: kBgSteps[id], borderRadius: BorderRadius.circular(12)),
           padding: EdgeInsets.all(8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(height: 12, decoration: BoxDecoration(color: kCardSteps[i], borderRadius: BorderRadius.circular(4))),
+            Container(height: 12, decoration: BoxDecoration(color: kCardSteps[id], borderRadius: BorderRadius.circular(4))),
             SizedBox(height: 6),
             Align(alignment: Alignment.centerRight, child: Container(width: 26, height: 10, decoration: BoxDecoration(color: kPrimary, borderRadius: BorderRadius.circular(5)))),
           ]),
@@ -170,24 +192,24 @@ class AppearanceScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(T('appearance'))),
       body: ListView(padding: EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < ids.length; i++)
           Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Card(
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
-                onTap: () => s.setAppearance(i),
+                onTap: () => s.setAppearance(ids[i]),
                 child: Padding(
                   padding: EdgeInsets.all(12),
                   child: Row(children: [
-                    preview(i),
+                    preview(ids[i]),
                     SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(names[i], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       SizedBox(height: 3),
                       Text(subs[i], style: TextStyle(fontSize: 12.5, color: t.hintColor)),
                     ])),
-                    if (s.appearance == i) const Icon(Icons.check_circle_rounded, color: kPrimary, size: 22),
+                    if (s.appearance == ids[i]) const Icon(Icons.check_circle_rounded, color: kPrimary, size: 22),
                   ]),
                 ),
               ),
@@ -197,7 +219,6 @@ class AppearanceScreen extends StatelessWidget {
     );
   }
 }
-
 
 /// تغيير كلمة السر: بنتأكد من الحالية الأول، وبعدها بنحدّثها في Supabase.
 class ChangePasswordScreen extends StatefulWidget {

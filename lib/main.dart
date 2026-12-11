@@ -123,9 +123,9 @@ class LammetnaApp extends StatelessWidget {
       locale: Locale(s.lang == 'en' ? 'en' : 'ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-      themeMode: switch (s.themeMode) { 'light' => ThemeMode.light, 'system' => ThemeMode.system, _ => ThemeMode.dark },
-      theme: buildTheme(Brightness.light, step: s.appearance),
-      darkTheme: buildTheme(Brightness.dark, step: s.appearance),
+      themeMode: s.appearance == 0 ? ThemeMode.light : ThemeMode.dark,
+      theme: buildTheme(s.appearance == 0 ? Brightness.light : Brightness.dark, step: s.appearance == 0 ? 0 : 2),
+      darkTheme: buildTheme(Brightness.dark, step: 2),
       builder: (context, child) => WindowSafe(child: child ?? const SizedBox.shrink()),
       home: !s.ready
           ? const Scaffold(body: Center(child: DairaLoader()))

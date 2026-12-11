@@ -73,7 +73,6 @@ class ProfileTab extends StatelessWidget {
               _action(context, Icons.person_add_alt_1_rounded, T('invite_friends'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen()))),
             ]),
             const SizedBox(height: 18),
-            _lookSwitch(context, s),
             const SizedBox(height: 14),
             const _ProfileStats(),
             const SizedBox(height: 14),
@@ -599,24 +598,4 @@ class _AdminUserActionsState extends State<AdminUserActions> {
     const SizedBox(height: 2),
     Text(v, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
   ]);
-}
-
-/// سويتش شكل التطبيق: زجاج أو عادي. الاختيار بيتحفظ وبيتطبق فوراً.
-Widget _lookSwitch(BuildContext c, AppState s) {
-  final t = Theme.of(c);
-  return GlassCard(
-    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-    child: Row(children: [
-      const Icon(Icons.auto_awesome_rounded, size: 18, color: kMint),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(T('appearance'), style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(s.glass ? T('glass_word') : T('normal_word'), style: TextStyle(fontSize: 11.5, height: 1.3, color: t.hintColor)),
-        ]),
-      ),
-      InkSwitch(scale: kInkSwitchRowScale, value: s.glass, onChanged: (v) => s.setGlass(v)),
-    ]),
-  );
 }

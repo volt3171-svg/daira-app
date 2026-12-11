@@ -6,6 +6,10 @@ import 'widgets.dart';
 /// التطبيق كله بيقرا من هنا، ومفيش أي شاشة بتحتفظ بنسخة من الستايل.
 final ValueNotifier<bool> gGlass = ValueNotifier<bool>(true);
 
+/// هل الشاشة في الوضع الفاتح؟ الزجاج في الفاتح أبيض لامع بحد غامق رفيع،
+/// وفي الغامق تعبئة بيضاء شفافة بحد أبيض.
+bool glassLight(BuildContext c) => Theme.of(c).brightness == Brightness.light;
+
 /// كل أرقام وألوان الزجاج في مكان واحد.
 class GlassStyle {
   const GlassStyle._();
@@ -77,21 +81,28 @@ class GlassRimPainter extends CustomPainter {
   final double radius;
   final Color? tint;
   final double width;
-  const GlassRimPainter({required this.radius, this.tint, this.width = 1});
+  final bool dark;
+  const GlassRimPainter({required this.radius, this.tint, this.width = 1, this.dark = true});
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rr = RRect.fromRectAndRadius(rect.deflate(width / 2), Radius.circular(radius));
-    final base = tint ?? Colors.white;
+    final base = tint ?? (dark ? Colors.white : Colors.black);
     final shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [
-        base.withValues(alpha: 0.34),
-        Colors.white.withValues(alpha: 0.07),
-        Colors.white.withValues(alpha: 0.12),
-      ],
+      colors: dark
+          ? [
+              base.withValues(alpha: 0.34),
+              Colors.white.withValues(alpha: 0.07),
+              Colors.white.withValues(alpha: 0.12),
+            ]
+          : [
+              base.withValues(alpha: 0.10),
+              Colors.black.withValues(alpha: 0.055),
+              Colors.black.withValues(alpha: 0.08),
+            ],
       stops: const [0.0, 0.55, 1.0],
     ).createShader(rect);
     canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = width..shader = shader);
@@ -130,20 +141,26 @@ class GlassCard extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: gGlass,
       builder: (c, glass, _) {
+        final light = glassLight(c);
         final body = Container(
           decoration: glass
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
-                  // سكريم غامق خفيف تحت التعبئة البيضاء عشان الكارت يفضل
-                  // أغمق من الهالة اللي وراه والنص يفضل واضح.
-                  color: Colors.black.withValues(alpha: 0.12),
+                  // في الغامق: سكريم غامق خفيف تحت التعبئة البيضاء عشان الكارت
+                  // يفضل أغمق من الهالة اللي وراه. في الفاتح: كارت أبيض لامع.
+                  color: light ? null : Colors.black.withValues(alpha: 0.12),
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: fill + 0.015),
-                      Colors.white.withValues(alpha: fill * 0.55),
-                    ],
+                    colors: light
+                        ? [
+                            Colors.white.withValues(alpha: 0.88),
+                            Colors.white.withValues(alpha: 0.68),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: fill + 0.015),
+                            Colors.white.withValues(alpha: fill * 0.55),
+                          ],
                   ),
                 )
               : BoxDecoration(
@@ -153,7 +170,7 @@ class GlassCard extends StatelessWidget {
           // الإطار بيترسم على الحرف الخارجي بالظبط، والحشو جواه
           child: glass && rim
               ? CustomPaint(
-                  painter: GlassRimPainter(radius: radius, tint: tint),
+                  painter: GlassRimPainter(radius: radius, tint: tint, dark: !light),
                   child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
                 )
               : Padding(padding: padding ?? EdgeInsets.zero, child: child),
@@ -191,6 +208,7 @@ class GlassBlur extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: gGlass,
       builder: (c, glass, _) {
+        final light = glassLight(c);
         if (!glass) {
           return Container(
             decoration: BoxDecoration(color: normalColor ?? cardColorOf(c), borderRadius: BorderRadius.circular(radius)),
@@ -202,9 +220,9 @@ class GlassBlur extends StatelessWidget {
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: fill)),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.82 : fill)),
               child: CustomPaint(
-                painter: GlassRimPainter(radius: radius, tint: tint),
+                painter: GlassRimPainter(radius: radius, tint: tint, dark: !light),
                 child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
               ),
             ),
@@ -228,9 +246,10 @@ class GlassBackground extends StatelessWidget {
       builder: (c, glass, _) {
         // في الوضع العادي مفيش أي خلفية زيادة: الشاشة زي الأول بالظبط
         if (!glass) return child;
+        final light = glassLight(c);
         return Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Color(0xFF070B0D)),
-          GlassGlows(intensity: intensity),
+          ColoredBox(color: light ? const Color(0xFFF7F4EC) : const Color(0xFF070B0D)),
+          GlassGlows(intensity: light ? intensity * 0.55 : intensity),
           child,
         ]);
       },
@@ -262,6 +281,14 @@ BoxDecoration glassCardDecoration(BuildContext context, double radius, {double f
     return BoxDecoration(
       color: normal ?? (Theme.of(context).brightness == Brightness.dark ? kCardDark : Colors.white),
       borderRadius: BorderRadius.circular(radius),
+    );
+  }
+  final light = Theme.of(context).brightness == Brightness.light;
+  if (light) {
+    return BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.86),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: Colors.black.withValues(alpha: 0.07), width: 1),
     );
   }
   return BoxDecoration(
