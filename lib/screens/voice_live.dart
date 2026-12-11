@@ -287,13 +287,32 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
 
   List<VoicePerson> get _people {
     final r = room;
-    if (r == null) return const [];
+    final live = <String, RemoteParticipant>{};
+    r?.remoteParticipants.forEach((k, p) => live[p.identity] = p);
+    final me = r?.localParticipant;
     final out = <VoicePerson>[];
-    final me = r.localParticipant;
-    if (me != null) {
-      out.add(VoicePerson(name: '${me.name.isEmpty ? 'أنا' : me.name}', speaking: me.isSpeaking, muted: muted, me: true));
+    final members = ((_detail['members'] as List?) ?? const []).cast<Map>();
+    if (members.isNotEmpty) {
+      for (final m in members) {
+        final x = Map<String, dynamic>.from(m);
+        final id = '${x['id'] ?? ''}';
+        final mine = x['me'] == true || (me != null && id == me.identity);
+        final p = live[id];
+        out.add(VoicePerson(
+          name: '${x['name'] ?? ''}'.isEmpty ? 'عضو' : '${x['name']}',
+          photo: '${x['photo'] ?? ''}'.isEmpty ? null : '${x['photo']}',
+          me: mine,
+          host: x['host'] == true,
+          speaking: mine ? (me?.isSpeaking ?? false) : (p?.isSpeaking ?? false),
+          muted: mine ? muted : (p == null ? false : p.audioTrackPublications.every((t) => t.muted)),
+        ));
+      }
+      return out;
     }
-    for (final p in r.remoteParticipants.values) {
+    if (me != null) {
+      out.add(VoicePerson(name: '${me.name}'.isEmpty ? 'أنا' : '${me.name}', speaking: me.isSpeaking, muted: muted, me: true));
+    }
+    for (final p in r?.remoteParticipants.values ?? const <RemoteParticipant>[]) {
       out.add(VoicePerson(name: p.name.isEmpty ? 'عضو' : p.name, speaking: p.isSpeaking,
         muted: p.audioTrackPublications.every((t) => t.muted)));
     }
@@ -583,7 +602,9 @@ class _StageTile extends StatelessWidget {
         Center(child: Container(width: 90, height: 90, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: faceBg),
           child: p.photo != null
-            ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 90, height: 90, cacheWidth: 270))
+            ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 90, height: 90, cacheWidth: 270,
+                fallback: Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
+                  style: TextStyle(fontFamily: kAppFont, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 0, color: faceFg))))
             : p.me
               ? const Icon(Icons.person_outline_rounded, size: 40, color: Color(0xFFF0C36B))
               : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),

@@ -10,7 +10,11 @@ import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.animation.ValueAnimator
+import android.graphics.LinearGradient
 import android.graphics.PixelFormat
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
@@ -100,7 +104,7 @@ class OverlayBubbleService : Service() {
     }
 
     private fun addBubble() {
-        val size = (56 * resources.displayMetrics.density).toInt()
+        val size = (84 * resources.displayMetrics.density).toInt()
         val v = BubbleView(this)
         val p = WindowManager.LayoutParams(
             size, size,
@@ -164,33 +168,61 @@ class OverlayBubbleService : Service() {
     }
 }
 
-/// الدايرة الخضرا بالمايك، مرسومة بالكود عشان مفيش صور.
+/// الأيقونة العايمة: دايرة خضرا بتدرّج زي زرار المايك في الغرفة،
+/// حواليها هالة ناعمة، ومايك غامق في النص.
 class BubbleView(ctx: Context) : View(ctx) {
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1FB386") }
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#33FFFFFF"); style = Paint.Style.STROKE
-        strokeWidth = 2f * resources.displayMetrics.density
+    private val d = resources.displayMetrics.density
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f * d
+        color = Color.parseColor("#33FFFFFF")
     }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE; style = Paint.Style.STROKE
-        strokeWidth = 2.4f * resources.displayMetrics.density
+        style = Paint.Style.STROKE
+        strokeWidth = 2.6f * d
         strokeCap = Paint.Cap.ROUND
+        color = Color.parseColor("#04241B")
     }
-    private val fillInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
+    private val inkFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.parseColor("#04241B")
+    }
+    private var t = 0f
+    private val pulse = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 2200
+        repeatCount = ValueAnimator.INFINITE
+        repeatMode = ValueAnimator.REVERSE
+        addUpdateListener { t = it.animatedValue as Float; invalidate() }
+        start()
+    }
 
     override fun onDraw(canvas: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat()
-        val r = min(w, h) / 2f - 4f
-        val cx = w / 2f; val cy = h / 2f
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = 30f * d
+        val haloR = r + 12f * d
+        glow.shader = RadialGradient(cx, cy, haloR,
+            intArrayOf(Color.argb((0.28f + 0.12f * t) * 255, 31, 179, 134), Color.TRANSPARENT),
+            floatArrayOf(0.62f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, haloR, glow)
+        fill.shader = LinearGradient(cx, cy - r, cx, cy + r,
+            Color.parseColor("#2FD3A0"), Color.parseColor("#1FB386"), Shader.TileMode.CLAMP)
         canvas.drawCircle(cx, cy, r, fill)
-        canvas.drawCircle(cx, cy, r, ring)
-        val s = r / 56f * 3f
-        // المايك: كبسولة + قوس + ساق
-        val capW = 9f * s; val capH = 20f * s
-        val rect = RectF(cx - capW / 2, cy - capH / 2 - 4 * s, cx + capW / 2, cy + capH / 2 - 4 * s)
-        canvas.drawRoundRect(rect, capW / 2, capW / 2, fillInk)
-        val arc = RectF(cx - 10 * s, cy - 8 * s, cx + 10 * s, cy + 12 * s)
+        canvas.drawCircle(cx, cy, r - 0.75f * d, rim)
+        // مايك
+        val capW = 9f * d
+        val capH = 17f * d
+        val rect = RectF(cx - capW / 2, cy - capH / 2 - 2 * d, cx + capW / 2, cy + capH / 2 - 2 * d)
+        canvas.drawRoundRect(rect, capW / 2, capW / 2, inkFill)
+        val arc = RectF(cx - 9f * d, cy - 7f * d, cx + 9f * d, cy + 10f * d)
         canvas.drawArc(arc, 0f, 180f, false, ink)
-        canvas.drawLine(cx, cy + 12 * s, cx, cy + 18 * s, ink)
+        canvas.drawLine(cx, cy + 10f * d, cx, cy + 15f * d, ink)
+    }
+
+    override fun onDetachedFromWindow() {
+        pulse.cancel()
+        super.onDetachedFromWindow()
     }
 }
