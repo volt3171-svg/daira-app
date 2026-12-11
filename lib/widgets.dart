@@ -349,8 +349,10 @@ class GlassCircleButton extends StatelessWidget {
   final double iconSize;
   final bool active;
   final Color? inactiveColor;
+  /// لون اللمسة في وضع الزجاج (زي أحمر لزر الخروج). لو فاضي بيستخدم لون التطبيق.
+  final Color? glassTint;
   const GlassCircleButton({super.key, required this.icon, required this.onTap,
-    this.size = 44, this.iconSize = 20, this.active = true, this.inactiveColor});
+    this.size = 44, this.iconSize = 20, this.active = true, this.inactiveColor, this.glassTint});
 
   @override
   Widget build(BuildContext context) {
@@ -362,7 +364,7 @@ class GlassCircleButton extends StatelessWidget {
         final ink = active ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
         final child = Icon(icon, size: iconSize, textDirection: TextDirection.ltr, color: ink);
         final inkWell = InkWell(customBorder: shape, onTap: onTap, child: Center(child: child));
-        if (!glass || !active) {
+        if (!glass || (!active && glassTint == null)) {
           return SizedBox(width: size, height: size, child: Material(
             color: active ? kPrimary : dim, shape: shape, child: inkWell));
         }
@@ -372,7 +374,7 @@ class GlassCircleButton extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
             child: Stack(fit: StackFit.expand, children: [
               DecoratedBox(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.40))),
-              DecoratedBox(decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12))),
+              DecoratedBox(decoration: BoxDecoration(color: (glassTint ?? kPrimary).withValues(alpha: glassTint == null ? 0.12 : 0.30))),
               DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
                 begin: Alignment.topLeft, end: Alignment.bottomRight,
                 colors: [Colors.white.withValues(alpha: 0.18), Colors.white.withValues(alpha: 0.0)]))),
