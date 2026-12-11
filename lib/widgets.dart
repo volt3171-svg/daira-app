@@ -238,6 +238,30 @@ class FramedAvatar extends StatelessWidget {
   }
 }
 
+/// شارة الخطة جنب الاسم في الشات: بلس أو برو. الفري من غير شارة.
+class PlanBadge extends StatelessWidget {
+  final String plan;
+  final double size;
+  const PlanBadge({super.key, required this.plan, this.size = 1.0});
+  @override
+  Widget build(BuildContext context) {
+    final p = plan == 'pro' ? 'pro' : (plan == 'plus' ? 'plus' : '');
+    if (p.isEmpty) return const SizedBox.shrink();
+    final c = p == 'pro' ? const Color(0xFFE0A63C) : kMintText;
+    final label = p == 'pro' ? T('badge_pro') : T('badge_plus');
+    return Container(
+      margin: const EdgeInsetsDirectional.only(start: 5),
+      padding: EdgeInsets.symmetric(horizontal: 6 * size, vertical: 1.5 * size),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: c.withValues(alpha: 0.5), width: 0.8),
+      ),
+      child: Text(label, style: TextStyle(fontSize: 9.5 * size, height: 1.25, fontWeight: FontWeight.w800, color: c)),
+    );
+  }
+}
+
 class Avatar extends StatelessWidget {
   final String? photo;
   final String name;

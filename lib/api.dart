@@ -833,10 +833,17 @@ class Api {
   }
 
   Future<List<Map<String, dynamic>>> messages(int convId, {int? before, int limit = 40}) async {
-    var q = sb.from('messages').select().eq('conv_id', convId).eq('deleted', false);
+    var q = sb.from('messages')
+        .select('*, sender:profiles!sender_id(name, username, plan)')
+        .eq('conv_id', convId).eq('deleted', false);
     if (before != null) q = q.lt('id', before);
     final r = await q.order('id', ascending: false).limit(limit);
-    final list = (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final list = (r as List).map((e) {
+      final m = Map<String, dynamic>.from(e as Map);
+      final snd = m['sender'];
+      if (snd is Map) m['sender_plan'] = '${snd['plan'] ?? 'free'}';
+      return m;
+    }).toList();
     return list.reversed.toList();
   }
 

@@ -592,7 +592,11 @@ class Bubble extends StatelessWidget {
               topStart: const Radius.circular(18), topEnd: const Radius.circular(18),
               bottomStart: Radius.circular(mine ? 18 : 4), bottomEnd: Radius.circular(mine ? 4 : 18))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (showName) Text(m['sender_name'] ?? '', style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13)),
+            if (showName) Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text(m['sender_name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13))),
+              PlanBadge(plan: '${m['sender_plan'] ?? ''}'),
+            ]),
             if (m['reply_to'] != null && m['deleted'] != true) Padding(
               padding: EdgeInsets.fromLTRB(hasImage ? 6 : 0, hasImage ? 6 : 0, hasImage ? 6 : 0, 6),
               child: _QuoteBlock(name: '${m['reply_name'] ?? ''}', snip: '${m['reply_snip'] ?? ''}', image: m['reply_image'] == true, mine: mine, fg: fg),
