@@ -60,12 +60,9 @@ Deno.serve(async (req) => {
     if (memErr) return json({ error: 'db_error', detail: memErr.message }, 500);
     if (!mem) return json({ error: 'not_member' }, 403);
 
-    const { data: prof, error: profErr } = await db.from('profiles').select('name, plan, plan_until').eq('id', user.id).maybeSingle();
+    // الصوت لكل الخطط: مفيش شرط خطة، بس لازم يكون عضو في الغرفة.
+    const { data: prof, error: profErr } = await db.from('profiles').select('name').eq('id', user.id).maybeSingle();
     if (profErr) return json({ error: 'db_error', detail: profErr.message }, 500);
-    const plan = String(prof?.plan ?? 'free');
-    const until = prof?.plan_until ? Date.parse(prof.plan_until) : null;
-    const active = plan === 'pro' || (plan === 'plus' && until !== null && until > Date.now());
-    if (plan !== 'pro') return json({ error: 'plan_required' }, 402);
 
     const key = Deno.env.get('LIVEKIT_API_KEY');
     const secret = Deno.env.get('LIVEKIT_API_SECRET');
@@ -83,7 +80,7 @@ Deno.serve(async (req) => {
       video: { room: `room-${name}`, roomJoin: true, canPublish: true, canSubscribe: true },
     }, secret);
 
-    return json({ url: lkUrl, token, room: `room-${name}`, plan, active });
+    return json({ url: lkUrl, token, room: `room-${name}` });
   } catch (e) {
     return json({ error: 'server_error', detail: String(e) }, 500);
   }
