@@ -203,7 +203,8 @@ class _Glass extends StatelessWidget {
     return Container(
       width: width, height: height,
       decoration: BoxDecoration(borderRadius: r,
-        boxShadow: shadow ?? const [BoxShadow(color: Color(0x47000000), blurRadius: 20, offset: Offset(0, 8))]),
+        boxShadow: shadow ?? const [BoxShadow(color: Color(0x2E000000), blurRadius: 40, offset: Offset(0, 10)),
+          BoxShadow(color: Color(0x1F000000), blurRadius: 90, offset: Offset(0, 24))]),
       child: ClipRRect(borderRadius: r, child: Stack(fit: StackFit.passthrough, children: [
         Positioned.fill(child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: const SizedBox.expand())),
@@ -504,7 +505,8 @@ class _ControlBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Glass(radius: 40, height: 80, padding: const EdgeInsets.symmetric(horizontal: 12),
-      shadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 27, offset: Offset(0, 12))],
+      shadow: const [BoxShadow(color: Color(0x3D000000), blurRadius: 60, offset: Offset(0, 16)),
+          BoxShadow(color: Color(0x24000000), blurRadius: 120, offset: Offset(0, 34))],
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         GestureDetector(onTap: onMute, child: Container(width: 60, height: 60, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33FFFFFF)),
@@ -518,7 +520,8 @@ class _ControlBar extends StatelessWidget {
         _BarButton(icon: Icons.person_add_alt_1_rounded, onTap: onAdd),
         GestureDetector(onTap: onLeave, child: Container(width: 56, height: 56, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: _vRed, border: Border.all(color: const Color(0x40FFFFFF)),
-            boxShadow: const [BoxShadow(color: Color(0x66D32F2F), blurRadius: 13, offset: Offset(0, 6))]),
+            boxShadow: const [BoxShadow(color: Color(0x40D32F2F), blurRadius: 26, offset: Offset(0, 9)),
+              BoxShadow(color: Color(0x26D32F2F), blurRadius: 54, offset: Offset(0, 18))]),
           child: const Icon(Icons.logout_rounded, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
       ]));
   }
