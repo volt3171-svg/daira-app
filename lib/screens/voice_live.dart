@@ -293,13 +293,18 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
       const Positioned(left: -90, top: -40, child: _Glow(size: 240, color: Color(0xFFD99A32), opacity: 0.30)),
       const Positioned(right: -110, top: 190, child: _Glow(size: 280, color: Color(0xFF12A57A), opacity: 0.42)),
       const Positioned(left: -110, top: 560, child: _Glow(size: 300, color: Color(0xFF1A8F86), opacity: 0.38)),
-      Positioned.fill(child: SafeArea(bottom: false, child: LayoutBuilder(builder: (c, cons) {
-        // على شاشة أقصر من 844 بنلم المسافات الكبيرة شوية بدل ما نحط حاجة فوق الشريط السفلي.
-        final room = cons.maxHeight - 104 - 610;
-        final gaps = room.clamp(24.0, 74.0);
-        final g1 = 24 * gaps / 74, g2 = 22 * gaps / 74, g3 = 28 * gaps / 74;
+      Positioned(left: 0, right: 0, top: 0, bottom: 116 + MediaQuery.paddingOf(context).bottom,
+        child: SafeArea(bottom: false, child: LayoutBuilder(builder: (c, cons) {
+        // على 844 مسافاته زي ما هي. على شاشة أقصر بنلم المسافات وبعدين حشو الكارت،
+        // عشان سؤال المثبت والشريط السفلي ما يدخلوش في بعض.
+        // المحتوى بيقف فوق الشريط السفلي دايمًا، فمهما كان طول الشاشة مش ممكن يدخل فيه.
+        final tight = cons.maxHeight < 700;
+        final g1 = tight ? 16.0 : 24.0, g2 = 22.0, g3 = 28.0;
+        final stagePad = tight ? 12.0 : 24.0;
+        final gridGap = tight ? 10.0 : 14.0;
+        final avSize = tight ? 56.0 : 62.0;
         return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 104),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(height: 60, child: Row(children: [
             _RoundButton(icon: Icons.keyboard_arrow_down_rounded, size: 44, iconSize: 22, onTap: () => Navigator.maybePop(context)),
@@ -325,13 +330,13 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
             const _Label('على المنصة'),
             const SizedBox(height: 8),
             if (onStage.isNotEmpty)
-              _Glass(radius: 28, padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+              _Glass(radius: 28, padding: EdgeInsets.symmetric(vertical: stagePad, horizontal: 20),
                 child: Row(spacing: 12, children: [for (var i = 0; i < onStage.length; i++) Expanded(child: _StageTile(p: onStage[i], pal: i == 0 ? 4 : 5))])),
             if (listeners.isNotEmpty) ...[
               SizedBox(height: g2),
               _Label('المستمعين · ${_num(listeners.length)}'),
               const SizedBox(height: 12),
-              _Listeners(list: listeners),
+              _Listeners(list: listeners, runGap: gridGap, avSize: avSize),
             ],
             if (widget.pinned.isNotEmpty) ...[
               SizedBox(height: g3),
@@ -420,8 +425,10 @@ class _StageTile extends StatelessWidget {
 }
 
 class _Listeners extends StatelessWidget {
-  const _Listeners({required this.list});
+  const _Listeners({required this.list, this.runGap = 14, this.avSize = 62});
   final List<VoicePerson> list;
+  final double runGap;
+  final double avSize;
   @override
   Widget build(BuildContext context) {
     final cap = list.length > 8 ? 7 : 8;
@@ -429,11 +436,11 @@ class _Listeners extends StatelessWidget {
     final extra = list.length - shown.length;
     return LayoutBuilder(builder: (c, cons) {
       final w = (cons.maxWidth - 3 * 12) / 4;
-      return Wrap(spacing: 12, runSpacing: 14, children: [
-        for (var i = 0; i < shown.length; i++) SizedBox(width: w, child: _ListenerItem(p: shown[i], pal: i)),
+      return Wrap(spacing: 12, runSpacing: runGap, children: [
+        for (var i = 0; i < shown.length; i++) SizedBox(width: w, child: _ListenerItem(p: shown[i], pal: i, size: avSize)),
         if (extra > 0) SizedBox(width: w, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _Glass(radius: 31, width: 62, height: 62, child: Center(child: Text('+${_num(extra)}',
-            style: const TextStyle(fontFamily: kAppFont, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _vInk)))),
+          _Glass(radius: avSize / 2, width: avSize, height: avSize, child: Center(child: Text('+${_num(extra)}',
+            style: TextStyle(fontFamily: kAppFont, fontSize: avSize < 60 ? 15 : 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _vInk)))),
           const SizedBox(height: 6),
           const Text('آخرين', maxLines: 1, style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
         ])),
@@ -443,20 +450,21 @@ class _Listeners extends StatelessWidget {
 }
 
 class _ListenerItem extends StatelessWidget {
-  const _ListenerItem({required this.p, required this.pal});
+  const _ListenerItem({required this.p, required this.pal, this.size = 62});
   final VoicePerson p;
   final int pal;
+  final double size;
   @override
   Widget build(BuildContext context) {
     final i = pal % 6;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(width: 62, height: 62, child: Stack(clipBehavior: Clip.none, children: [
-        Container(width: 62, height: 62, alignment: Alignment.center,
+      SizedBox(width: size, height: size, child: Stack(clipBehavior: Clip.none, children: [
+        Container(width: size, height: size, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: _avBg[i], border: Border.all(color: const Color(0x24FFFFFF))),
           child: p.photo != null
-            ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 62, height: 62, cacheWidth: 186))
+            ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: size, height: size, cacheWidth: (size * 3).toInt()))
             : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
-                style: TextStyle(fontFamily: kAppFont, fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 0, color: _avFg[i]))),
+                style: TextStyle(fontFamily: kAppFont, fontSize: size * 0.39, fontWeight: FontWeight.w600, letterSpacing: 0, color: _avFg[i]))),
         if (p.raised) Positioned(top: -4, left: -4, child: Container(width: 24, height: 24, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: _vGold, border: Border.all(color: const Color(0xFF17232A), width: 2)),
           child: const Icon(Icons.front_hand_rounded, size: 13, color: Color(0xFF2A1D05), textDirection: TextDirection.ltr))),
