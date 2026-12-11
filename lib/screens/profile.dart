@@ -52,7 +52,8 @@ class ProfileTab extends StatelessWidget {
             const SizedBox(height: 14),
             Center(child: GestureDetector(
                 onTap: () { final ph = '${me['photo'] ?? ''}'; if (ph.isNotEmpty) openImageViewer(context, ph, bucket: 'avatars'); },
-                child: DairaAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 95))),
+                child: DairaAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 95,
+                    frame: '${me['frame'] ?? ''}'.isEmpty ? null : '${me['frame']}'))),
             const SizedBox(height: 14),
             Text('${me['name'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
             if (where.isNotEmpty)
@@ -74,6 +75,8 @@ class ProfileTab extends StatelessWidget {
             ]),
             const SizedBox(height: 18),
             _lookSwitch(context, s),
+            const SizedBox(height: 14),
+            _frameRow(context, s),
             const SizedBox(height: 14),
             const _ProfileStats(),
             const SizedBox(height: 14),
@@ -448,6 +451,45 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 }
 
+
+/// إطار صورة البروفايل: بلس وبرو بس. الاختيار بيتحفظ على السيرفر اللي بيتشيك على الخطة.
+Widget _frameRow(BuildContext c, AppState s) {
+  final t = Theme.of(c);
+  final me = s.me ?? const {};
+  final cur = '${me['frame'] ?? ''}';
+  final tier = '${s.ent?['tier'] ?? 'free'}';
+  final locked = tier == 'free';
+  return Card(child: ListTile(
+    leading: const Icon(Icons.workspace_premium_rounded, color: kAmber),
+    title: Text(T('frame_word'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+    subtitle: Text(locked ? T('frame_locked') : (cur.isEmpty ? T('frame_none') : T('frame_set')),
+      style: const TextStyle(fontSize: 12)),
+    trailing: cur.isEmpty ? const Icon(Icons.chevron_left_rounded, size: 18) : FramedAvatar(photo: '${me['photo'] ?? ''}', name: '${me['name'] ?? ''}', size: 30, frame: cur),
+    onTap: () async {
+      if (locked) { toast(c, T('frame_locked'), kind: ToastKind.info); return; }
+      final frames = (s.ent?['frames'] as List?) ?? const [];
+      final pick = await showModalBottomSheet<String>(context: c, builder: (b) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 6), child: Row(children: [
+          Text(T('frame_word'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        ])),
+        for (final f in frames)
+          ListTile(
+            leading: FramedAvatar(photo: '${me['photo'] ?? ''}', name: '${me['name'] ?? ''}', size: 34, frame: '${f['id']}'),
+            title: Text('${f['label'] ?? ''}'),
+            trailing: '${f['id']}' == cur ? const Icon(Icons.check_rounded, color: kMint) : null,
+            onTap: () => Navigator.pop(b, '${f['id']}'),
+          ),
+        ListTile(leading: const Icon(Icons.block_rounded, size: 20), title: Text(T('frame_none')), onTap: () => Navigator.pop(b, '')),
+      ])));
+      if (pick == null) return;
+      try {
+        await s.api.setFrame(pick.isEmpty ? null : pick);
+        await s.refreshMe();
+        if (c.mounted) toast(c, T('saved'), kind: ToastKind.done);
+      } catch (e) { if (c.mounted) toast(c, s.err(e), kind: ToastKind.error); }
+    },
+  ));
+}
 
 /// سويتش شكل التطبيق: زجاج أو عادي. الاختيار بيتحفظ وبيتطبق فوراً.
 Widget _lookSwitch(BuildContext c, AppState s) {

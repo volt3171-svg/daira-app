@@ -175,6 +175,69 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
   );
 }
 
+
+/// إطارات صورة البروفايل: نفس الكتالوج اللي على السيرفر (public.cosmetic_frames)،
+/// والسيرفر هو اللي بيقول مين يقدر يلبس إيه. ده بس رسم.
+class FrameStyle {
+  final Color a, b;
+  final bool crown;
+  const FrameStyle(this.a, this.b, {this.crown = false});
+}
+
+const kFrames = <String, FrameStyle>{
+  'mint': FrameStyle(Color(0xFF1FA37B), Color(0xFF4FD1A5)),
+  'gold': FrameStyle(Color(0xFFE0A63C), Color(0xFFF2CE84)),
+  'ink': FrameStyle(Color(0xFFF4FBF7), Color(0xFF9DB4D9)),
+  'owner': FrameStyle(Color(0xFF1FA37B), Color(0xFFE0A63C), crown: true),
+};
+
+/// حلقة الإطار حوالين الصورة، بسُمك بيكبر مع الحجم.
+class _FrameRingPainter extends CustomPainter {
+  final FrameStyle f;
+  final double stroke;
+  _FrameRingPainter(this.f, this.stroke);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..shader = SweepGradient(colors: [f.a, f.b, f.a], stops: const [0.0, 0.5, 1.0]).createShader(r);
+    canvas.drawArc(r, 0, 2 * math.pi, false, p);
+  }
+  @override
+  bool shouldRepaint(covariant _FrameRingPainter o) => o.f != f || o.stroke != stroke;
+}
+
+/// غلاف الإطار: بيوسّع الصورة شوية ويرسم الحلقة حواليها من غير ما يقصها.
+class FramedAvatar extends StatelessWidget {
+  final String? photo;
+  final String name;
+  final double size;
+  final String? frame;
+  const FramedAvatar({super.key, this.photo, required this.name, this.size = 48, this.frame});
+  @override
+  Widget build(BuildContext context) {
+    final st = frame == null ? null : kFrames[frame!];
+    if (st == null) return Avatar(photo: photo, name: name, size: size);
+    final stroke = math.max(2.0, size * 0.055);
+    final gap = math.max(1.5, size * 0.02);
+    final box = size + 2 * (stroke + gap);
+    return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
+      Positioned.fill(child: CustomPaint(painter: _FrameRingPainter(st, stroke))),
+      Avatar(photo: photo, name: name, size: size),
+      if (st.crown) Positioned(
+        top: -stroke * 0.6, right: stroke * 0.2,
+        child: Container(
+          padding: EdgeInsets.all(math.max(1.5, size * 0.02)),
+          decoration: BoxDecoration(color: st.b, shape: BoxShape.circle),
+          child: Icon(Icons.workspace_premium_rounded, size: math.max(9, size * 0.22), color: const Color(0xFF0B1410)),
+        ),
+      ),
+    ]));
+  }
+}
+
 class Avatar extends StatelessWidget {
   final String? photo;
   final String name;
@@ -346,7 +409,8 @@ class DairaAvatar extends StatelessWidget {
   final String? photo;
   final String name;
   final double size;
-  const DairaAvatar({super.key, this.photo, required this.name, this.size = 95});
+  final String? frame;
+  const DairaAvatar({super.key, this.photo, required this.name, this.size = 95, this.frame});
   @override
   Widget build(BuildContext context) {
     // الحلقة لازقة في الصورة: فاصل صغير واحد حواليها على نفس المسافة في كل الاتجاهات،
@@ -358,7 +422,7 @@ class DairaAvatar extends StatelessWidget {
     final box = 2 * (midR + dotR) + 4;
     return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
       Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR, stroke: stroke))),
-      Avatar(photo: photo, name: name, size: size),
+      FramedAvatar(photo: photo, name: name, size: size, frame: frame),
     ]));
   }
 }

@@ -500,6 +500,13 @@ class Api {
 
   Future<Map<String, dynamic>> myPlus() async => Map<String, dynamic>.from((await rpc('my_plus')) as Map);
 
+  // ---- الاستحقاقات والإطارات
+  Future<Map<String, dynamic>> myEntitlements() async =>
+      Map<String, dynamic>.from((await rpc('my_entitlements')) as Map);
+
+  Future<Map<String, dynamic>> setFrame(String? frame) async =>
+      Map<String, dynamic>.from((await rpc('set_frame', {'p_frame': frame})) as Map);
+
   // ---- إدارة البلص والنقط (super_admin)
   Future<List<Map<String, dynamic>>> adminPlusRequests({String status = 'pending'}) async {
     final r = await rpc('admin_plus_requests', {'p_status': status});
@@ -967,6 +974,8 @@ class AppState extends ChangeNotifier {
   bool glass = true; // شكل التطبيق: زجاج (جديد) أو عادي (زي الأول)
   bool ready = false;
   List<dynamic> convs = [];
+  /// استحقاقات الخطة زي ما السيرفر رجّعها. التطبيق بيعرض المقفول منها وبس.
+  Map<String, dynamic>? ent;
   RealtimeChannel? _ch;
   final events = StreamController<Map<String, dynamic>>.broadcast();
 
@@ -1039,6 +1048,7 @@ class AppState extends ChangeNotifier {
     } finally {
       ready = true;
       notifyListeners();
+      if (me != null) loadEntitlements();
     }
   }
 
@@ -1121,6 +1131,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshMe() async { me = await api.me(); notifyListeners(); }
+
+  Future<void> loadEntitlements() async {
+    try { ent = await api.myEntitlements(); notifyListeners(); } catch (_) {}
+  }
 
   Future<void> refreshConvs() async {
     try {
