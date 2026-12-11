@@ -208,7 +208,7 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
       Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 6), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: kHeadFont, fontSize: 19, fontWeight: FontWeight.w700)),
             if (widget.subject.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3),
               child: Text(widget.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: hint))),
           ])),

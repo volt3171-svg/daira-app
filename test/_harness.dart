@@ -8,6 +8,8 @@ Future<void> loadPreviewFonts() async {
   for (final entry in {
     'Noto Sans Arabic': ['assets/fonts/NotoSansArabic-Regular.ttf', 'assets/fonts/NotoSansArabic-Bold.ttf'],
     'Noto Sans': ['assets/fonts/NotoSans-Regular.ttf', 'assets/fonts/NotoSans-Bold.ttf'],
+    'Tajawal': ['assets/fonts/Tajawal-Regular.ttf', 'assets/fonts/Tajawal-Medium.ttf', 'assets/fonts/Tajawal-Bold.ttf', 'assets/fonts/Tajawal-ExtraBold.ttf'],
+    'Changa': ['assets/fonts/Changa-Regular.ttf', 'assets/fonts/Changa-Medium.ttf', 'assets/fonts/Changa-SemiBold.ttf', 'assets/fonts/Changa-Bold.ttf', 'assets/fonts/Changa-ExtraBold.ttf'],
   }.entries) {
     final loader = FontLoader(entry.key);
     for (final f in entry.value) {
@@ -24,23 +26,27 @@ Future<void> loadPreviewFonts() async {
 /// نفس ثيم التطبيق، بس بخط عربي واحد لكل الأوزان لأن هارنس الاختبار مابيسجّلش أوزان.
 ThemeData harnessTheme() {
   final t = buildTheme(Brightness.dark, step: 2);
-  const ar = TextStyle(fontFamily: 'Noto Sans Arabic', fontFamilyFallback: ['Noto Sans'], fontWeight: FontWeight.w700);
+  const ar = TextStyle(fontFamily: kAppFont, fontFamilyFallback: ['Noto Sans Arabic', 'Noto Sans'], fontWeight: FontWeight.w700);
   TextStyle? norm(TextStyle? st) => st?.copyWith(
-      fontFamily: 'Noto Sans Arabic',
-      fontFamilyFallback: const ['Noto Sans'],
+      fontFamily: kAppFont,
+      fontFamilyFallback: const ['Noto Sans Arabic', 'Noto Sans'],
       fontWeight: (st.fontWeight ?? FontWeight.w400).index >= FontWeight.w600.index ? FontWeight.w700 : FontWeight.w400);
-  final base = t.textTheme.apply(fontFamily: 'Noto Sans Arabic', fontFamilyFallback: const ['Noto Sans']);
+  TextStyle? head(TextStyle? st) => st?.copyWith(
+      fontFamily: kHeadFont,
+      fontFamilyFallback: const ['Tajawal', 'Noto Sans Arabic'],
+      fontWeight: (st.fontWeight ?? FontWeight.w400).index >= FontWeight.w600.index ? FontWeight.w700 : FontWeight.w500);
+  final base = t.textTheme.apply(fontFamily: kAppFont, fontFamilyFallback: const ['Noto Sans Arabic', 'Noto Sans']);
   return t.copyWith(
     textTheme: base.copyWith(
-      displayLarge: norm(base.displayLarge), displayMedium: norm(base.displayMedium), displaySmall: norm(base.displaySmall),
-      headlineLarge: norm(base.headlineLarge), headlineMedium: norm(base.headlineMedium), headlineSmall: norm(base.headlineSmall),
-      titleLarge: norm(base.titleLarge), titleMedium: norm(base.titleMedium), titleSmall: norm(base.titleSmall),
+      displayLarge: head(base.displayLarge), displayMedium: head(base.displayMedium), displaySmall: head(base.displaySmall),
+      headlineLarge: head(base.headlineLarge), headlineMedium: head(base.headlineMedium), headlineSmall: head(base.headlineSmall),
+      titleLarge: head(base.titleLarge), titleMedium: head(base.titleMedium), titleSmall: norm(base.titleSmall),
       bodyLarge: norm(base.bodyLarge), bodyMedium: norm(base.bodyMedium), bodySmall: norm(base.bodySmall),
       labelLarge: norm(base.labelLarge), labelMedium: norm(base.labelMedium), labelSmall: norm(base.labelSmall),
     ),
     appBarTheme: t.appBarTheme.copyWith(
         titleTextStyle: (t.appBarTheme.titleTextStyle ?? const TextStyle())
-            .copyWith(fontFamily: 'Noto Sans Arabic', fontFamilyFallback: const ['Noto Sans'], fontWeight: FontWeight.w700)),
+            .copyWith(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal'], fontWeight: FontWeight.w700)),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(textStyle: ar.copyWith(fontSize: 13))),
   );
 }

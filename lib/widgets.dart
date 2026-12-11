@@ -49,6 +49,10 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
 
 const kPrimary = Color(0xFF1FA37B);
 /// لون أزرار الأيقونات زي المرجع اللي بعته: أخضر فاتح وأيقونة غامقة.
+/// خط النص العادي في التطبيق كله.
+const String kAppFont = 'Tajawal';
+/// خط العناوين: أسماء الشاشات، عناوين الأقسام، الأرقام الكبيرة، واسم التطبيق.
+const String kHeadFont = 'Changa';
 const kFabGreen = Color(0xFF21C063);
 const kFabInk = Color(0xFF0C1512);
 const kMint = Color(0xFF1FA37B);
@@ -107,8 +111,8 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     surface: bg,
     onSurface: dark ? kCream : const Color(0xFF14171F),
   );
-  return ThemeData(
-    useMaterial3: true, fontFamily: 'Noto Sans', fontFamilyFallback: const ['Noto Sans Arabic'], colorScheme: scheme, scaffoldBackgroundColor: Colors.transparent,
+  final t = ThemeData(
+    useMaterial3: true, fontFamily: kAppFont, fontFamilyFallback: const ['Noto Sans Arabic'], colorScheme: scheme, scaffoldBackgroundColor: Colors.transparent,
     pageTransitionsTheme: _bgTransitions(),
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
@@ -172,9 +176,23 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     dividerColor: dark ? const Color(0xFF272B39) : const Color(0xFFE6E4F0),
     snackBarTheme: SnackBarThemeData(backgroundColor: dark ? const Color(0xFF232733) : const Color(0xFF2A2E38),
         contentTextStyle: const TextStyle(color: Color(0xFFE9ECF3), fontSize: 13, height: 1.3,
-            fontFamily: 'Noto Sans', fontFamilyFallback: <String>['Noto Sans Arabic']),
+            fontFamily: kAppFont, fontFamilyFallback: <String>['Noto Sans Arabic']),
         behavior: SnackBarBehavior.floating, elevation: 0, insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+  );
+  // خطين بس: تجوال للنص، وتشانجا للعناوين. الثيم بيوزعهم على الأنماط
+  // فمفيش شاشة هتخلطهم بالغلط.
+  final body = t.textTheme.apply(fontFamily: kAppFont, fontFamilyFallback: const ['Noto Sans Arabic']);
+  final head = t.textTheme.apply(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal', 'Noto Sans Arabic']);
+  return t.copyWith(
+    textTheme: body.copyWith(
+      displayLarge: head.displayLarge, displayMedium: head.displayMedium, displaySmall: head.displaySmall,
+      headlineLarge: head.headlineLarge, headlineMedium: head.headlineMedium, headlineSmall: head.headlineSmall,
+      titleLarge: head.titleLarge, titleMedium: head.titleMedium,
+    ),
+    appBarTheme: t.appBarTheme.copyWith(
+      titleTextStyle: t.appBarTheme.titleTextStyle?.copyWith(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal'])),
+    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: kAppFont),
   );
 }
 

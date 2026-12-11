@@ -53,3 +53,28 @@ flutter:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
         - asset: assets/fonts/NotoSansArabic-Bold.ttf
           weight: 700
+    # خط التطبيق الأساسي. تجوال فيه أوزان ٤٠٠ و٥٠٠ و٧٠٠ و٨٠٠،
+    # والوزن ٦٠٠ بيروح على ٧٠٠ لأنه مش موجود في الخط.
+    # خط العناوين: العناوين الكبيرة وأسماء الشاشات والأرقام الكبيرة واسم التطبيق.
+    - family: Changa
+      fonts:
+        - asset: assets/fonts/Changa-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Changa-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Changa-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Changa-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Changa-ExtraBold.ttf
+          weight: 800
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Tajawal-ExtraBold.ttf
+          weight: 800

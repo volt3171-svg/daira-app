@@ -16,7 +16,7 @@ String _clock(Duration d) {
 Widget _head(BuildContext c, String name, String subject) {
   final hint = Theme.of(c).hintColor;
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: kHeadFont, fontSize: 18, fontWeight: FontWeight.w700)),
     if (subject.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3),
       child: Text(subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: hint))),
   ]);
@@ -75,7 +75,7 @@ class VoiceOrbitView extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.04),
             border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(_clock(studied), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+              Text(_clock(studied), style: const TextStyle(fontFamily: kHeadFont, fontSize: 30, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
               const SizedBox(height: 2),
               Text('وقت المذاكرة', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
               const SizedBox(height: 6),

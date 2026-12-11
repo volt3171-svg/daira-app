@@ -147,7 +147,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
 
   Widget _section(BuildContext context, String label) => Padding(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 2),
-      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Theme.of(context).hintColor)));
+      child: Text(label, style: TextStyle(fontFamily: kHeadFont, fontSize: 12.5, fontWeight: FontWeight.w700, color: Theme.of(context).hintColor)));
 
   Widget _row(BuildContext context, AppState s, Map c, {bool menu = true, bool lifted = false}) {
     final t = Theme.of(context);
