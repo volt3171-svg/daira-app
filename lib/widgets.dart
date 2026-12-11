@@ -340,6 +340,52 @@ class GlassPillButton extends StatelessWidget {
   }
 }
 
+/// زر أيقونة دايرة (زي زر الإرسال). في الوضع العادي لون مصمت، وفي وضع الزجاج
+/// سطح زجاجي شفاف بحد فاتح والأيقونة غامقة.
+class GlassCircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final double size;
+  final double iconSize;
+  final bool active;
+  final Color? inactiveColor;
+  const GlassCircleButton({super.key, required this.icon, required this.onTap,
+    this.size = 44, this.iconSize = 20, this.active = true, this.inactiveColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        const shape = CircleBorder();
+        final dim = inactiveColor ?? Colors.white.withValues(alpha: 0.08);
+        final ink = active ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
+        final child = Icon(icon, size: iconSize, textDirection: TextDirection.ltr, color: ink);
+        final inkWell = InkWell(customBorder: shape, onTap: onTap, child: Center(child: child));
+        if (!glass || !active) {
+          return SizedBox(width: size, height: size, child: Material(
+            color: active ? kPrimary : dim, shape: shape, child: inkWell));
+        }
+        return SizedBox(width: size, height: size, child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 14, offset: const Offset(0, 5))]),
+          child: ClipOval(child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: Stack(fit: StackFit.expand, children: [
+              DecoratedBox(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.40))),
+              DecoratedBox(decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12))),
+              DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Colors.white.withValues(alpha: 0.18), Colors.white.withValues(alpha: 0.0)]))),
+              DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.42), width: 1))),
+              Material(color: Colors.transparent, child: inkWell),
+            ]),
+          )),
+        ));
+      },
+    );
+  }
+}
+
 /// كود الستيكر -> مسار الصورة جوه التطبيق. الصور نفسها جزء من التطبيق مش من الشبكة.
 String stickerAsset(String code) {
   final n = code.split('_').last;

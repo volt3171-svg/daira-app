@@ -127,10 +127,10 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
         IconButton(tooltip: s.t('room_join_code'), icon: const Icon(Icons.vpn_key_outlined), onPressed: _joinByCode),
         IconButton(tooltip: s.t('study_refresh'), icon: const Icon(Icons.refresh_rounded), onPressed: busy ? null : load),
       ]),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _create,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(s.t('room_new')),
+      floatingActionButton: GlassPillButton(
+        onTap: _create,
+        icon: Icons.add_rounded,
+        label: s.t('room_new'),
       ),
       body: RefreshIndicator(onRefresh: load, child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, kTabBarListPad),
@@ -519,7 +519,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             Expanded(child: TextField(controller: note, maxLength: 500,
               decoration: InputDecoration(hintText: s.t('room_note_hint'), counterText: '', isDense: true))),
             const SizedBox(width: 8),
-            IconButton.filled(onPressed: _addNote, icon: const Icon(Icons.send_rounded, size: 18)),
+            GlassCircleButton(icon: Icons.send_rounded, size: 40, iconSize: 18, onTap: _addNote),
           ]),
           const SizedBox(height: 6),
           if (notes.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 10),

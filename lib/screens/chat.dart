@@ -540,15 +540,11 @@ class ChatComposer extends StatelessWidget {
             valueListenable: controller,
             builder: (_, v, __) {
               final has = v.text.trim().isNotEmpty;
-              return SizedBox(width: 44, height: 44, child: Material(
-                color: has ? kPrimary : fieldBg,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: (sending || !has) ? null : onSend,
-                  child: Icon(Icons.send_rounded, size: 20, textDirection: TextDirection.ltr, color: has ? kInk : Theme.of(context).hintColor),
-                ),
-              ));
+              return GlassCircleButton(
+                icon: Icons.send_rounded, size: 44, iconSize: 20,
+                active: has, inactiveColor: fieldBg,
+                onTap: (sending || !has) ? null : onSend,
+              );
             },
           ),
         ]),

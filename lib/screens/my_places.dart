@@ -173,10 +173,10 @@ class _MyPlacesScreenState extends State<MyPlacesScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_places'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: types.isEmpty ? null : () => _open(),
-        icon: const Icon(Icons.add_business_rounded),
-        label: Text(s.t('place_new')),
+      floatingActionButton: GlassPillButton(
+        onTap: types.isEmpty ? null : () => _open(),
+        icon: Icons.add_business_rounded,
+        label: s.t('place_new'),
       ),
       body: RefreshIndicator(onRefresh: load, child: places == null
         ? const Center(child: DairaLoader())
@@ -606,8 +606,8 @@ class OwnerSlotsView extends StatelessWidget {
     }
     return Scaffold(
       appBar: AppBar(title: Text('${unit['name']}', maxLines: 1, overflow: TextOverflow.ellipsis)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => onNew(day), icon: const Icon(Icons.add_alarm_rounded), label: Text(s.t('slot_new'))),
+      floatingActionButton: GlassPillButton(
+        onTap: () => onNew(day), icon: Icons.add_alarm_rounded, label: s.t('slot_new')),
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 2), child: SizedBox(height: 44, width: double.infinity,
           child: OutlinedButton.icon(onPressed: () => onWeek(), icon: const Icon(Icons.calendar_month_rounded, size: 18),

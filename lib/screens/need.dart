@@ -55,8 +55,8 @@ class _NeedListScreenState extends State<NeedListScreen> {
       appBar: AppBar(title: Text(s.t('need_player')), actions: [
         IconButton(tooltip: s.t('my_requests'), icon: const Icon(Icons.assignment_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyNeedRequestsScreen()))),
       ]),
-      floatingActionButton: FloatingActionButton.extended(icon: const Icon(Icons.add), label: Text(s.t('new_need')),
-        onPressed: () async {
+      floatingActionButton: GlassPillButton(icon: Icons.add, label: s.t('new_need'),
+        onTap: () async {
           final made = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const CreateNeedScreen()));
           if (made == true) load();
         }),

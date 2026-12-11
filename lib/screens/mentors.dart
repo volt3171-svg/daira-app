@@ -32,9 +32,9 @@ class _MentorsScreenState extends State<MentorsScreen> {
       appBar: AppBar(title: Text(T('mentors_word')), actions: [
         IconButton(tooltip: T('my_requests'), icon: const Icon(Icons.inbox_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MentorRequestsScreen()))),
       ]),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: busy ? null : () => _apply(),
-        icon: const Icon(Icons.volunteer_activism_outlined), label: Text(T('become_mentor'))),
+      floatingActionButton: GlassPillButton(
+        onTap: busy ? null : () => _apply(),
+        icon: Icons.volunteer_activism_outlined, label: T('become_mentor')),
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 4), child: TextField(
           controller: _q, decoration: InputDecoration(hintText: T('search_subject_hint'), prefixIcon: Icon(Icons.search)),

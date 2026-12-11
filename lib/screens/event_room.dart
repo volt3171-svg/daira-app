@@ -124,7 +124,7 @@ class _EventRoomScreenState extends State<EventRoomScreen> with SingleTickerProv
           child: Row(children: [
             Expanded(child: TextField(controller: _input, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: T('write_event_msg')))),
             const SizedBox(width: 8),
-            IconButton.filled(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded)),
+            GlassCircleButton(icon: Icons.send_rounded, size: 44, onTap: busy ? null : _send),
           ]),
         )),
       ]);

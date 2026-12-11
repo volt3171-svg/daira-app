@@ -88,7 +88,7 @@ class _GroupsTabState extends State<GroupsTab> {
       appBar: AppBar(title: Text(s.t('groups')), actions: [
         IconButton(tooltip: s.t('join_by_code'), icon: const Icon(Icons.key_rounded), onPressed: joinByCode),
       ]),
-      floatingActionButton: FloatingActionButton.extended(onPressed: create, icon: const Icon(Icons.add_rounded), label: Text(s.t('create_group'))),
+      floatingActionButton: GlassPillButton(onTap: create, icon: Icons.add_rounded, label: s.t('create_group')),
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: TextField(decoration: InputDecoration(hintText: s.t('search'), prefixIcon: const Icon(Icons.search)),
             onChanged: (v) { q = v; _t?.cancel(); _t = Timer(const Duration(milliseconds: 300), load); })),
