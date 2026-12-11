@@ -203,16 +203,33 @@ class _Glass extends StatelessWidget {
     return Container(
       width: width, height: height,
       decoration: BoxDecoration(borderRadius: r,
-        boxShadow: shadow ?? const [BoxShadow(color: Color(0x12000000), blurRadius: 110, offset: Offset(0, 26)),
-          BoxShadow(color: Color(0x0D000000), blurRadius: 200, offset: Offset(0, 44))]),
+        boxShadow: shadow ?? const [BoxShadow(color: Color(0x47000000), blurRadius: 20, offset: Offset(0, 8))]),
       child: ClipRRect(borderRadius: r, child: Stack(fit: StackFit.passthrough, children: [
         Positioned.fill(child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: const SizedBox.expand())),
         Container(padding: padding, decoration: const BoxDecoration(gradient: LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x0DFFFFFF)])), child: child),
+        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Edge(radius)))),
       ])),
     );
   }
+}
+
+/// حدود الزجاج: 12% حوالين و34% في الحد العلوي زي التصميم.
+class _Edge extends CustomPainter {
+  const _Edge(this.radius);
+  final double radius;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(0.5);
+    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x1FFFFFFF));
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, 1.4));
+    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x57FFFFFF));
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _Edge old) => old.radius != radius;
 }
 
 /// دواير الضوء في الخلفية: 240/280/300 بكسل وبلور 60.
@@ -364,7 +381,7 @@ class _StageTile extends StatelessWidget {
   final int pal;
   @override
   Widget build(BuildContext context) {
-    final ring = p.speaking ? _vGreen : const Color(0x1AFFFFFF);
+    final ring = p.speaking ? _vGreen : const Color(0x29FFFFFF);
     final faceBg = p.me ? const Color(0xFF3B3220) : const Color(0xFF17372F);
     final faceFg = p.me ? const Color(0xFFF0C36B) : const Color(0xFF7FE0BD);
     final badgeBg = p.muted ? const Color(0xFF1B2230) : _vGreen;
@@ -435,7 +452,7 @@ class _ListenerItem extends StatelessWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(width: 62, height: 62, child: Stack(clipBehavior: Clip.none, children: [
         Container(width: 62, height: 62, alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: _avBg[i]),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: _avBg[i], border: Border.all(color: const Color(0x24FFFFFF))),
           child: p.photo != null
             ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 62, height: 62, cacheWidth: 186))
             : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
@@ -487,11 +504,10 @@ class _ControlBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Glass(radius: 40, height: 80, padding: const EdgeInsets.symmetric(horizontal: 12),
-      shadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 130, offset: Offset(0, 30)),
-          BoxShadow(color: Color(0x10000000), blurRadius: 240, offset: Offset(0, 50))],
+      shadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 27, offset: Offset(0, 12))],
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         GestureDetector(onTap: onMute, child: Container(width: 60, height: 60, alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33FFFFFF)),
             color: muted ? const Color(0x1AFFFFFF) : null,
             gradient: muted ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
               colors: [Color(0xFF2FD3A0), Color(0xFF1FB386)])),
@@ -501,9 +517,8 @@ class _ControlBar extends StatelessWidget {
         _BarButton(icon: Icons.emoji_emotions_outlined, onTap: onReact),
         _BarButton(icon: Icons.person_add_alt_1_rounded, onTap: onAdd),
         GestureDetector(onTap: onLeave, child: Container(width: 56, height: 56, alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: _vRed,
-            boxShadow: const [BoxShadow(color: Color(0x2ED32F2F), blurRadius: 44, offset: Offset(0, 14)),
-              BoxShadow(color: Color(0x1AD32F2F), blurRadius: 96, offset: Offset(0, 26))]),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: _vRed, border: Border.all(color: const Color(0x40FFFFFF)),
+            boxShadow: const [BoxShadow(color: Color(0x66D32F2F), blurRadius: 13, offset: Offset(0, 6))]),
           child: const Icon(Icons.logout_rounded, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
       ]));
   }
@@ -518,7 +533,7 @@ class _BarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(width: 56, height: 56, child: Stack(clipBehavior: Clip.none, children: [
       GestureDetector(onTap: onTap, child: Container(width: 56, height: 56, alignment: Alignment.center,
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1AFFFFFF)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1AFFFFFF), border: Border.all(color: const Color(0x29FFFFFF))),
         child: Icon(icon, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
       if (badge > 0) Positioned(top: -4, right: -2, child: Container(height: 20, constraints: const BoxConstraints(minWidth: 20),
         padding: const EdgeInsets.symmetric(horizontal: 5), alignment: Alignment.center,
