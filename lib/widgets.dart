@@ -48,6 +48,9 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
 }
 
 const kPrimary = Color(0xFF1FA37B);
+/// لون أزرار الأيقونات زي المرجع اللي بعته: أخضر فاتح وأيقونة غامقة.
+const kFabGreen = Color(0xFF21C063);
+const kFabInk = Color(0xFF0C1512);
 const kMint = Color(0xFF1FA37B);
 const kPink = Color(0xFFE0A63C);
 const kDanger = Color(0xFFE5484D);
@@ -235,6 +238,96 @@ class FramedAvatar extends StatelessWidget {
         ),
       ),
     ]));
+  }
+}
+
+/// زر أيقونة بشكل مربع بحواف مدوّرة: زجاج في وضع الزجاج، ولون صريح في العادي.
+/// ده الزر الموحّد لأي زر أيقونة في التطبيق بدل الأخضر المصمت.
+class GlassSquareButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final double size;
+  final double radius;
+  final double iconSize;
+  final String? tooltip;
+  const GlassSquareButton({super.key, required this.icon, required this.onTap,
+    this.size = 58, this.radius = 18, this.iconSize = 24, this.tooltip});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        final shape = BorderRadius.circular(radius);
+        return Tooltip(
+          message: tooltip ?? '',
+          child: SizedBox(
+            width: size, height: size,
+            child: Material(
+              color: Colors.transparent,
+              child: Ink(
+                decoration: glass
+                    ? BoxDecoration(
+                        // نفس الزر بس زجاج: أخضر شفاف شوية وإطار فاتح، والأيقونة زي ما هي غامقة.
+                        color: kFabGreen.withValues(alpha: 0.78),
+                        borderRadius: shape,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1),
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 6))],
+                      )
+                    : BoxDecoration(color: kFabGreen, borderRadius: shape),
+                child: InkWell(
+                  borderRadius: shape,
+                  onTap: onTap,
+                  child: Center(child: Icon(icon, size: iconSize, color: kFabInk)),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// نفس الفكرة لزر واسع فيه أيقونة وكلام (بدل الـFAB الممتد المصمت).
+class GlassPillButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  const GlassPillButton({super.key, required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        return Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: glass
+                ? BoxDecoration(
+                    color: kFabGreen.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 6))],
+                  )
+                : BoxDecoration(color: kFabGreen, borderRadius: BorderRadius.circular(18)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 20, color: kFabInk),
+                  const SizedBox(width: 8),
+                  Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kFabInk)),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

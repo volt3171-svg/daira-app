@@ -62,18 +62,12 @@ class _ChatsTab2State extends State<ChatsTab2> {
           const NotifBell(), const SizedBox(width: 6)]),
       // الزر الأخضر فوق الشريط الزجاجي مش وراه
       floatingActionButtonLocation: const _AboveBarFab(),
-      floatingActionButton: SizedBox(
-        width: 58,
-        height: 58,
-        child: Material(
-          color: kMint,
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserSearchScreen())),
-            child: const Center(child: Icon(Icons.edit_rounded, color: kInk, size: 24)),
-          ),
-        ),
+      floatingActionButton: GlassSquareButton(
+        icon: Icons.add_comment_rounded,
+        size: 58,
+        radius: 18,
+        iconSize: 26,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserSearchScreen())),
       ),
       body: SoftLayer(child: RefreshIndicator(
         onRefresh: s.refreshConvs,
