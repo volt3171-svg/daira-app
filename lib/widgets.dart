@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
@@ -2495,4 +2496,138 @@ class _LensOutsideClipper extends CustomClipper<Path> {
   }
   @override
   bool shouldReclip(covariant _LensOutsideClipper old) => old.rect != rect || old.radius != radius;
+}
+
+/// بلوكات بتقع وتتراكم — منقولة حرفيًا من مرجع UI Moments (MIT):
+/// اللودر مربع، والبلوك left 32% وعرضه 36% وارتفاعه 18%، والحواف 12%
+/// (بيضاوي: ١٢٪ من العرض أفقيًا و١٢٪ من الارتفاع رأسيًا)، والحرف السفلي على
+/// ١٨٪ و٤٠٪ و٦٢٪. التاني والتالت بشفافية ٧٢٪ و٤٨٪. الدورة ٢٢٠٠ مللي،
+/// تأخير ٠٪ و١٢٪ و٢٤٪، والإيزينج cubic-bezier(.5, 0, .3, 1).
+class StackBlocks extends StatefulWidget {
+  final double size;
+  final Color color;
+  const StackBlocks({super.key, this.size = 34, this.color = Colors.white});
+  @override
+  State<StackBlocks> createState() => _StackBlocksState();
+}
+
+class _StackBlocksState extends State<StackBlocks> with SingleTickerProviderStateMixin {
+  static const _period = Duration(milliseconds: 2200);
+  static const _ease = Cubic(0.5, 0.0, 0.3, 1.0);
+  static const _delays = [0.0, 0.12, 0.24];
+  static const _bottoms = [0.18, 0.40, 0.62];
+  static const _alphas = [1.0, 0.72, 0.48];
+  late final AnimationController _c = AnimationController(vsync: this, duration: _period)..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.size, h = widget.size;
+    final bw = w * 0.36, bh = h * 0.18;
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+    Widget block(double dx, double dy, double sx, double sy, double op) => Transform.translate(
+          offset: Offset(dx, dy),
+          child: Opacity(
+            opacity: op.clamp(0.0, 1.0),
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()..scale(sx, sy),
+              child: Container(
+                width: bw, height: bh,
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.all(Radius.elliptical(bw * 0.12, bh * 0.12)),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    Widget buildBlocks(double t) => Stack(clipBehavior: Clip.none, children: [
+          for (var i = 0; i < 3; i++)
+            Positioned(
+              left: w * 0.32,
+              bottom: _bottoms[i] * h,
+              child: Builder(builder: (_) {
+                if (still) return block(0, 0, 1, 1, _alphas[i]);
+                final p = ((t - _delays[i]) % 1.0 + 1.0) % 1.0;
+                double dx = 0, dy = 0, sx = 1, sy = 1;
+                var op = _alphas[i];
+                if (p <= 0.22) {
+                  final e = _ease.transform((p / 0.22).clamp(0.0, 1.0));
+                  dy = -1.2 * bh * (1 - e);
+                  sx = 1 + 0.08 * e;
+                  sy = 1 - 0.14 * e;
+                  op = _alphas[i] * _ease.transform((p / 0.10).clamp(0.0, 1.0));
+                } else if (p <= 0.30) {
+                  final e = _ease.transform(((p - 0.22) / 0.08).clamp(0.0, 1.0));
+                  sx = 1.08 - 0.08 * e;
+                  sy = 0.86 + 0.14 * e;
+                } else if (p <= 0.66) {
+                  // ثابتة في مكانها
+                } else if (p <= 0.86) {
+                  final e = _ease.transform(((p - 0.66) / 0.20).clamp(0.0, 1.0));
+                  dx = 1.6 * bw * e;
+                  op = _alphas[i] * (1 - e);
+                } else {
+                  dx = 1.6 * bw;
+                  op = 0;
+                }
+                return block(dx, dy, sx, sy, op);
+              }),
+            ),
+        ]);
+
+    return SizedBox(
+      width: w, height: h,
+      child: still ? buildBlocks(0) : AnimatedBuilder(animation: _c, builder: (context, _) => buildBlocks(_c.value)),
+    );
+  }
+}
+
+/// شاشة الانتظار الكاملة: خلفية التطبيق + بلوكات بتقع وتتراكم في النص.
+/// مابتظهرش غير لو الانتظار عدّى ٤٠٠ مللي، فالتجميل السريع مابيرمش لودر.
+class LoadingScreen extends StatefulWidget {
+  final double size;
+  const LoadingScreen({super.key, this.size = 132});
+  @override
+  State<LoadingScreen> createState() => _LoadingScreenState();
+}
+
+class _LoadingScreenState extends State<LoadingScreen> {
+  Timer? _t;
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) setState(() => _show = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final light = Theme.of(context).brightness == Brightness.light;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: _show
+            ? StackBlocks(size: widget.size, color: light ? const Color(0xFF14181F) : Colors.white)
+            : const SizedBox.shrink(),
+      ),
+    );
+  }
 }

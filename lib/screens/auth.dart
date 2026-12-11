@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -184,6 +185,8 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     );
   }
 }
+
+
 
 /// شعار دايرة: حلقة كريمي مفتوحة، دايرة مينت في النص، ونقطة دهبي.
 class DairaMark extends StatelessWidget {
