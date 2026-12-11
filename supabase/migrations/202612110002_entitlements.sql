@@ -24,6 +24,10 @@ insert into public.cosmetic_frames (id,label,tier,ring,position) values
  ('owner','تاج دايرة','pro','{"a":"#1FA37B","b":"#E0A63C","crown":true}',4)
 on conflict (id) do nothing;
 
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check
+  check (kind = any (array['message','news','system','establishment','booking','plus']));
+
 create unique index if not exists plus_requests_ref_uniq on public.plus_requests (lower(trim(ref))) where ref is not null;
 
 CREATE OR REPLACE FUNCTION public.my_entitlements()
@@ -32,13 +36,13 @@ CREATE OR REPLACE FUNCTION public.my_entitlements()
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare me uuid := auth.uid(); k text; tier text; lim int; plim int; win int; pro boolean; fr jsonb; f text;
+declare me uuid := auth.uid(); k text; vt text; lim int; plim int; win int; pro boolean; fr jsonb; f text;
 begin
   perform public._need('user');
   pro := public._is_pro(me);
   k := coalesce(public._plan_of(me), 'free');
-  tier := case when pro then 'pro' when k in ('monthly','quarterly') then 'plus' else 'free' end;
-  if tier = 'free' then
+  vt := case when pro then 'pro' when k in ('monthly','quarterly') then 'plus' else 'free' end;
+  if vt = 'free' then
     select coalesce(value::int, 50) into lim from public.app_settings where key = 'ai_free_daily';
     select coalesce(value::int, 1500) into plim from public.app_settings where key = 'ai_free_monthly';
     win := 30;
@@ -58,13 +62,13 @@ begin
   select frame into f from public.profiles where id = me;
   select coalesce(jsonb_agg(jsonb_build_object('id', cf.id, 'label', cf.label, 'tier', cf.tier, 'ring', cf.ring) order by cf.position), '[]'::jsonb)
     into fr from public.cosmetic_frames cf
-    where cf.active and (cf.tier = 'plus' or (cf.tier = 'pro' and tier = 'pro'));
+    where cf.active and (cf.tier = 'plus' or (cf.tier = 'pro' and vt = 'pro'));
   return jsonb_build_object(
-    'plan', k, 'tier', tier, 'is_pro', pro,
+    'plan', k, 'tier', vt, 'is_pro', pro,
     'frame', f,
     'frames', fr,
-    'emoji', tier in ('plus','pro'),
-    'badge', tier,
+    'emoji', vt in ('plus','pro'),
+    'badge', vt,
     'voice', pro,
     'ai_daily', lim, 'ai_period', plim, 'period_days', win,
     'plan_until', (select plan_until from public.profiles where id = me));
