@@ -12,14 +12,24 @@ class AuthScreen extends StatefulWidget {
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
   bool register = false, busy = false;
+
+  /// دخول الشاشة: الشعار بيلف ويكبر مع نبضة نعناع وراه، وبعده الفورم كله
+  /// بينزل مع بعضه من فوق مع ارتداد بسيط. حركة واحدة على ١٥٠٠ مللي.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..forward();
+  late final Animation<double> _markSpin = CurvedAnimation(parent: _c, curve: const Interval(0.0, 0.58, curve: Curves.easeOutQuart));
+  late final Animation<double> _markFade = CurvedAnimation(parent: _c, curve: const Interval(0.0, 0.24, curve: Curves.easeOut));
+  late final Animation<double> _pulse = CurvedAnimation(parent: _c, curve: const Interval(0.0, 0.55, curve: Curves.easeInOut));
+  late final Animation<double> _formIn = CurvedAnimation(parent: _c, curve: const Interval(0.30, 1.0, curve: Curves.easeOutCubic));
+  late final Animation<double> _formPop = CurvedAnimation(parent: _c, curve: const Interval(0.30, 1.0, curve: Curves.easeOutBack));
   final id = TextEditingController(), pw = TextEditingController(), name = TextEditingController(),
       invite = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
   String? error;
 
   @override
   void dispose() {
+    _c.dispose();
     id.dispose(); pw.dispose(); name.dispose(); invite.dispose(); email.dispose(); phone.dispose();
     super.dispose();
   }
@@ -75,12 +85,44 @@ class _AuthScreenState extends State<AuthScreen> {
       body: SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 6, 22, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Align(alignment: AlignmentDirectional.centerStart,
+          FadeTransition(opacity: _markFade, child: Align(alignment: AlignmentDirectional.centerStart,
             child: TextButton(onPressed: () => s.setLang(s.lang == 'ar' ? 'en' : 'ar'),
-                child: Text(s.lang == 'ar' ? 'English' : 'العربية', style: const TextStyle(fontSize: 12.5)))),
+                child: Text(s.lang == 'ar' ? 'English' : 'العربية', style: const TextStyle(fontSize: 12.5))))),
           const SizedBox(height: 34),
-          const Center(child: DairaMark(size: 90)),
+          SizedBox(
+            height: 90,
+            child: Center(
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (context, _) {
+                  final glow = math.sin(_pulse.value * math.pi);
+                  return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    if (glow > 0)
+                      Positioned(left: -85, top: -85, child: IgnorePointer(child: Container(
+                        width: 260, height: 260,
+                        decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(
+                          colors: [kMint.withValues(alpha: 0.30 * glow), kMint.withValues(alpha: 0)])),
+                      ))),
+                    Opacity(
+                      opacity: _markFade.value,
+                      child: Transform.rotate(
+                        angle: (1 - _markSpin.value) * -math.pi,
+                        child: Transform.scale(scale: 0.55 + 0.45 * _markSpin.value, child: const DairaMark(size: 90)),
+                      ),
+                    ),
+                  ]);
+                },
+              ),
+            ),
+          ),
           const SizedBox(height: 20),
+          FadeTransition(
+            opacity: _formIn,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, -0.045), end: Offset.zero).animate(_formIn),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.97, end: 1.0).animate(_formPop),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Center(child: Text('دايرة', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1))),
           const SizedBox(height: 8),
           Center(child: Text(T('youth_invite_only'), style: TextStyle(fontSize: 13, color: t.hintColor, fontWeight: FontWeight.w400))),
@@ -133,6 +175,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
           if (!kConfigured) Padding(padding: const EdgeInsets.only(top: 12),
             child: Text(s.t('server_missing'), textAlign: TextAlign.center, style: TextStyle(color: t.hintColor, fontSize: 11))),
+                ]),
+              ),
+            ),
+          ),
         ]),
       )),
     );
