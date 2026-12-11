@@ -243,6 +243,41 @@ class FramedAvatar extends StatelessWidget {
 
 /// زر أيقونة بشكل مربع بحواف مدوّرة: زجاج في وضع الزجاج، ولون صريح في العادي.
 /// ده الزر الموحّد لأي زر أيقونة في التطبيق بدل الأخضر المصمت.
+/// سطح الزر في وضع الزجاج: بلور حقيقي للي وراه، طبقة فاتحة شفافة بلمسة خضراء،
+/// وحد شعري فاتح من فوق. مفيش أي تعبئة مصمتة.
+Widget _glassButtonFace(BorderRadius shape, Widget child) {
+  return Stack(fit: StackFit.expand, children: [
+    ClipRRect(
+      borderRadius: shape,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Stack(fit: StackFit.expand, children: [
+          // ضباب فاتح: الطبقة الأساسية
+          DecoratedBox(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.40))),
+          // لمسة خضراء خفيفة
+          DecoratedBox(decoration: BoxDecoration(color: kFabGreen.withValues(alpha: 0.12))),
+          // لمعة من فوق
+          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Colors.white.withValues(alpha: 0.18), Colors.white.withValues(alpha: 0.0)],
+          ))),
+        ]),
+      ),
+    ),
+    DecoratedBox(decoration: BoxDecoration(
+      borderRadius: shape,
+      border: Border.all(color: Colors.white.withValues(alpha: 0.42), width: 1),
+    )),
+    child,
+  ]);
+}
+
+Widget _glassButtonShadow(BorderRadius shape, Widget child) => DecoratedBox(
+  decoration: BoxDecoration(borderRadius: shape,
+    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 6))]),
+  child: child,
+);
+
 class GlassSquareButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
@@ -259,29 +294,15 @@ class GlassSquareButton extends StatelessWidget {
       valueListenable: gGlass,
       builder: (c, glass, _) {
         final shape = BorderRadius.circular(radius);
+        final icon = Center(child: Icon(this.icon, size: iconSize, color: kFabInk));
+        final ink = Material(color: Colors.transparent, child: InkWell(borderRadius: shape, onTap: onTap, child: icon));
         return Tooltip(
           message: tooltip ?? '',
           child: SizedBox(
             width: size, height: size,
-            child: Material(
-              color: Colors.transparent,
-              child: Ink(
-                decoration: glass
-                    ? BoxDecoration(
-                        // نفس الزر بس زجاج: أخضر شفاف شوية وإطار فاتح، والأيقونة زي ما هي غامقة.
-                        color: kFabGreen.withValues(alpha: 0.78),
-                        borderRadius: shape,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1),
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 6))],
-                      )
-                    : BoxDecoration(color: kFabGreen, borderRadius: shape),
-                child: InkWell(
-                  borderRadius: shape,
-                  onTap: onTap,
-                  child: Center(child: Icon(icon, size: iconSize, color: kFabInk)),
-                ),
-              ),
-            ),
+            child: glass
+                ? _glassButtonShadow(shape, _glassButtonFace(shape, ink))
+                : Material(color: Colors.transparent, child: Ink(decoration: BoxDecoration(color: kFabGreen, borderRadius: shape), child: ink)),
           ),
         );
       },
@@ -301,31 +322,19 @@ class GlassPillButton extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: gGlass,
       builder: (c, glass, _) {
-        return Material(
-          color: Colors.transparent,
-          child: Ink(
-            decoration: glass
-                ? BoxDecoration(
-                    color: kFabGreen.withValues(alpha: 0.78),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18), width: 1),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 6))],
-                  )
-                : BoxDecoration(color: kFabGreen, borderRadius: BorderRadius.circular(18)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 20, color: kFabInk),
-                  const SizedBox(width: 8),
-                  Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kFabInk)),
-                ]),
-              ),
-            ),
-          ),
+        final shape = BorderRadius.circular(18);
+        final row = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 20, color: kFabInk),
+            const SizedBox(width: 8),
+            Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kFabInk)),
+          ]),
         );
+        final ink = Material(color: Colors.transparent, child: InkWell(borderRadius: shape, onTap: onTap, child: row));
+        return glass
+            ? _glassButtonShadow(shape, _glassButtonFace(shape, ink))
+            : Material(color: Colors.transparent, child: Ink(decoration: BoxDecoration(color: kFabGreen, borderRadius: shape), child: ink));
       },
     );
   }
