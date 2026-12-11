@@ -10,6 +10,7 @@ import '../widgets.dart';
 import '../glass_theme.dart';
 import 'image_viewer.dart';
 import 'plus.dart';
+import 'admin_plus.dart';
 import 'notif_tile.dart';
 import 'people.dart';
 import 'settings_v2.dart';
@@ -77,6 +78,16 @@ class ProfileTab extends StatelessWidget {
             const _ProfileStats(),
             const SizedBox(height: 14),
             _plusCard(context),
+            if ('${me['role'] ?? ''}' == 'super_admin' || '${me['role'] ?? ''}' == 'moderator') ...[
+              const SizedBox(height: 10),
+              Card(child: ListTile(
+                leading: const Icon(Icons.admin_panel_settings_rounded, color: kAmber),
+                title: Text(T('adm_title'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                subtitle: Text(T('adm_title_sub'), style: const TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPlusScreen())),
+              )),
+            ],
             const SizedBox(height: 16),
             Row(children: [
               _circle(context, Icons.event_available_rounded, s.t('my_bookings'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),

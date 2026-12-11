@@ -500,6 +500,23 @@ class Api {
 
   Future<Map<String, dynamic>> myPlus() async => Map<String, dynamic>.from((await rpc('my_plus')) as Map);
 
+  // ---- إدارة البلص والنقط (super_admin)
+  Future<List<Map<String, dynamic>>> adminPlusRequests({String status = 'pending'}) async {
+    final r = await rpc('admin_plus_requests', {'p_status': status});
+    return (r as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> adminPlusReview(int id, String action, [String? note]) =>
+      rpc('admin_plus_review', {'p_id': id, 'p_action': action, 'p_note': note});
+
+  Future<int> adminAdjustPoints(String userId, int delta, String reason) async =>
+      ((await rpc('admin_adjust_points', {'p_id': userId, 'p_delta': delta, 'p_reason': reason})) as num).toInt();
+
+  Future<List<Map<String, dynamic>>> adminListUsers(String q) async {
+    final r = await rpc('admin_list_users', {'p_q': q});
+    return (r as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   Future<void> plusSubmit(String kind, String method, String ref, [String? proof]) =>
       rpc('plus_submit', {'p_kind': kind, 'p_method': method, 'p_ref': ref, 'p_proof': proof});
 
