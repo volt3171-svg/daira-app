@@ -514,43 +514,55 @@ class _ControlBar extends StatelessWidget {
   final VoidCallback? onLeave;
   @override
   Widget build(BuildContext context) {
-    return _Glass(radius: 40, height: 80, padding: const EdgeInsets.symmetric(horizontal: 12),
+    return LayoutBuilder(builder: (c, cons) {
+    // مسافة واضحة بين كل زرار والتاني، ولو الشاشة ضيقة بنقص كل زرار شوية بدل ما يلزقوا في بعض.
+    const pad = 12.0, minGap = 8.0;
+    final inner = cons.maxWidth - pad * 2;
+    var mic = 60.0, small = 56.0;
+    final free = inner - (mic + small * 4);
+    if (free < minGap * 4) {
+      final cut = (minGap * 4 - free) / 5;
+      mic -= cut; small -= cut;
+    }
+    return _Glass(radius: 40, height: 80, padding: const EdgeInsets.symmetric(horizontal: pad),
       shadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 100, offset: Offset(0, 16)),
           BoxShadow(color: Color(0x10000000), blurRadius: 220, offset: Offset(0, 32)),
           BoxShadow(color: Color(0x09000000), blurRadius: 340, offset: Offset(0, 48)),
           BoxShadow(color: Color(0x05000000), blurRadius: 500, offset: Offset(0, 64))],
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        GestureDetector(onTap: onMute, child: Container(width: 60, height: 60, alignment: Alignment.center,
+        GestureDetector(onTap: onMute, child: Container(width: mic, height: mic, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33FFFFFF)),
             color: muted ? const Color(0x1AFFFFFF) : null,
             gradient: muted ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
               colors: [Color(0xFF2FD3A0), Color(0xFF1FB386)])),
-          child: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 26,
+          child: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: mic < 56 ? 24 : 26,
             color: muted ? const Color(0xFFFF9A9A) : const Color(0xFF04241B), textDirection: TextDirection.ltr))),
-        _BarButton(icon: Icons.chat_bubble_outline_rounded, onTap: onChat, badge: chatUnread),
-        _BarButton(icon: Icons.emoji_emotions_outlined, onTap: onReact),
-        _BarButton(icon: Icons.person_add_alt_1_rounded, onTap: onAdd),
-        GestureDetector(onTap: onLeave, child: Container(width: 56, height: 56, alignment: Alignment.center,
+        _BarButton(icon: Icons.chat_bubble_outline_rounded, onTap: onChat, badge: chatUnread, size: small),
+        _BarButton(icon: Icons.emoji_emotions_outlined, onTap: onReact, size: small),
+        _BarButton(icon: Icons.person_add_alt_1_rounded, onTap: onAdd, size: small),
+        GestureDetector(onTap: onLeave, child: Container(width: small, height: small, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: _vRed, border: Border.all(color: const Color(0x40FFFFFF)),
             boxShadow: const [BoxShadow(color: Color(0x26D32F2F), blurRadius: 50, offset: Offset(0, 12)),
               BoxShadow(color: Color(0x14D32F2F), blurRadius: 140, offset: Offset(0, 24)),
               BoxShadow(color: Color(0x0AD32F2F), blurRadius: 260, offset: Offset(0, 38))]),
-          child: const Icon(Icons.logout_rounded, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
+          child: Icon(Icons.logout_rounded, size: small < 54 ? 22 : 24, color: Colors.white, textDirection: TextDirection.ltr))),
       ]));
+    });
   }
 }
 
 class _BarButton extends StatelessWidget {
-  const _BarButton({required this.icon, this.onTap, this.badge = 0});
+  const _BarButton({required this.icon, this.onTap, this.badge = 0, this.size = 56});
   final IconData icon;
   final VoidCallback? onTap;
   final int badge;
+  final double size;
   @override
   Widget build(BuildContext context) {
-    return SizedBox(width: 56, height: 56, child: Stack(clipBehavior: Clip.none, children: [
-      GestureDetector(onTap: onTap, child: Container(width: 56, height: 56, alignment: Alignment.center,
+    return SizedBox(width: size, height: size, child: Stack(clipBehavior: Clip.none, children: [
+      GestureDetector(onTap: onTap, child: Container(width: size, height: size, alignment: Alignment.center,
         decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1AFFFFFF), border: Border.all(color: const Color(0x29FFFFFF))),
-        child: Icon(icon, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
+        child: Icon(icon, size: size < 54 ? 22 : 24, color: Colors.white, textDirection: TextDirection.ltr))),
       if (badge > 0) Positioned(top: -4, right: -2, child: Container(height: 20, constraints: const BoxConstraints(minWidth: 20),
         padding: const EdgeInsets.symmetric(horizontal: 5), alignment: Alignment.center,
         decoration: BoxDecoration(color: _vRed, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF1B2A2A), width: 2)),
