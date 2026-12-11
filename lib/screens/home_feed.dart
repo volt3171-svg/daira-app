@@ -122,15 +122,6 @@ class _HomeTabState extends State<HomeTab> {
             Text(T('make_today_useful'), style: TextStyle(fontSize: 12, color: t.hintColor, fontWeight: FontWeight.w400)),
           ])),
           const SizedBox(width: 8),
-          GlassBlur(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.local_fire_department_rounded, size: 15, color: kPink),
-              const SizedBox(width: 5),
-              Text(mins > 0 ? TP('n_min_short', {'n': arNum(mins)}) : T('start_study_btn'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kPink)),
-            ]),
-          ),
-          const SizedBox(width: 8),
           InkWell(
             borderRadius: BorderRadius.circular(99),
             onTap: () => _go(const NewsTab()),
