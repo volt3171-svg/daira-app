@@ -639,8 +639,13 @@ class Api {
       final d = res.data;
       if (d is Map) return Map<String, dynamic>.from(d);
       return {'error': 'bad_response'};
+    } on FunctionException catch (e) {
+      // السيرفر بيرجع سبب واضح (plan_required, not_member, voice_off...)، بنقريه من غير ما نضيّعه.
+      final d = e.details;
+      if (d is Map && d['error'] != null) return {'error': '${d['error']}', 'status': e.status};
+      return {'error': 'server_error', 'status': e.status};
     } catch (e) {
-      return {'error': '$e'};
+      return {'error': 'network'};
     }
   }
 

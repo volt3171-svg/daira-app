@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../widgets.dart';
-import 'voice_room.dart';
 
 /// شخص في المكالمة: الاسم والصورة وهل بيتكلم وهل المايك مقفول.
 class VoicePerson {
@@ -56,19 +55,19 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     super.dispose();
   }
 
-  void _fallback() {
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => VoiceRoomScreen(roomId: widget.roomId, title: widget.title)));
-  }
-
+  /// مفيش رجوع لجيتسي خالص: أي مشكلة بتظهر على شاشتنا وبزرار حاول تاني.
   Future<void> _start() async {
     final s = context.read<AppState>();
+    if (mounted) setState(() { connecting = true; err = null; proOnly = false; });
     try {
       final cfg = await s.api.voiceConfig();
-      if (cfg['live'] != true) return _fallback();
+      if (cfg['live'] != true) {
+        if (mounted) setState(() { connecting = false; err = s.t('voice_fail_off'); });
+        return;
+      }
     } catch (_) {
-      return _fallback();
+      if (mounted) setState(() { connecting = false; err = s.t('voice_fail'); });
+      return;
     }
 
     final mic = await Permission.microphone.request();
@@ -85,7 +84,18 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       setState(() { connecting = false; proOnly = true; });
       return;
     }
-    if (e.isNotEmpty || tok['token'] == null || tok['url'] == null) return _fallback();
+    if (e == 'not_member') {
+      setState(() { connecting = false; err = s.t('voice_fail_member'); });
+      return;
+    }
+    if (e == 'voice_off' || e == 'voice_not_configured') {
+      setState(() { connecting = false; err = s.t('voice_fail_off'); });
+      return;
+    }
+    if (e.isNotEmpty || tok['token'] == null || tok['url'] == null) {
+      setState(() { connecting = false; err = s.t('voice_fail'); });
+      return;
+    }
 
     try {
       final r = Room();
@@ -153,7 +163,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
         body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(err!, textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _fallback, child: Text(s.t('voice_try_old'))),
+          FilledButton(onPressed: _start, child: Text(s.t('retry'))),
         ]))),
       );
     }
