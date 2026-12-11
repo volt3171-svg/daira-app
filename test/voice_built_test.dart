@@ -21,6 +21,8 @@ const List<VoicePerson> _people = [
   VoicePerson(name: 'عمر'),
   VoicePerson(name: 'ليلى'),
   VoicePerson(name: 'نور'),
+  VoicePerson(name: 'مازن'),
+  VoicePerson(name: 'سلمى'),
 ];
 
 Widget _app() {
@@ -29,7 +31,7 @@ Widget _app() {
     studied: Duration(minutes: 42),
     people: _people,
     muted: true,
-    chatUnread: 2,
+    chatUnread: 3,
     pinned: 'سارة: حد يعرف حل التمرين ٣؟',
     pinnedBy: 'سارة',
   );

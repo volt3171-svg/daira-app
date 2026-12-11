@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -173,6 +174,80 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
 
 
 /// شكل غرفة الصوت حسب تصميمه: المنصة فوق، والمستمعين شبكة، وشريط تحكم تحت.
+// ===== شكل الغرفة: مطابق لتصميمه (CSS في ملف التصميم) =====
+const _vBg = Color(0xFF0F131C);
+const _vInk = Color(0xFFF5EFDF);
+const _vDim = Color(0xFFC4C9D4);
+const _vGreen = Color(0xFF1FB386);
+const _vRed = Color(0xFFD32F2F);
+const _vGold = Color(0xFFE9B04A);
+const _avBg = [Color(0xFF1D2B45), Color(0xFF173A3D), Color(0xFF3D2230), Color(0xFF2C2547), Color(0xFF17372F), Color(0xFF3B3220)];
+const _avFg = [Color(0xFF9DBCF5), Color(0xFF86DBE0), Color(0xFFF0A1C0), Color(0xFFBBA9F2), Color(0xFF7FE0BD), Color(0xFFF0C36B)];
+const _arDigits = '٠١٢٣٤٥٦٧٨٩';
+
+/// أرقام عربية-هندية زي تصميمه.
+String _num(int v) => v.toString().split('').map((c) => _arDigits[c.codeUnitAt(0) - 48]).join();
+
+/// خلفية زجاجية بنفس قيم التصميم: تعبئة 12%→5%، حدود 34% فوق و12% حوالين، ظل 0 8 24، بلور 20.
+class _Glass extends StatelessWidget {
+  const _Glass({required this.child, required this.radius, this.padding = EdgeInsets.zero, this.width, this.height, this.shadow});
+  final Widget child;
+  final double radius;
+  final EdgeInsets padding;
+  final double? width;
+  final double? height;
+  final List<BoxShadow>? shadow;
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return Container(
+      width: width, height: height,
+      decoration: BoxDecoration(borderRadius: r,
+        boxShadow: shadow ?? const [BoxShadow(color: Color(0x47000000), blurRadius: 20, offset: Offset(0, 8))]),
+      child: ClipRRect(borderRadius: r, child: Stack(fit: StackFit.passthrough, children: [
+        Positioned.fill(child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: const SizedBox.expand())),
+        Container(padding: padding, decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x0DFFFFFF)])), child: child),
+        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Edge(radius)))),
+      ])),
+    );
+  }
+}
+
+/// حدود الزجاج: 12% حوالين و34% في الحد العلوي زي التصميم.
+class _Edge extends CustomPainter {
+  const _Edge(this.radius);
+  final double radius;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(0.5);
+    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x1FFFFFFF));
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, 1.4));
+    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x57FFFFFF));
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _Edge old) => old.radius != radius;
+}
+
+/// دواير الضوء في الخلفية: 240/280/300 بكسل وبلور 60.
+class _Glow extends StatelessWidget {
+  const _Glow({required this.size, required this.color, required this.opacity});
+  final double size;
+  final Color color;
+  final double opacity;
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(child: ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(sigmaX: 60, sigmaY: 60),
+      child: Container(width: size, height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: opacity))),
+    ));
+  }
+}
+
 class VoiceRoomView extends StatefulWidget {
   const VoiceRoomView({super.key, required this.name, this.subject = '', this.studied = Duration.zero,
     this.people = const [], this.connecting = false, this.muted = false, this.onMute, this.onLeave,
@@ -211,113 +286,135 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
 
   @override
   Widget build(BuildContext context) {
-    final hint = Theme.of(context).hintColor;
     final onStage = widget.people.take(2).toList();
     final listeners = widget.people.skip(2).toList();
     final mins = _studied.inMinutes;
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: LinearGradient(
-        begin: Alignment.topRight, end: Alignment.bottomLeft,
-        colors: [Color(0xFF123027), Color(0xFF0C1714), Color(0xFF0A1210)])),
-      child: Stack(children: [
-        Positioned(top: -140, right: -100, child: IgnorePointer(child: Container(width: 400, height: 400,
-          decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [
-            kFabGreen.withValues(alpha: 0.34), kFabGreen.withValues(alpha: 0.0)]))))),
-        SafeArea(child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: Row(children: [
-            GlassCircleButton(icon: Icons.keyboard_arrow_down_rounded, size: 40, iconSize: 22, onTap: () => Navigator.maybePop(context)),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    return Directionality(textDirection: TextDirection.rtl, child: ColoredBox(color: _vBg, child: Stack(children: [
+      const Positioned(left: -90, top: -40, child: _Glow(size: 240, color: Color(0xFFD99A32), opacity: 0.30)),
+      const Positioned(right: -110, top: 190, child: _Glow(size: 280, color: Color(0xFF12A57A), opacity: 0.42)),
+      const Positioned(left: -110, top: 560, child: _Glow(size: 300, color: Color(0xFF1A8F86), opacity: 0.38)),
+      Positioned.fill(child: SafeArea(bottom: false, child: LayoutBuilder(builder: (c, cons) {
+        // على شاشة أقصر من 844 بنلم المسافات الكبيرة شوية بدل ما نحط حاجة فوق الشريط السفلي.
+        final room = cons.maxHeight - 104 - 610;
+        final gaps = room.clamp(24.0, 74.0);
+        final g1 = 24 * gaps / 74, g2 = 22 * gaps / 74, g3 = 28 * gaps / 74;
+        return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 104),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(height: 60, child: Row(children: [
+            _RoundButton(icon: Icons.keyboard_arrow_down_rounded, size: 44, iconSize: 22, onTap: () => Navigator.maybePop(context)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
-                style: const TextStyle(fontFamily: kHeadFont, fontSize: 19, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 3),
-              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                Container(width: 6, height: 6, decoration: const BoxDecoration(color: kFabGreen, shape: BoxShape.circle)),
-                const SizedBox(width: 5),
-                Text('${widget.people.length} شخص · $mins دقيقة',
-                  style: TextStyle(fontSize: 11.5, color: hint)),
+                style: const TextStyle(fontFamily: kHeadFont, fontSize: 18, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0, color: _vInk)),
+              const SizedBox(height: 2),
+              Row(mainAxisAlignment: MainAxisAlignment.start, children: [
+                Container(width: 8, height: 8, decoration: const BoxDecoration(color: _vGreen, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                Flexible(child: Text('مباشر · ${_num(widget.people.length)} شخص · ${_num(mins)} دقيقة',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: _vDim))),
               ]),
             ])),
-            const SizedBox(width: 10),
-            GlassCircleButton(icon: Icons.more_horiz_rounded, size: 40, iconSize: 22, onTap: widget.onReact),
+            const SizedBox(width: 12),
+            _RoundButton(icon: Icons.more_horiz_rounded, size: 44, iconSize: 22, onTap: widget.onReact),
           ])),
-          if (widget.connecting)
-            const Expanded(child: Center(child: DairaLoader()))
-          else Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 8), children: [
-            Padding(padding: const EdgeInsets.only(bottom: 8, right: 4), child: Align(alignment: AlignmentDirectional.centerEnd,
-              child: Text('على المنصة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: hint)))),
-            GlassPanel(radius: 26, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 20),
-              child: Row(children: [for (final p in onStage) Expanded(child: _StageTile(p: p))])),
-            const SizedBox(height: 16),
+          if (widget.connecting) const Padding(padding: EdgeInsets.symmetric(vertical: 80), child: Center(child: DairaLoader()))
+          else ...[
+            SizedBox(height: g1),
+            const _Label('على المنصة'),
+            const SizedBox(height: 8),
+            if (onStage.isNotEmpty)
+              _Glass(radius: 28, padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+                child: Row(spacing: 12, children: [for (var i = 0; i < onStage.length; i++) Expanded(child: _StageTile(p: onStage[i], pal: i == 0 ? 4 : 5))])),
             if (listeners.isNotEmpty) ...[
-              Padding(padding: const EdgeInsets.only(bottom: 8, right: 4), child: Align(alignment: AlignmentDirectional.centerEnd,
-                child: Text('المستمعين · ${listeners.length}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: hint)))),
+              SizedBox(height: g2),
+              _Label('المستمعين · ${_num(listeners.length)}'),
+              const SizedBox(height: 12),
               _Listeners(list: listeners),
             ],
-          ])),
-          if (widget.pinned.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 10), child: GlassPanel(
-            radius: 26, padding: const EdgeInsets.fromLTRB(8, 6, 10, 6), child: Row(children: [
-              const Icon(Icons.chevron_left_rounded, size: 18),
-              const SizedBox(width: 4),
-              Expanded(child: Text(widget.pinned, maxLines: 1, overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right, style: TextStyle(fontSize: 12.5, color: hint))),
-              const SizedBox(width: 8),
-              Avatar(name: widget.pinnedBy.isEmpty ? '؟' : widget.pinnedBy, size: 26),
-            ]))),
-          Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 12), child: GlassPanel(
-            radius: 30, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _BarButton(icon: widget.muted ? Icons.mic_off_rounded : Icons.mic_rounded, danger: widget.muted, onTap: widget.onMute),
-              _BarButton(icon: Icons.chat_bubble_outline_rounded, badge: widget.chatUnread, onTap: widget.onChat),
-              _BarButton(icon: Icons.emoji_emotions_outlined, onTap: widget.onReact),
-              _BarButton(icon: Icons.person_add_alt_1_rounded, onTap: widget.onAdd),
-              _BarButton(filled: kDanger, icon: Icons.logout_rounded, onTap: widget.onLeave),
-            ]),
-          )),
-        ])),
-      ]),
-    );
+            if (widget.pinned.isNotEmpty) ...[
+              SizedBox(height: g3),
+              _PinnedBar(text: widget.pinned, by: widget.pinnedBy),
+            ],
+          ],
+        ]),
+      ); }))),
+      Positioned(left: 20, right: 20, bottom: 24 + MediaQuery.paddingOf(context).bottom, height: 80, child: _ControlBar(
+        muted: widget.muted, chatUnread: widget.chatUnread,
+        onMute: widget.onMute, onChat: widget.onChat, onReact: widget.onReact, onAdd: widget.onAdd, onLeave: widget.onLeave)),
+    ])));
   }
 }
 
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Text(text, textAlign: TextAlign.right,
+    style: const TextStyle(fontFamily: kHeadFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: _vDim));
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.size, required this.iconSize, this.onTap});
+  final IconData icon;
+  final double size;
+  final double iconSize;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: _Glass(radius: size / 2, width: size, height: size,
+    child: Center(child: Icon(icon, size: iconSize, color: Colors.white, textDirection: TextDirection.ltr))));
+}
+
+class _Wave extends StatelessWidget {
+  const _Wave();
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+    for (var i = 0; i < 5; i++) Container(width: 3, height: 16, margin: const EdgeInsets.symmetric(horizontal: 1.5),
+      decoration: BoxDecoration(color: _vGreen, borderRadius: BorderRadius.circular(2))),
+  ]);
+}
+
 class _StageTile extends StatelessWidget {
-  const _StageTile({required this.p});
+  const _StageTile({required this.p, required this.pal});
   final VoicePerson p;
+  final int pal;
   @override
   Widget build(BuildContext context) {
-    final ring = p.speaking ? kFabGreen : (p.host ? kPaidGold : Colors.white.withValues(alpha: 0.18));
+    final ring = p.speaking ? _vGreen : const Color(0x29FFFFFF);
+    final faceBg = p.me ? const Color(0xFF3B3220) : const Color(0xFF17372F);
+    final faceFg = p.me ? const Color(0xFFF0C36B) : const Color(0xFF7FE0BD);
+    final badgeBg = p.muted ? const Color(0xFF1B2230) : _vGreen;
+    final badgeFg = p.muted ? const Color(0xFFFF9A9A) : const Color(0xFF06231A);
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Stack(clipBehavior: Clip.none, children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            border: Border.all(color: ring, width: 2),
-            boxShadow: p.speaking ? [BoxShadow(color: kFabGreen.withValues(alpha: 0.35), blurRadius: 22, spreadRadius: 2)] : null),
-          child: Avatar(photo: p.photo, name: p.name, size: 84),
-        ),
-        if (p.muted) Positioned(bottom: 2, left: 0, child: Container(
-          padding: const EdgeInsets.all(5),
-          decoration: const BoxDecoration(color: kDanger, shape: BoxShape.circle),
-          child: const Icon(Icons.mic_off_rounded, size: 12, color: Colors.white))),
-      ]),
+      SizedBox(width: 104, height: 104, child: Stack(clipBehavior: Clip.none, children: [
+        Container(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: 3),
+          boxShadow: p.speaking ? [BoxShadow(color: _vGreen.withValues(alpha: 0.35), blurRadius: 16)] : null)),
+        Center(child: Container(width: 90, height: 90, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: faceBg),
+          child: p.photo != null
+            ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 90, height: 90, cacheWidth: 270))
+            : p.me
+              ? const Icon(Icons.person_outline_rounded, size: 40, color: Color(0xFFF0C36B))
+              : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
+                  style: TextStyle(fontFamily: kAppFont, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 0, color: faceFg)))),
+        Positioned(left: -2, bottom: -2, child: Container(width: 30, height: 30, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: badgeBg, border: Border.all(color: const Color(0xFF17232A), width: 2)),
+          child: Icon(p.muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 16, color: badgeFg, textDirection: TextDirection.ltr))),
+      ])),
       const SizedBox(height: 8),
-      Text(p.me ? 'أنت' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 5),
-      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: (p.host ? kPaidGold : Colors.white).withValues(alpha: p.host ? 0.18 : 0.08),
-          borderRadius: BorderRadius.circular(9)),
-        child: Text(p.host ? 'مضيف' : 'متحدث', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700,
-          color: p.host ? kPaidGold : Colors.white.withValues(alpha: 0.75)))),
-      const SizedBox(height: 6),
-      if (p.muted)
-        const Text('مكتوم', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kDanger))
-      else
-        SizedBox(height: 14, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          for (var i = 0; i < 5; i++) Container(width: 3, margin: const EdgeInsets.symmetric(horizontal: 1.5),
-            height: 4.0 + (i.isEven ? 8 : 3),
-            decoration: BoxDecoration(color: kFabGreen, borderRadius: BorderRadius.circular(2))),
-        ])),
+      Text(p.me ? 'أنت' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+        style: const TextStyle(fontFamily: kAppFont, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0, color: _vInk)),
+      const SizedBox(height: 8),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+          color: p.host ? const Color(0x29E9B04A) : const Color(0x1AFFFFFF)),
+        child: Text(p.host ? 'مضيف' : 'متحدث', style: TextStyle(fontFamily: kAppFont, fontSize: 11, fontWeight: FontWeight.w600,
+          letterSpacing: 0, color: p.host ? const Color(0xFFF0C36B) : const Color(0xFFE6E9EF)))),
+      const SizedBox(height: 8),
+      SizedBox(height: 18, child: Center(child: p.muted
+        ? const Text('مكتوم', style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFFF9A9A)))
+        : const _Wave())),
     ]);
   }
 }
@@ -327,68 +424,121 @@ class _Listeners extends StatelessWidget {
   final List<VoicePerson> list;
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 12, crossAxisSpacing: 8, childAspectRatio: 0.86),
-      itemCount: list.length > 8 ? 8 : list.length,
-      itemBuilder: (c, i) {
-        if (i == 7 && list.length > 8) {
-          final extra = list.length - 7;
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 56, height: 56, alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.07),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.12))),
-              child: Text('+$extra', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
-            const SizedBox(height: 5),
-            Text('آخرين', style: TextStyle(fontSize: 10.5, color: Theme.of(context).hintColor)),
-          ]);
-        }
-        final p = list[i];
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          Stack(clipBehavior: Clip.none, children: [
-            Container(padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(shape: BoxShape.circle,
-                border: Border.all(color: p.speaking ? kFabGreen : Colors.transparent, width: 2)),
-              child: Avatar(photo: p.photo, name: p.name, size: 50)),
-            if (p.muted) Positioned(bottom: -1, left: -1, child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(color: kDanger, shape: BoxShape.circle),
-              child: const Icon(Icons.mic_off_rounded, size: 9, color: Colors.white))),
-            if (p.raised) Positioned(top: -3, right: -3, child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(color: kPaidGold, shape: BoxShape.circle),
-              child: const Icon(Icons.front_hand_rounded, size: 9, color: Color(0xFF1A1206)))),
-          ]),
-          const SizedBox(height: 5),
-          Text(p.me ? 'أنت' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, color: Theme.of(context).hintColor)),
-        ]);
-      },
-    );
+    final cap = list.length > 8 ? 7 : 8;
+    final shown = list.take(cap).toList();
+    final extra = list.length - shown.length;
+    return LayoutBuilder(builder: (c, cons) {
+      final w = (cons.maxWidth - 3 * 12) / 4;
+      return Wrap(spacing: 12, runSpacing: 14, children: [
+        for (var i = 0; i < shown.length; i++) SizedBox(width: w, child: _ListenerItem(p: shown[i], pal: i)),
+        if (extra > 0) SizedBox(width: w, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          _Glass(radius: 31, width: 62, height: 62, child: Center(child: Text('+${_num(extra)}',
+            style: const TextStyle(fontFamily: kAppFont, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _vInk)))),
+          const SizedBox(height: 6),
+          const Text('آخرين', maxLines: 1, style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
+        ])),
+      ]);
+    });
+  }
+}
+
+class _ListenerItem extends StatelessWidget {
+  const _ListenerItem({required this.p, required this.pal});
+  final VoicePerson p;
+  final int pal;
+  @override
+  Widget build(BuildContext context) {
+    final i = pal % 6;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(width: 62, height: 62, child: Stack(clipBehavior: Clip.none, children: [
+        Container(width: 62, height: 62, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: _avBg[i], border: Border.all(color: const Color(0x24FFFFFF))),
+          child: p.photo != null
+            ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 62, height: 62, cacheWidth: 186))
+            : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
+                style: TextStyle(fontFamily: kAppFont, fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: 0, color: _avFg[i]))),
+        if (p.raised) Positioned(top: -4, left: -4, child: Container(width: 24, height: 24, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: _vGold, border: Border.all(color: const Color(0xFF17232A), width: 2)),
+          child: const Icon(Icons.front_hand_rounded, size: 13, color: Color(0xFF2A1D05), textDirection: TextDirection.ltr))),
+      ])),
+      const SizedBox(height: 6),
+      Text(p.me ? 'أنت' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+        style: const TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
+    ]);
+  }
+}
+
+class _PinnedBar extends StatelessWidget {
+  const _PinnedBar({required this.text, required this.by});
+  final String text;
+  final String by;
+  @override
+  Widget build(BuildContext context) {
+    var body = text;
+    if (by.isNotEmpty && body.startsWith('$by:')) body = body.substring(by.length + 1).trim();
+    return _Glass(radius: 26, height: 52, padding: const EdgeInsets.fromLTRB(16, 0, 12, 0), child: Row(children: [
+      Container(width: 28, height: 28, alignment: Alignment.center,
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1D2B45)),
+        child: Text(by.isEmpty ? '؟' : String.fromCharCode(by.runes.first),
+          style: const TextStyle(fontFamily: kAppFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: Color(0xFF9DBCF5)))),
+      const SizedBox(width: 10),
+      Expanded(child: Text.rich(maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, TextSpan(children: [
+        if (by.isNotEmpty) TextSpan(text: '$by ', style: const TextStyle(fontFamily: kAppFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: Colors.white)),
+        TextSpan(text: body, style: const TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: Color(0xFFE6E9EF))),
+      ]))),
+      const SizedBox(width: 10),
+      const Icon(Icons.chevron_left_rounded, size: 18, color: _vDim, textDirection: TextDirection.ltr),
+    ]));
+  }
+}
+
+class _ControlBar extends StatelessWidget {
+  const _ControlBar({required this.muted, required this.chatUnread, this.onMute, this.onChat, this.onReact, this.onAdd, this.onLeave});
+  final bool muted;
+  final int chatUnread;
+  final VoidCallback? onMute;
+  final VoidCallback? onChat;
+  final VoidCallback? onReact;
+  final VoidCallback? onAdd;
+  final VoidCallback? onLeave;
+  @override
+  Widget build(BuildContext context) {
+    return _Glass(radius: 40, height: 80, padding: const EdgeInsets.symmetric(horizontal: 12),
+      shadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 27, offset: Offset(0, 12))],
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        GestureDetector(onTap: onMute, child: Container(width: 60, height: 60, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33FFFFFF)),
+            color: muted ? const Color(0x1AFFFFFF) : null,
+            gradient: muted ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0xFF2FD3A0), Color(0xFF1FB386)])),
+          child: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 26,
+            color: muted ? const Color(0xFFFF9A9A) : const Color(0xFF04241B), textDirection: TextDirection.ltr))),
+        _BarButton(icon: Icons.chat_bubble_outline_rounded, onTap: onChat, badge: chatUnread),
+        _BarButton(icon: Icons.emoji_emotions_outlined, onTap: onReact),
+        _BarButton(icon: Icons.person_add_alt_1_rounded, onTap: onAdd),
+        GestureDetector(onTap: onLeave, child: Container(width: 56, height: 56, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: _vRed, border: Border.all(color: const Color(0x40FFFFFF)),
+            boxShadow: const [BoxShadow(color: Color(0x66D32F2F), blurRadius: 13, offset: Offset(0, 6))]),
+          child: const Icon(Icons.logout_rounded, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
+      ]));
   }
 }
 
 class _BarButton extends StatelessWidget {
-  const _BarButton({required this.icon, this.onTap, this.filled, this.danger = false, this.badge = 0});
+  const _BarButton({required this.icon, this.onTap, this.badge = 0});
   final IconData icon;
   final VoidCallback? onTap;
-  final Color? filled;
-  final bool danger;
   final int badge;
   @override
   Widget build(BuildContext context) {
-    final solid = filled != null;
-    return SizedBox(width: 48, height: 48, child: Stack(clipBehavior: Clip.none, children: [
-      Positioned.fill(child: solid
-        ? Material(color: filled, shape: const CircleBorder(), child: InkWell(customBorder: const CircleBorder(), onTap: onTap,
-            child: Icon(icon, size: 20, color: Colors.white)))
-        : GlassCircleButton(icon: icon, size: 48, iconSize: 20, active: !danger, inactiveColor: kDanger,
-            glassTint: danger ? kDanger : null, onTap: onTap)),
-      if (badge > 0) Positioned(top: -2, right: -2, child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-        decoration: BoxDecoration(color: kDanger, borderRadius: BorderRadius.circular(8)),
-        child: Text('$badge', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white)))),
+    return SizedBox(width: 56, height: 56, child: Stack(clipBehavior: Clip.none, children: [
+      GestureDetector(onTap: onTap, child: Container(width: 56, height: 56, alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1AFFFFFF), border: Border.all(color: const Color(0x29FFFFFF))),
+        child: Icon(icon, size: 24, color: Colors.white, textDirection: TextDirection.ltr))),
+      if (badge > 0) Positioned(top: -4, right: -2, child: Container(height: 20, constraints: const BoxConstraints(minWidth: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 5), alignment: Alignment.center,
+        decoration: BoxDecoration(color: _vRed, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF1B2A2A), width: 2)),
+        child: Text(_num(badge), style: const TextStyle(fontFamily: kAppFont, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0, color: Colors.white)))),
     ]));
   }
 }
