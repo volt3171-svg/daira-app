@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../api.dart';
+import '../bubble.dart';
 import '../widgets.dart';
+import 'voice_sheets.dart';
 
 /// شخص في المكالمة: الاسم والصورة وهل بيتكلم وهل المايك مقفول.
 class VoicePerson {
@@ -41,6 +45,13 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool muted = false;
   String? err;
   bool proOnly = false;
+  EventsListener<RoomEvent>? _events;
+  Timer? _poll;
+  Map<String, dynamic> _detail = const {};
+  List<Map<String, dynamic>> _notes = const [];
+  int _lastSeen = 0;
+  int _unread = 0;
+  final List<_Float> _floats = [];
 
   @override
   void initState() {
@@ -50,9 +61,50 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
 
   @override
   void dispose() {
+    _poll?.cancel();
+    _events?.dispose();
     room?.disconnect();
     room?.dispose();
+    RoomBubble.hide();
     super.dispose();
+  }
+
+  /// رسايل الغرفة والأعضاء والكود: من نفس دالة التفاصيل اللي شاشة الغرفة بتستخدمها.
+  Future<void> _loadDetail({bool first = false}) async {
+    final s = context.read<AppState>();
+    try {
+      final d = await s.api.studyRoomDetail(widget.roomId);
+      if (!mounted) return;
+      final notes = ((d['notes'] as List?) ?? const []).cast<Map>().map((e) {
+        final m = Map<String, dynamic>.from(e);
+        m['time'] = _hmt('${m['created_at'] ?? ''}');
+        m['name'] = '${m['name'] ?? m['user_name'] ?? 'عضو'}';
+        return m;
+      }).toList();
+      final newest = notes.isEmpty ? 0 : (notes.last['id'] as num).toInt();
+      setState(() {
+        _detail = d;
+        _notes = notes;
+        if (first) { _lastSeen = newest; _unread = 0; }
+        else if (newest > _lastSeen) { _unread += notes.where((n) => (n['id'] as num).toInt() > _lastSeen).length; }
+      });
+    } catch (_) {}
+  }
+
+  String _hmt(String iso) {
+    final t = DateTime.tryParse(iso)?.toLocal();
+    if (t == null) return '';
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return arNum('$hh:$mm');
+  }
+
+  List<Map<String, dynamic>> get _members {
+    final list = ((_detail['members'] as List?) ?? const []).cast<Map>();
+    return list.map((m) {
+      final x = Map<String, dynamic>.from(m);
+      return {'name': '${x['name'] ?? 'عضو'}', 'host': x['owner'] == true || x['is_owner'] == true};
+    }).toList();
   }
 
   /// مفيش رجوع لجيتسي خالص: أي مشكلة بتظهر على شاشتنا وبزرار حاول تاني.
@@ -103,7 +155,10 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       await r.connect('${tok['url']}', '${tok['token']}');
       await r.localParticipant?.setMicrophoneEnabled(true);
       if (!mounted) return;
+      _events = r.createListener()..on<DataReceivedEvent>(_onData);
       setState(() { room = r; connecting = false; });
+      await _loadDetail(first: true);
+      _poll = Timer.periodic(const Duration(seconds: 6), (_) => _loadDetail());
     } catch (ex) {
       if (!mounted) return;
       setState(() { connecting = false; err = s.err(ex); });
@@ -111,6 +166,91 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   }
 
   void _changed() { if (mounted) setState(() {}); }
+
+  void _onData(DataReceivedEvent e) {
+    try {
+      final m = jsonDecode(utf8.decode(e.data));
+      if (m is Map && m['t'] == 'react' && m['e'] != null) _float('${m['e']}');
+    } catch (_) {}
+  }
+
+  Future<void> _react(String emoji) async {
+    _float(emoji);
+    try {
+      await room?.localParticipant?.publishData(utf8.encode(jsonEncode({'t': 'react', 'e': emoji, 'n': _myName})),
+        reliable: false, topic: 'react');
+    } catch (_) {}
+  }
+
+  String get _myName {
+    final me = context.read<AppState>().me;
+    return '${me?['name'] ?? ''}';
+  }
+
+  /// إيموجي بيطلع لفوق ويختفي، لكل اللي في الغرفة.
+  void _float(String emoji) {
+    if (!mounted) return;
+    final f = _Float(emoji, DateTime.now().millisecondsSinceEpoch);
+    setState(() => _floats.add(f));
+    Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _floats.removeWhere((x) => x.id == f.id));
+    });
+  }
+
+  Future<void> _sendNote(String body) async {
+    final s = context.read<AppState>();
+    try {
+      await s.api.studyRoomNoteAdd(widget.roomId, body);
+      await _loadDetail();
+      if (mounted) setState(() { _lastSeen = _notes.isEmpty ? 0 : (_notes.last['id'] as num).toInt(); _unread = 0; });
+    } catch (_) {}
+  }
+
+  void _sheet(Widget child) {
+    showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+      builder: (_) => child);
+  }
+
+  void _openChat() {
+    setState(() { _unread = 0; _lastSeen = _notes.isEmpty ? 0 : (_notes.last['id'] as num).toInt(); });
+    _sheet(StatefulBuilder(builder: (c, setSheet) => VoiceChatSheet(
+      notes: _notes,
+      onSend: (t) { _sendNote(t); setSheet(() {}); },
+    )));
+  }
+
+  void _openReact() => _sheet(VoiceReactionsSheet(onPick: (e) { Navigator.maybePop(context); _react(e); }));
+
+  void _openInvite() {
+    final code = '${_detail['invite_code'] ?? ''}'.trim();
+    _sheet(VoiceInviteSheet(code: code, members: _members,
+      onCopy: () { Clipboard.setData(ClipboardData(text: code)); toast(context, 'اتنسخ الكود'); },
+      onShare: () { Clipboard.setData(ClipboardData(text: code)); toast(context, 'الكود في الكليب بورد، ابعته لأي حد'); }));
+  }
+
+  void _openMenu() {
+    final code = '${_detail['invite_code'] ?? ''}'.trim();
+    _sheet(VoiceMenuSheet(
+      name: widget.title, subject: widget.subject,
+      members: _members.length, minutes: widget.studied.inMinutes,
+      code: code,
+      onCopy: () { Clipboard.setData(ClipboardData(text: code)); toast(context, 'اتنسخ الكود'); },
+      onLeave: () { Navigator.maybePop(context); _leave(); },
+      onBubble: () { Navigator.maybePop(context); _toggleBubble(); },
+    ));
+  }
+
+  Future<void> _toggleBubble() async {
+    if (RoomBubble.showing) { await RoomBubble.hide(); if (mounted) toast(context, 'قفلت الأيقونة العايمة'); return; }
+    if (!await RoomBubble.canDraw()) {
+      if (!mounted) return;
+      toast(context, 'لازم تسمح للتطبيق يرسم فوق التطبيقات التانية');
+      await RoomBubble.requestPermission();
+      return;
+    }
+    await RoomBubble.show(widget.roomId, widget.title);
+    if (mounted) toast(context, 'الأيقونة ظهرت. اضغط مطوّل عليها عشان تقفلها');
+  }
 
   Future<void> _toggleMute() async {
     final r = room;
@@ -168,16 +308,26 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       );
     }
     return Scaffold(
-      body: SafeArea(child: VoiceRoomView(
-        name: widget.title,
-        subject: widget.subject,
-        studied: widget.studied,
-        people: _people,
-        connecting: connecting,
-        muted: muted,
-        onMute: _toggleMute,
-        onLeave: _leave,
-      )),
+      body: Stack(children: [
+        SafeArea(child: VoiceRoomView(
+          name: widget.title,
+          subject: widget.subject,
+          studied: widget.studied,
+          people: _people,
+          connecting: connecting,
+          muted: muted,
+          chatUnread: _unread,
+          pinned: _notes.isEmpty ? '' : '${_notes.last['body'] ?? ''}',
+          pinnedBy: _notes.isEmpty ? '' : '${_notes.last['name'] ?? ''}',
+          onMute: _toggleMute,
+          onLeave: _leave,
+          onChat: _openChat,
+          onReact: _openReact,
+          onAdd: _openInvite,
+          onMenu: _openMenu,
+        )),
+        for (final f in _floats) _FloatingEmoji(key: ValueKey(f.id), emoji: f.emoji),
+      ]),
     );
   }
 }
@@ -222,27 +372,28 @@ class _Glass extends StatelessWidget {
           filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: const SizedBox.expand())),
         Container(padding: padding, decoration: const BoxDecoration(gradient: LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x0DFFFFFF)])), child: child),
-        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Edge(radius)))),
+        Positioned.fill(child: IgnorePointer(child: _Sheen(radius: radius))),
       ])),
     );
   }
 }
 
-/// حدود الزجاج: 12% حوالين و34% في الحد العلوي زي التصميم.
-class _Edge extends CustomPainter {
-  const _Edge(this.radius);
+/// لمعة ناعمة فوق الزجاج بدل خط أبيض حاد: تدرّج بينزل لصفر من غير أي حرف.
+class _Sheen extends StatelessWidget {
+  const _Sheen({required this.radius});
   final double radius;
   @override
-  void paint(Canvas canvas, Size size) {
-    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(0.5);
-    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x1FFFFFFF));
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, 1.4));
-    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x57FFFFFF));
-    canvas.restore();
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return Stack(children: [
+      Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: r,
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: const [Color(0x1AFFFFFF), Color(0x08FFFFFF), Color(0x00FFFFFF)],
+          stops: const [0.0, 0.18, 0.42])))),
+      Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(borderRadius: r,
+        border: Border.all(color: const Color(0x14FFFFFF), width: 1)))),
+    ]);
   }
-  @override
-  bool shouldRepaint(covariant _Edge old) => old.radius != radius;
 }
 
 /// دواير الضوء في الخلفية: 240/280/300 بكسل وبلور 60.
@@ -264,7 +415,7 @@ class _Glow extends StatelessWidget {
 class VoiceRoomView extends StatefulWidget {
   const VoiceRoomView({super.key, required this.name, this.subject = '', this.studied = Duration.zero,
     this.people = const [], this.connecting = false, this.muted = false, this.onMute, this.onLeave,
-    this.onAdd, this.onChat, this.onReact, this.chatUnread = 0, this.pinned = '', this.pinnedBy = ''});
+    this.onAdd, this.onChat, this.onReact, this.onMenu, this.chatUnread = 0, this.pinned = '', this.pinnedBy = ''});
   final String name;
   final String subject;
   final Duration studied;
@@ -276,6 +427,7 @@ class VoiceRoomView extends StatefulWidget {
   final VoidCallback? onAdd;
   final VoidCallback? onChat;
   final VoidCallback? onReact;
+  final VoidCallback? onMenu;
   final int chatUnread;
   /// آخر سؤال مثبت في الغرفة، لو فيه.
   final String pinned;
@@ -335,7 +487,7 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
               ]),
             ])),
             const SizedBox(width: 12),
-            _RoundButton(icon: Icons.more_horiz_rounded, size: 44, iconSize: 22, onTap: widget.onReact),
+            _RoundButton(icon: Icons.more_horiz_rounded, size: 44, iconSize: 22, onTap: widget.onMenu ?? widget.onReact),
           ])),
           if (widget.connecting) const Padding(padding: EdgeInsets.symmetric(vertical: 80), child: Center(child: DairaLoader()))
           else ...[
@@ -578,5 +730,37 @@ class _BarButton extends StatelessWidget {
         decoration: BoxDecoration(color: _vRed, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF1B2A2A), width: 2)),
         child: Text(_num(badge), style: const TextStyle(fontFamily: kAppFont, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0, color: Colors.white)))),
     ]));
+  }
+}
+
+/// إيموجي عايم بيطلع لفوق ويختفي.
+class _Float {
+  const _Float(this.emoji, this.id);
+  final String emoji;
+  final int id;
+}
+
+class _FloatingEmoji extends StatefulWidget {
+  const _FloatingEmoji({super.key, required this.emoji});
+  final String emoji;
+  @override
+  State<_FloatingEmoji> createState() => _FloatingEmojiState();
+}
+
+class _FloatingEmojiState extends State<_FloatingEmoji> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..forward();
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(animation: _c, builder: (c, _) {
+      final t = _c.value;
+      return Positioned(
+        bottom: 150 + 220 * t,
+        right: 40 + 60 * t,
+        child: Opacity(opacity: t < 0.75 ? 1 : (1 - (t - 0.75) / 0.25),
+          child: Transform.scale(scale: 0.8 + 0.5 * t, child: Text(widget.emoji, style: const TextStyle(fontSize: 34)))),
+      );
+    });
   }
 }

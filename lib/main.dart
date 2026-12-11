@@ -19,6 +19,8 @@ import 'screens/join_group.dart';
 import 'screens/settings_v2.dart';
 import 'package:app_links/app_links.dart';
 import 'widgets.dart';
+import 'bubble.dart';
+import 'screens/voice_live.dart';
 
 /// Screenshot builds only: opens one screen directly. Off in normal builds.
 const bool kOpenAi = bool.fromEnvironment('OPEN_AI');
@@ -38,6 +40,13 @@ final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // الأيقونة العايمة: تدوس عليها تفتح الغرفة اللي إنت فيها.
+  RoomBubble.init();
+  RoomBubble.onOpenRoom = (room, title) {
+    if (room <= 0) return;
+    navKey.currentState?.push(MaterialPageRoute(
+      builder: (_) => VoiceLiveScreen(roomId: room, title: title)));
+  };
   final st = AppState();
   // Push registration never blocks the first frame.
   st.init().then((_) => initPush(st.api)).catchError((_) {});

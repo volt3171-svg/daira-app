@@ -1,0 +1,192 @@
+package com.daira.app
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.net.Uri
+import android.os.Build
+import android.os.IBinder
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import kotlin.math.abs
+import kotlin.math.min
+
+/// أيقونة عايمة فوق كل التطبيقات: تدوس عليها تفتح غرفة الصوت،
+/// ودوسة مطوّلة تقفلها.
+class OverlayBubbleService : Service() {
+
+    companion object {
+        private const val CH_ID = "daira_bubble"
+        private const val NOTIF_ID = 4711
+        var isShowing = false
+            private set
+
+        fun canDraw(ctx: Context): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Settings.canDrawOverlays(ctx) else true
+
+        fun requestPermission(ctx: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(ctx)) {
+                val i = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName))
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(i)
+            }
+        }
+
+        fun show(ctx: Context, room: Int, title: String) {
+            val i = Intent(ctx, OverlayBubbleService::class.java)
+                .putExtra("room", room).putExtra("title", title)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i) else ctx.startService(i)
+        }
+
+        fun hide(ctx: Context) {
+            ctx.stopService(Intent(ctx, OverlayBubbleService::class.java))
+        }
+    }
+
+    private var wm: WindowManager? = null
+    private var bubble: View? = null
+    private var params: WindowManager.LayoutParams? = null
+    private var room = 0
+    private var title = ""
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        startForeground(NOTIF_ID, notification())
+    }
+
+    private fun notification(): Notification {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CH_ID) == null) {
+                nm.createNotificationChannel(NotificationChannel(CH_ID, "أيقونة غرفة الصوت", NotificationManager.IMPORTANCE_LOW))
+            }
+        }
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
+            .putExtra("open_room", room).putExtra("open_room_title", title),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Notification.Builder(this, CH_ID) else @Suppress("DEPRECATION") Notification.Builder(this)
+        return b.setContentTitle("إنت في غرفة صوت")
+            .setContentText("دوس ترجع للغرفة")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .build()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "hide") { stopSelf(); return START_NOT_STICKY }
+        room = intent?.getIntExtra("room", room) ?: room
+        title = intent?.getStringExtra("title") ?: title
+        if (!canDraw(this)) { stopSelf(); return START_NOT_STICKY }
+        if (bubble == null) addBubble()
+        return START_STICKY
+    }
+
+    private fun addBubble() {
+        val size = (56 * resources.displayMetrics.density).toInt()
+        val v = BubbleView(this)
+        val p = WindowManager.LayoutParams(
+            size, size,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        )
+        p.gravity = Gravity.TOP or Gravity.START
+        p.x = (16 * resources.displayMetrics.density).toInt()
+        p.y = (resources.displayMetrics.heightPixels * 0.55).toInt()
+        var startX = 0
+        var startY = 0
+        var touchX = 0f
+        var touchY = 0f
+        var moved = false
+        v.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    startX = p.x; startY = p.y; touchX = e.rawX; touchY = e.rawY; moved = false; true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (e.rawX - touchX).toInt(); val dy = (e.rawY - touchY).toInt()
+                    if (abs(dx) > 12 || abs(dy) > 12) moved = true
+                    p.x = startX + dx; p.y = startY + dy
+                    wm?.updateViewLayout(v, p)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) openRoom()
+                    true
+                }
+                else -> false
+            }
+        }
+        v.setOnLongClickListener { stopSelf(); true }
+        wm?.addView(v, p)
+        bubble = v
+        params = p
+        isShowing = true
+    }
+
+    private fun openRoom() {
+        val i = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            putExtra("open_room", room)
+            putExtra("open_room_title", title)
+        }
+        startActivity(i)
+    }
+
+    override fun onDestroy() {
+        bubble?.let { runCatching { wm?.removeView(it) } }
+        bubble = null
+        isShowing = false
+        super.onDestroy()
+    }
+}
+
+/// الدايرة الخضرا بالمايك، مرسومة بالكود عشان مفيش صور.
+class BubbleView(ctx: Context) : View(ctx) {
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1FB386") }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#33FFFFFF"); style = Paint.Style.STROKE
+        strokeWidth = 2f * resources.displayMetrics.density
+    }
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; style = Paint.Style.STROKE
+        strokeWidth = 2.4f * resources.displayMetrics.density
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val fillInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat(); val h = height.toFloat()
+        val r = min(w, h) / 2f - 4f
+        val cx = w / 2f; val cy = h / 2f
+        canvas.drawCircle(cx, cy, r, fill)
+        canvas.drawCircle(cx, cy, r, ring)
+        val s = r / 56f * 3f
+        // المايك: كبسولة + قوس + ساق
+        val capW = 9f * s; val capH = 20f * s
+        val rect = RectF(cx - capW / 2, cy - capH / 2 - 4 * s, cx + capW / 2, cy + capH / 2 - 4 * s)
+        canvas.drawRoundRect(rect, capW / 2, capW / 2, fillInk)
+        val arc = RectF(cx - 10 * s, cy - 8 * s, cx + 10 * s, cy + 12 * s)
+        canvas.drawArc(arc, 0f, 180f, false, ink)
+        canvas.drawLine(cx, cy + 12 * s, cx, cy + 18 * s, ink)
+    }
+}
