@@ -197,6 +197,17 @@ class _ChatScreenState extends State<ChatScreen> {
     if (x != null) await send(image: x);
   }
 
+  /// يبعت ستيكر: الرسالة بتشيل كود الستيكر بس، والسيرفر بيرفضها لو الخطة مش سامحة.
+  Future<void> sendSticker(String code) async {
+    final s = context.read<AppState>();
+    try {
+      await s.api.sendSticker(widget.conv['id'] as int, code);
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
   void onType(String _) {
     if (DateTime.now().difference(_lastTyping).inSeconds > 2) { _lastTyping = DateTime.now(); context.read<AppState>().sendTyping(cid); }
   }
@@ -345,7 +356,9 @@ class _ChatScreenState extends State<ChatScreen> {
             onAction: _friendOther.isEmpty ? null : _sendFriendRequest,
             onClose: () => setState(() => _friendBanner = null),
           ),
-        ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(), replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null)),
+        ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
+              onStickers: (context.read<AppState>().ent?['sticker'] == true) ? () => stickerSheet(context, sendSticker) : null,
+              replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null)),
       ])),
     );
   }
@@ -418,6 +431,41 @@ class ChatSysLine extends StatelessWidget {
       );
 }
 
+/// شيت الستيكرات: الحزمة اللي على السيرفر، والصورة من جوه التطبيق.
+Future<void> stickerSheet(BuildContext context, void Function(String code) onPick) async {
+  final s = context.read<AppState>();
+  final code = await showModalBottomSheet<String>(context: context, builder: (c) {
+    final t = Theme.of(c);
+    return SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Row(children: [
+        const Icon(Icons.emoji_emotions_rounded, size: 18, color: kMint),
+        const SizedBox(width: 8),
+        Text(s.t('stickers'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+      ])),
+      SizedBox(
+        height: 300,
+        child: GridView.count(
+          crossAxisCount: 4, padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          mainAxisSpacing: 6, crossAxisSpacing: 6,
+          children: [
+            for (var i = 1; i <= 12; i++)
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.pop(c, 'bear_' + i.toString().padLeft(2, '0')),
+                child: Container(
+                  decoration: BoxDecoration(color: t.colorScheme.surface.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.all(6),
+                  child: Image.asset(stickerAsset('bear_' + i.toString().padLeft(2, '0')), fit: BoxFit.contain),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ]));
+  });
+  if (code != null) onPick(code);
+}
+
 /// شريط الكتابة في الشات: زر مرفقات، الحقل، وزر الإرسال
 class ChatComposer extends StatelessWidget {
   final TextEditingController controller;
@@ -425,10 +473,11 @@ class ChatComposer extends StatelessWidget {
   final String hint;
   final VoidCallback onPick;
   final VoidCallback onSend;
+  final VoidCallback? onStickers;
   final Map<String, dynamic>? replyTo;
   final VoidCallback? onCancelReply;
   final FocusNode? focus;
-  const ChatComposer({super.key, required this.controller, required this.sending, required this.hint, required this.onPick, required this.onSend, this.replyTo, this.onCancelReply, this.focus});
+  const ChatComposer({super.key, required this.controller, required this.sending, required this.hint, required this.onPick, required this.onSend, this.onStickers, this.replyTo, this.onCancelReply, this.focus});
 
   @override
   Widget build(BuildContext context) {
@@ -451,6 +500,18 @@ class ChatComposer extends StatelessWidget {
               icon: Icon(Icons.attach_file_rounded, size: 21, color: Theme.of(context).hintColor),
             ),
           ),
+          if (onStickers != null) ...[
+            const SizedBox(width: 6),
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
+              child: IconButton(
+                onPressed: sending ? null : onStickers,
+                padding: EdgeInsets.zero,
+                icon: Icon(Icons.emoji_emotions_outlined, size: 21, color: Theme.of(context).hintColor),
+              ),
+            ),
+          ],
           const SizedBox(width: 8),
           Expanded(child: Container(
             constraints: const BoxConstraints(minHeight: 44),
@@ -565,13 +626,16 @@ class Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = mine ? kPrimary : (dark ? const Color(0xFF1F2330) : Colors.white);
+    final sticker = m['deleted'] == true ? '' : '${m['sticker'] ?? ''}';
+    // الستيكر بيتعرض من غير فقاعة حواليه زي واتساب
+    final bg = sticker.isNotEmpty ? Colors.transparent : (mine ? kPrimary : (dark ? const Color(0xFF1F2330) : Colors.white));
+    // ignore: unused_element
     final fg = mine ? Colors.white : (dark ? Colors.white : Colors.black87);
     final text = (m['text'] ?? '') as String;
     final screenW = MediaQuery.of(context).size.width;
     final thumbW = (screenW * 0.55).clamp(140.0, 240.0);
     final hasImage = m['deleted'] != true && m['image'] != null;
-    final pad = hasImage ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 8, 12, 6);
+    final pad = (hasImage || sticker.isNotEmpty) ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 8, 12, 6);
     final cap = hasImage ? const EdgeInsets.fromLTRB(12, 8, 12, 0) : EdgeInsets.zero;
     final tpad = hasImage ? const EdgeInsets.fromLTRB(12, 2, 12, 8) : const EdgeInsets.fromLTRB(0, 2, 0, 0);
     return Align(
@@ -603,6 +667,12 @@ class Bubble extends StatelessWidget {
             ),
             // الصورة جوه الفقاعة زي واتساب: هامش صغير حوالينها، الكابشن تحتها،
             // والوقت في الركن تحت جوه نفس الفقاعة. مفيش خط إطار.
+            if (sticker.isNotEmpty) Padding(
+              padding: const EdgeInsets.all(6),
+              child: SizedBox(width: 128, height: 128,
+                child: Image.asset(stickerAsset(sticker), fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+            ),
             if (hasImage) GestureDetector(
                 onTap: () => openImageViewer(context, '${m['image']}'),
                 child: ConstrainedBox(

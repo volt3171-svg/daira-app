@@ -238,6 +238,12 @@ class FramedAvatar extends StatelessWidget {
   }
 }
 
+/// كود الستيكر -> مسار الصورة جوه التطبيق. الصور نفسها جزء من التطبيق مش من الشبكة.
+String stickerAsset(String code) {
+  final n = code.split('_').last;
+  return 'assets/stickers/$n.png';
+}
+
 /// شارة الخطة جنب الاسم في الشات: بلس أو برو. الفري من غير شارة.
 class PlanBadge extends StatelessWidget {
   final String plan;

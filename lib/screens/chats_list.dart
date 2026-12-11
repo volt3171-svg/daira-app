@@ -164,7 +164,8 @@ class _ChatsTab2State extends State<ChatsTab2> {
     final name = _name(c);
     final hasLast = last != null;
     final photoOnly = hasLast && last['image'] != null && '${last['text'] ?? ''}'.isEmpty;
-    final preview = !hasLast ? '' : (photoOnly ? s.t('photo_msg') : '${last['text'] ?? ''}');
+    final stickerOnly = hasLast && !photoOnly && '${last['text'] ?? ''}'.trim().isEmpty;
+    final preview = !hasLast ? '' : (stickerOnly ? s.t('sticker_word') : (photoOnly ? s.t('photo_msg') : '${last['text'] ?? ''}'));
     final mine = hasLast && '${last['sender_name'] ?? ''}' == '${s.me?['name'] ?? '\u0000'}';
     final dim = t.hintColor;
     final Widget avatar = gone

@@ -126,7 +126,7 @@ class Api {
   Map<String, dynamic> _convShape(dynamic c) {
     final m = Map<String, dynamic>.from(c);
     m['last'] = m['last_id'] == null ? null : {
-      'id': m['last_id'], 'text': m['last_text'] ?? '', 'image': m['last_image'], 'sender_name': m['last_sender'], 'created_at': m['last_at'],
+      'id': m['last_id'], 'text': m['last_text'] ?? '', 'image': m['last_image'], 'sticker': m['last_sticker'], 'sender_name': m['last_sender'], 'created_at': m['last_at'],
     };
     return m;
   }
@@ -859,6 +859,17 @@ class Api {
       'text': text,
       if (path != null) 'image': path,
       if (replyTo != null) 'reply_to': replyTo,
+    }).select().single();
+    return Map<String, dynamic>.from(row);
+  }
+
+  /// ستيكر: الرسالة بتشيل كود الستيكر بس، والسيرفر بيتشيك على الخطة قبل ما يقبلها.
+  Future<Map<String, dynamic>> sendSticker(int convId, String code) async {
+    final row = await sb.from('messages').insert({
+      'conv_id': convId,
+      'sender_id': uid,
+      'text': '',
+      'sticker': code,
     }).select().single();
     return Map<String, dynamic>.from(row);
   }
