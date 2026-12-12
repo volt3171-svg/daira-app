@@ -12,6 +12,7 @@ import 'image_viewer.dart';
 import 'plus.dart';
 import 'admin_plus.dart';
 import 'notif_tile.dart';
+import 'store.dart';
 import 'people.dart';
 import 'settings_v2.dart';
 import 'my_places.dart';
@@ -270,38 +271,6 @@ class _ProfileStatsState extends State<_ProfileStats> {
             ]),
           )),
         ],
-      ]),
-    );
-  }
-}
-
-/// المتجر: الحاجات اللي بتتاخد بالنقط. لسه بيتجهز، مفيش حاجة بتتباع.
-class StoreScreen extends StatelessWidget {
-  const StoreScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(T('store_word'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(T('store_soon'), style: TextStyle(fontSize: 13.5, color: t.hintColor)),
-        const SizedBox(height: 14),
-        Card(child: ListTile(
-          leading: const Icon(Icons.workspace_premium_rounded, color: kMint),
-          title: Text(T('app_things'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          subtitle: Text(T('badge_ads_pin'), style: TextStyle(fontSize: 12)),
-          trailing: Text(T('nearby_word'), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
-        )),
-        const SizedBox(height: 8),
-        Card(child: ListTile(
-          leading: const Icon(Icons.local_offer_rounded, color: kMint),
-          title: Text(T('pitch_discounts'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          subtitle: Text(T('partner_offers'), style: TextStyle(fontSize: 12)),
-          trailing: Text(T('nearby_word'), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
-        )),
-        const SizedBox(height: 16),
-        Text(T('store_empty_note'),
-            style: TextStyle(fontSize: 12, height: 1.6, color: t.hintColor)),
       ]),
     );
   }

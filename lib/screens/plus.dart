@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
-import 'store.dart';
 
 class PlusScreen extends StatefulWidget {
   const PlusScreen({super.key});
@@ -117,8 +116,6 @@ class _PlusScreenState extends State<PlusScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
                 children: [
-                  _storeEntry(context),
-                  const SizedBox(height: 12),
                   if (active)
                     _accountCard(context, s, x, current, pending)
                   else
@@ -233,38 +230,6 @@ class _PlusScreenState extends State<PlusScreen> {
           const SizedBox(height: 6),
           _hint(c, s.t('plus_trial_hint')),
         ],
-      ],
-    ),
-  );
-
-  Widget _storeEntry(BuildContext c) => _card(
-    c,
-    child: Row(
-      children: [
-        const Icon(Icons.storefront_rounded, size: 20, color: kPaidGold),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('المتجر بالنقاط',
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text('بدّل نقاطك ببلس أو برو',
-                  style: TextStyle(fontSize: 11.5, color: Theme.of(c).hintColor)),
-            ],
-          ),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.push(
-              c, MaterialPageRoute(builder: (_) => const StoreScreen())),
-          style: FilledButton.styleFrom(
-            backgroundColor: kMint,
-            foregroundColor: const Color(0xFF06120D),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
-          ),
-          child: const Text('افتح', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
-        ),
       ],
     ),
   );
