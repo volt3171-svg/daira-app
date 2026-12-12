@@ -63,6 +63,8 @@ class StoreScreen extends StatefulWidget {
 class _StoreScreenState extends State<StoreScreen> {
   Map<String, dynamic>? data;
   bool loading = true, failed = false, buying = false;
+  Map<String, dynamic> trial = {};
+  bool trialBusy = false;
 
   @override
   void initState() {
@@ -90,6 +92,10 @@ class _StoreScreenState extends State<StoreScreen> {
         loading = false;
         failed = false;
       });
+      try {
+        final t = await s.api.plusTrialStatus();
+        if (mounted) setState(() => trial = t);
+      } catch (_) {}
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -134,6 +140,71 @@ class _StoreScreenState extends State<StoreScreen> {
     } finally {
       if (mounted) setState(() => buying = false);
     }
+  }
+
+  Future<void> _startTrial() async {
+    if (trialBusy) return;
+    setState(() => trialBusy = true);
+    final s = context.read<AppState>();
+    try {
+      await s.api.startPlusTrial();
+      if (!mounted) return;
+      toast(context, s.t('plus_trial_started'), kind: ToastKind.done);
+      await _load();
+      await s.loadEntitlements();
+    } catch (e) {
+      if (!mounted) return;
+      toast(context, context.read<AppState>().err(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => trialBusy = false);
+    }
+  }
+
+  /// كارت التجربة المجانية: بيظهر مرة واحدة بس لحساب جديد، وبيقفل من نفسه بعد ما تتستخدم.
+  Widget _trialCard() {
+    final hint = Theme.of(context).hintColor;
+    final s = context.read<AppState>();
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_gold.withValues(alpha: .18), Colors.white.withValues(alpha: .04)],
+        ),
+        border: Border.all(color: _gold.withValues(alpha: .45)),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.card_giftcard_rounded, size: 18, color: _gold),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(s.t('trial_card_title'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text(s.t('plus_trial_hint'),
+              style: TextStyle(fontSize: 12, color: hint, height: 1.45)),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: trialBusy ? null : _startTrial,
+              style: FilledButton.styleFrom(
+                backgroundColor: _gold,
+                foregroundColor: const Color(0xFF20160A),
+                minimumSize: const Size.fromHeight(42),
+              ),
+              child: Text(s.t('trial_card_btn')),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -189,6 +260,10 @@ class _StoreScreenState extends State<StoreScreen> {
                                 ),
                               ),
                             _balanceCard(nextPrice, mult),
+                            if (trial['eligible'] == true) ...[
+                              const SizedBox(height: 12),
+                              _trialCard(),
+                            ],
                             const SizedBox(height: 12),
                             for (final p in products) ...[
                               _productCard(p),
