@@ -867,8 +867,18 @@ class Api {
         .select('*, sender:profiles!sender_id(name, username, plan), message_reactions(emoji, user_id)')
         .eq('conv_id', convId).eq('deleted', false);
     if (before != null) q = q.lt('id', before);
-    final r = await q.order('id', ascending: false).limit(limit);
-    final list = (r as List).map((e) {
+    List<dynamic> r;
+    try {
+      r = await q.order('id', ascending: false).limit(limit) as List;
+    } catch (_) {
+      // لو العلاقة مع message_reactions مش متاحة لأي سبب، الشات مايقفش: نجيب الرسايل لوحدها.
+      final plain = sb.from('messages')
+          .select('*, sender:profiles!sender_id(name, username, plan)')
+          .eq('conv_id', convId).eq('deleted', false);
+      final q2 = before != null ? plain.lt('id', before) : plain;
+      r = await q2.order('id', ascending: false).limit(limit) as List;
+    }
+    final list = r.map((e) {
       final m = Map<String, dynamic>.from(e as Map);
       final snd = m['sender'];
       if (snd is Map) m['sender_plan'] = '${snd['plan'] ?? 'free'}';
@@ -886,11 +896,12 @@ class Api {
     if (u == null) return;
     final rows = await _run(() => sb.from('message_reactions').select('emoji').eq('message_id', messageId).eq('user_id', u));
     final cur = (rows as List).isNotEmpty ? '${(rows.first as Map)['emoji']}' : null;
-    if (cur == emoji) {
+    if (cur != null) {
+      // شيل الرياكشن القديم الأول، عشان مفيش صلاحية UPDATE على الجدول أصلاً.
       await _run(() => sb.from('message_reactions').delete().eq('message_id', messageId).eq('user_id', u));
-      return;
     }
-    await _run(() => sb.from('message_reactions').upsert({'message_id': messageId, 'user_id': u, 'emoji': emoji}, onConflict: 'message_id,user_id'));
+    if (cur == emoji) return;
+    await _run(() => sb.from('message_reactions').insert({'message_id': messageId, 'user_id': u, 'emoji': emoji}));
   }
 
   Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, int? replyTo}) async {
