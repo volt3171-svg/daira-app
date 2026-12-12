@@ -362,6 +362,111 @@ class GlassPillButton extends StatelessWidget {
 
 /// زر أيقونة دايرة (زي زر الإرسال). في الوضع العادي لون مصمت، وفي وضع الزجاج
 /// سطح زجاجي شفاف بحد فاتح والأيقونة غامقة.
+/// زرار الإرسال: الطيارة بتطير وتختفي وبعد ١.٦ ثانية ترجع. مفيش أي كلام على الزرار،
+/// الحركة نفسها هي اللي بتقول إن الرسالة اتبعتت.
+class PlaneSendButton extends StatefulWidget {
+  final VoidCallback? onSend;
+  final bool active;
+  final Color? inactiveColor;
+  final double size;
+  final double iconSize;
+  const PlaneSendButton({super.key, required this.onSend, this.active = true,
+    this.inactiveColor, this.size = 44, this.iconSize = 20});
+  @override
+  State<PlaneSendButton> createState() => _PlaneSendButtonState();
+}
+
+class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProviderStateMixin {
+  // ٥٦٠ طلوع + ١٠٤٠ سكون + ٤٨٠ رجوع
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2080));
+  static const _out = Cubic(.5, 0, .75, 0);
+  static const _in = Cubic(.2, .8, .3, 1.15);
+  bool _flying = false;
+
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+
+  static double _kf(double p, List<double> vals, [List<double>? offs]) {
+    final o = offs ?? List<double>.generate(vals.length, (i) => i / (vals.length - 1));
+    if (p <= o.first) return vals.first;
+    if (p >= o.last) return vals.last;
+    for (var i = 0; i < o.length - 1; i++) {
+      if (p >= o[i] && p <= o[i + 1]) {
+        final f = (p - o[i]) / (o[i + 1] - o[i]);
+        return vals[i] + (vals[i + 1] - vals[i]) * f;
+      }
+    }
+    return vals.last;
+  }
+
+  void _tap() {
+    if (_flying || widget.onSend == null) return;
+    widget.onSend!.call();
+    setState(() => _flying = true);
+    c.forward(from: 0).whenComplete(() { if (mounted) setState(() => _flying = false); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (ctx, glass, _) {
+        final on = widget.active || _flying;
+        final dim = widget.inactiveColor ?? Colors.white.withValues(alpha: 0.08);
+        final ink = on ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
+        const shape = CircleBorder();
+        // الطيارة لازم تطلع بره دايرة الزرار، فالقص على الخلفية بس.
+        return SizedBox(width: widget.size, height: widget.size, child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: Material(
+            color: on ? kPrimary : dim,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(customBorder: shape, onTap: on ? _tap : null, child: const SizedBox()),
+          )),
+          Positioned.fill(child: IgnorePointer(child: Center(
+            child: AnimatedBuilder(animation: c, builder: (_, __) => _plane(ink)),
+          ))),
+        ]));
+      },
+    );
+  }
+
+  Widget _plane(Color ink) {
+    final t = (c.value * 2080).round();
+    double tx = 0, ty = 0, rot = 0, sc = 1, op = 1;
+    if (t < 560) {
+      final p = _out.transform((t / 560).clamp(0.0, 1.0));
+      tx = _kf(p, const [0, -4, 70]);
+      ty = _kf(p, const [0, 3, -46]);
+      rot = _kf(p, const [0, 8, -14]) * math.pi / 180;
+      sc = _kf(p, const [1, 1, .5]);
+      op = _kf(p, const [1, 1, 0]);
+    } else if (t > 1600) {
+      final p = _in.transform(((t - 1600) / 480).clamp(0.0, 1.0));
+      tx = _kf(p, const [-60, 0]);
+      ty = _kf(p, const [18, 0]);
+      rot = _kf(p, const [10, 0]) * math.pi / 180;
+      sc = _kf(p, const [.6, 1]);
+      op = _kf(p, const [0, 1]);
+    } else {
+      op = 0;
+    }
+    return Opacity(
+      opacity: op.clamp(0.0, 1.0),
+      child: Transform.translate(
+        offset: Offset(tx, ty),
+        child: Transform.rotate(
+          angle: rot,
+          child: Transform.scale(
+            scale: sc,
+            child: Icon(Icons.send_rounded, size: widget.iconSize, color: ink, textDirection: TextDirection.ltr),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class GlassCircleButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
