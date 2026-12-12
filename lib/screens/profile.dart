@@ -414,7 +414,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    if (u == null) return Scaffold(appBar: AppBar(), body: Center(child: err != null ? Text(err!) : const CircularProgressIndicator()));
+    if (u == null) return Scaffold(appBar: AppBar(), body: Center(child: err != null ? Text(err!) : const BlockWait(size: 64)));
     final blocked = u!['blocked'] == true;
     return Scaffold(appBar: AppBar(actions: [
       if (s.isSuperAdmin) IconButton(

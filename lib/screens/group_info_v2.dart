@@ -354,7 +354,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
           const SizedBox(height: 6),
           Expanded(
             child: loading
-                ? const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4)))
+                ? const Center(child: BlockWait(size: 30))
                 : users.isEmpty
                     ? Center(child: Text(T('no_results'), style: TextStyle(color: t.hintColor)))
                     : ListView.builder(
@@ -384,7 +384,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: picked.isEmpty || busy ? null : _add,
                 child: busy
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: kInk))
+                    ? const BlockWait(size: 20, color: kInk)
                     : Text(TP('add_n', {'n': arNum(picked.length)}), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),

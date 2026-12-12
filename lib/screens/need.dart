@@ -199,7 +199,7 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
           TextField(controller: note, maxLength: 200, decoration: InputDecoration(labelText: s.t('note_opt'))),
         ]))),
         const SizedBox(height: 12),
-        FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('create'))),
+        FilledButton(onPressed: busy ? null : save, child: busy ? const BlockWait(size: 20) : Text(s.t('create'))),
       ]),
     );
   }

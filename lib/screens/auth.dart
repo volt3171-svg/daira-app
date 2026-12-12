@@ -157,7 +157,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           const SizedBox(height: 22),
           SizedBox(height: 56, child: FilledButton(
             onPressed: busy ? null : submit,
-            child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+            child: busy ? const BlockWait(size: 24, color: Color(0xFF06201B))
                 : Text(register ? T('register') : T('login_word'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           )),
           const SizedBox(height: 14),
@@ -327,7 +327,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           FilledButton(
             onPressed: busy ? null : _request,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-            child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('send_code')),
+            child: busy ? const BlockWait(size: 20) : Text(s.t('send_code')),
           ),
         ],
         if (step == 1) ...[
@@ -335,7 +335,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           FilledButton(
             onPressed: busy ? null : _verify,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-            child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('verify_code')),
+            child: busy ? const BlockWait(size: 20) : Text(s.t('verify_code')),
           ),
         ],
         if (step == 2) ...[
@@ -344,7 +344,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           FilledButton(
             onPressed: busy ? null : _set,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-            child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(s.t('save_password')),
+            child: busy ? const BlockWait(size: 20) : Text(s.t('save_password')),
           ),
         ],
         if (err != null) Padding(

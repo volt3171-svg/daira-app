@@ -299,7 +299,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         FilledButton(
           onPressed: busy ? null : _save,
           child: busy
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const BlockWait(size: 20)
               : Text(T('save_password'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
         ),
       ]),
@@ -380,7 +380,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
           onPressed: busy ? null : _save,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           child: busy
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const BlockWait(size: 20)
               : Text(T('save_word'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
         ),
       ]),

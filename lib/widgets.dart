@@ -1245,7 +1245,7 @@ class InlineBanner extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: busy
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const BlockWait(size: 18)
                   : Text(actionLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
           IconButton(
@@ -1455,6 +1455,46 @@ class _AppBgPainter extends CustomPainter {
   bool shouldRepaint(covariant _AppBgPainter old) => false;
 }
 
+/// انتظار موحّد: البلوكات بتظهر بعد ٤٠٠ مللي بس، عشان التحميل السريع مايومضش.
+class BlockWait extends StatefulWidget {
+  final double size;
+  final Color? color;
+  final int delayMs;
+  const BlockWait({super.key, this.size = 34, this.color, this.delayMs = 400});
+  @override
+  State<BlockWait> createState() => _BlockWaitState();
+}
+
+class _BlockWaitState extends State<BlockWait> {
+  Timer? _t;
+  bool _show = false;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) setState(() => _show = true);
+    });
+  }
+
+  @override
+  void dispose() { _t?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final col = widget.color ?? (dark ? Colors.white : const Color(0xFF14181F));
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedOpacity(
+        opacity: _show ? 1 : 0,
+        duration: const Duration(milliseconds: 180),
+        child: StackBlocks(size: widget.size, color: col),
+      ),
+    );
+  }
+}
+
 /// أنيميشن التحميل: ٣ مربعات بإطار جوّه بعض. كل مربع بيبدأ صغير وشفاف،
 /// بيكبر لـ١٠٠٪ ويلف ٩٠ درجة، وبعدين بيختفي. كل مربع متأخر ثلث المدة عن
 /// اللي قبله، فالتتابع مستمر من غير ما يبان فاصل.
@@ -1474,13 +1514,7 @@ class _DairaLoaderState extends State<DairaLoader> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final col = widget.color ?? (dark ? Colors.white : const Color(0xFF14181F));
-    return SizedBox(
-      width: widget.size, height: widget.size,
-      child: AnimatedBuilder(
-        animation: c,
-        builder: (_, __) => CustomPaint(painter: _LoaderPainter(c.value, col)),
-      ),
-    );
+    return BlockWait(size: widget.size, color: col);
   }
 }
 

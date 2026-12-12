@@ -84,7 +84,7 @@ class _ImageViewerState extends State<ImageViewer> {
         child: Stack(children: [
           Positioned.fill(
             child: url == null
-                ? const Center(child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white70)))
+                ? const Center(child: BlockWait(size: 34, color: Colors.white70))
                 : InteractiveViewer(
                     minScale: 1,
                     maxScale: 5,
@@ -126,7 +126,7 @@ class _CircleBtn extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(9),
             child: spin
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const BlockWait(size: 22, color: Colors.white)
                 : Icon(icon, size: 20, color: Colors.white),
           ),
         ),
