@@ -167,38 +167,105 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
   }
 }
 
-/// Set or change @username from the profile screen.
+/// شاشة كاملة لتحديد أو تغيير @اليوزرنيم. بترجّع true لو اتغيّر فعلاً.
 Future<bool> showUsernameDialog(BuildContext context) async {
-  final s = context.read<AppState>();
-  final ctl = TextEditingController(text: await s.api.myUsername());
-  if (!context.mounted) return false;
-  final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
-    title: Text(s.t('set_username')),
-    content: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: ctl, decoration: InputDecoration(prefixText: '@', hintText: 'salma_22')),
-      const SizedBox(height: 8),
-      Text(s.t('username_hint'), style: const TextStyle(fontSize: 11.5, height: 1.4)),
-    ]),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
-      FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('save'))),
-    ],
-  ));
-  if (ok != true) return false;
-  try {
-    final want = ctl.text.trim().replaceAll('@', '');
-    final av = await s.api.usernameAvailable(want);
-    if (av['ok'] != true) {
-      if (context.mounted) showToast(context, s.t('${av['reason']}'), kind: ToastKind.error);
-      return false;
+  final r = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const UsernameScreen()));
+  return r == true;
+}
+
+/// شاشة اليوزرنيم: هيدر التطبيق العادي بالرجوع، الخانة، سطر التوضيح، وزرار الحفظ.
+class UsernameScreen extends StatefulWidget {
+  const UsernameScreen({super.key});
+  @override
+  State<UsernameScreen> createState() => _UsernameScreenState();
+}
+
+class _UsernameScreenState extends State<UsernameScreen> {
+  final ctl = TextEditingController();
+  bool loading = true, saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>();
+    try {
+      final u = await s.api.myUsername();
+      if (mounted) setState(() { ctl.text = u; loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => loading = false);
     }
-    await s.api.setUsername(want);
-    final me = await s.api.me();
-    s.setMe(me);
-    if (context.mounted) showToast(context, s.t('username_saved'), kind: ToastKind.done);
-    return true;
-  } catch (e) {
-    if (context.mounted) showToast(context, s.err(e), kind: ToastKind.error);
-    return false;
+  }
+
+  Future<void> _save() async {
+    if (saving) return;
+    final s = context.read<AppState>();
+    final want = ctl.text.trim().replaceAll('@', '');
+    setState(() => saving = true);
+    try {
+      final av = await s.api.usernameAvailable(want);
+      if (av['ok'] != true) {
+        if (mounted) {
+          setState(() => saving = false);
+          toast(context, s.t('${av['reason']}'), kind: ToastKind.error);
+        }
+        return;
+      }
+      await s.api.setUsername(want);
+      final me = await s.api.me();
+      s.setMe(me);
+      if (!mounted) return;
+      toast(context, s.t('username_saved'), kind: ToastKind.done);
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('set_username'))),
+      body: loading
+          ? const Center(child: DairaLoader())
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 24),
+              children: [
+                TextField(
+                  controller: ctl,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _save(),
+                  decoration: const InputDecoration(prefixText: '@'),
+                ),
+                const SizedBox(height: 10),
+                Text(s.t('username_hint'), style: TextStyle(fontSize: 11.5, height: 1.5, color: t.hintColor)),
+                const SizedBox(height: 22),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: saving ? null : _save,
+                    child: saving
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(s.t('save'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  ),
+                ),
+              ],
+            ),
+    );
   }
 }
