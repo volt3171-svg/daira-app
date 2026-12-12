@@ -983,6 +983,7 @@ views.users = async function (m, su) {
     box.innerHTML = `<div class="list">${us.map(u => `<div class="pc">
         <div class="pt"><b>${esc(u.name || '')}</b> <span class="tag ${esc(u.status || '')}">${esc(stl(u.status))}</span></div>
         <div class="mut" style="font-size:12px">${esc(u.city || '')}${u.school ? ' · ' + esc(u.school) : ''}${u.role ? ' · ' + esc(rolel(u.role)) : ''}</div>
+        <div class="mut" dir="ltr" style="font-size:12px">${u.username ? '@' + esc(u.username) : '<span>مفيش يوزرنيم</span>'}</div>
         <div class="mut" dir="ltr" style="font-size:12px">${esc(u.phone || '')} ${esc(u.email || '')}</div>
         <div style="margin:7px 0">النقط: <b>${u.points == null ? '—' : u.points}</b></div>
         <div class="qacts">
