@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +20,7 @@ import 'screens/join_group.dart';
 import 'screens/settings_v2.dart';
 import 'package:app_links/app_links.dart';
 import 'widgets.dart';
+import 'third_party_notices.dart';
 import 'bubble.dart';
 import 'room_session.dart';
 import 'screens/voice_live.dart';
@@ -41,6 +43,8 @@ final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // تراخيص الطرف التالت (UI Moments، MIT) بتظهر في صفحة التراخيص.
+  LicenseRegistry.addLicense(() async* { yield const LicenseEntryWithLineBreaks(['UI Moments'], kUiMomentsLicense); });
   // الأيقونة العايمة: تدوس عليها تفتح الغرفة اللي إنت فيها.
   RoomBubble.init();
   RoomBubble.onOpenRoom = (room, title) {

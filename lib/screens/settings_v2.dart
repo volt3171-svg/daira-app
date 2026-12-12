@@ -108,6 +108,7 @@ class SettingsV2 extends StatelessWidget {
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlockedScreen()))),
         link(T('contact_us'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContactScreen()))),
+        link(T('licenses'), null, () => showLicensePage(context: context, applicationName: 'دايرة', applicationVersion: '1.0.0')),
         ])),
         SizedBox(height: 28),
         InkWell(
