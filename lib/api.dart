@@ -503,6 +503,14 @@ class Api {
 
   Future<Map<String, dynamic>> myPlus() async => Map<String, dynamic>.from((await rpc('my_plus')) as Map);
 
+  Future<Map<String, dynamic>> plusPlanLimits() async =>
+      Map<String, dynamic>.from((await rpc('plus_plan_limits')) as Map? ?? const {});
+
+  Future<Map<String, dynamic>> plusTrialStatus() async =>
+      Map<String, dynamic>.from((await rpc('plus_trial_status')) as Map);
+
+  Future<void> startPlusTrial() async { await rpc('plus_trial_start'); }
+
   // ---- الاستحقاقات والإطارات
   Future<Map<String, dynamic>> myEntitlements() async =>
       Map<String, dynamic>.from((await rpc('my_entitlements')) as Map);
