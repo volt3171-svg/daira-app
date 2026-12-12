@@ -75,6 +75,7 @@ class _MenuPage extends StatelessWidget {
     var bubbleTop = anchor.top;
     double left, top;
     Alignment origin;
+    double capTop = 0, capW = 264;
     if (fitsSide) {
       // جنب الرسالة، على نص ارتفاعها، جوه الشاشة.
       left = side == 1 ? anchor.right + gap : anchor.left - gap - menuW;
@@ -95,6 +96,33 @@ class _MenuPage extends StatelessWidget {
           : (anchor.right - menuW).clamp(edge, size.width - menuW - edge);
       origin = anchor.center.dx < size.width / 2 ? Alignment.topLeft : Alignment.topRight;
     }
+    // الكبسولة والقايمة مايتلاقوش أبدًا: الكبسولة فوق الرسالة والقايمة تحتها،
+    // ولو مفيش مكان فوق الرسالة، الاتنين ينزلوا تحت بعض.
+    if (rx != null) {
+      const capH = 46.0, capGap = 10.0, screenPad = 6.0;
+      final belowBubble = bubbleTop + anchor.height + capGap;
+      final aboveBubble = bubbleTop - capH - capGap;
+      final maxBottom = size.height - pad.bottom - screenPad;
+      if (aboveBubble >= pad.top + screenPad) {
+        capTop = aboveBubble;
+        top = belowBubble;
+        if (top + menuH > maxBottom) {
+          final alt = capTop - capGap - menuH;
+          top = alt >= pad.top + screenPad ? alt : (maxBottom - menuH);
+        }
+      } else {
+        capTop = belowBubble;
+        top = capTop + capH + capGap;
+        if (top + menuH > maxBottom) {
+          final alt = capTop - capGap - menuH;
+          top = alt >= pad.top + screenPad ? alt : (maxBottom - menuH);
+        }
+      }
+      capW = size.width - 2 * edge < 264.0 ? size.width - 2 * edge : 264.0;
+      left = (anchor.center.dx - menuW / 2).clamp(edge, size.width - menuW - edge);
+      origin = Alignment.center;
+    }
+
     return Material(
       type: MaterialType.transparency,
       child: Stack(children: [
@@ -129,9 +157,9 @@ class _MenuPage extends StatelessWidget {
         ),
         if (rx != null)
           Positioned(
-            top: (bubbleTop - 54).clamp(pad.top + 6, size.height - 60),
-            left: (anchor.center.dx - 132).clamp(edge, size.width - 264 - edge),
-            width: 264,
+            top: capTop,
+            left: (anchor.center.dx - capW / 2).clamp(edge, size.width - capW - edge),
+            width: capW,
             child: ScaleTransition(
               scale: Tween<double>(begin: 0.86, end: 1).animate(curved),
               alignment: Alignment.bottomCenter,

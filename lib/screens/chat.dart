@@ -709,7 +709,7 @@ class Bubble extends StatelessWidget {
         },
         child: Stack(clipBehavior: Clip.none, children: [
           Container(
-          margin: EdgeInsets.only(top: 3, bottom: _rx.isEmpty ? 3 : 13),
+          margin: EdgeInsets.only(top: 3, bottom: _rx.isEmpty ? 3 : 26),
           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
           padding: pad,
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadiusDirectional.only(
@@ -761,7 +761,7 @@ class Bubble extends StatelessWidget {
           ]),
           ),
           if (_rx.isNotEmpty) Positioned(
-            bottom: -9,
+            bottom: 3,
             left: mine ? 6 : null,
             right: mine ? null : 6,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
