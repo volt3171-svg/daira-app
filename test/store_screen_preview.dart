@@ -8,12 +8,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '_harness.dart';
 
-Map<String, dynamic> _data({required int points, required bool mult}) => {
+Map<String, dynamic> _data({required int points, required bool mult, bool trial = true}) => {
       'points': points,
       'multiplier': mult,
       'plan': 'free',
       'today': 46,
       'breakdown': const [],
+      'trial': {'eligible': trial, 'active': false},
       'products': [
         {
           'id': 1,

@@ -72,6 +72,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final d = widget.debugData;
     if (d != null) {
       data = d;
+      trial = Map<String, dynamic>.from((d['trial'] as Map?) ?? const {});
       loading = false;
       return;
     }
@@ -163,7 +164,6 @@ class _StoreScreenState extends State<StoreScreen> {
   /// كارت التجربة المجانية: بيظهر مرة واحدة بس لحساب جديد، وبيقفل من نفسه بعد ما تتستخدم.
   Widget _trialCard() {
     final hint = Theme.of(context).hintColor;
-    final s = context.read<AppState>();
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
@@ -182,12 +182,12 @@ class _StoreScreenState extends State<StoreScreen> {
             const Icon(Icons.card_giftcard_rounded, size: 18, color: _gold),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(s.t('trial_card_title'),
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+              child: const Text('بلس ٧ أيام ببلاش',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
             ),
           ]),
           const SizedBox(height: 6),
-          Text(s.t('plus_trial_hint'),
+          Text('مرة واحدة، من غير دفع. بترجع للمجاني بعد ٧ أيام لو مش مشترك.',
               style: TextStyle(fontSize: 12, color: hint, height: 1.45)),
           const SizedBox(height: 10),
           SizedBox(
@@ -199,7 +199,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 foregroundColor: const Color(0xFF20160A),
                 minimumSize: const Size.fromHeight(42),
               ),
-              child: Text(s.t('trial_card_btn')),
+              child: const Text('ابدأ التجربة'),
             ),
           ),
         ],
