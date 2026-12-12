@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
+import '../ink_switch.dart';
 import 'chat.dart';
 import 'people.dart';
 import 'profile.dart';
@@ -178,12 +179,20 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
         ]),
         if (admin) Padding(padding: const EdgeInsets.only(top: 14), child: Container(
           decoration: glassCardDecoration(context, 20),
-          child: Material(type: MaterialType.transparency, child: SwitchListTile(
-            title: Text(s.t('group_admins_only_title')),
-            subtitle: Text(s.t('group_admins_only_help')),
-            value: permissions['admins_only'] == true,
-            onChanged: changing ? null : (v) => _setPermissions((api) => api.setGroupAdminsOnly(widget.convId, v)),
-          )),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 14, 10),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.t('group_admins_only_title'), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(s.t('group_admins_only_help'), style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+            ])),
+            const SizedBox(width: 10),
+            Semantics(label: s.t('group_admins_only_title'), child: InkSwitch(
+              scale: kInkSwitchRowScale,
+              value: permissions['admins_only'] == true,
+              onChanged: changing ? null : (v) => _setPermissions((api) => api.setGroupAdminsOnly(widget.convId, v)),
+            )),
+          ]),
         )),
         const SizedBox(height: 18),
         Row(children: [

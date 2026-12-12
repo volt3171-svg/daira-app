@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:app/api.dart';
+import 'package:app/ink_switch.dart';
 import 'package:app/screens/chat.dart';
 import 'package:app/screens/group_info_v2.dart';
 import 'package:flutter/material.dart';
@@ -114,8 +115,12 @@ void main() {
       }
 
       await mount(const GroupInfoV2(convId: 19));
-      await t.ensureVisible(find.byType(SwitchListTile));
-      await t.tap(find.byType(SwitchListTile));
+      await t.ensureVisible(find.byType(InkSwitch));
+      await snap('switch-off');
+      await t.tap(find.byType(InkSwitch));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 140));
+      await snap('switch-moving');
       await t.pumpAndSettle();
       expect(locked, true);
       await snap('settings');
