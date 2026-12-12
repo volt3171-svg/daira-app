@@ -413,7 +413,9 @@ class PlaneSendButton extends StatefulWidget {
 class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProviderStateMixin {
   // ٥٦٠ طلوع + ١٠٤٠ سكون + ٤٨٠ رجوع
   late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2080));
-  static const _out = Cubic(.5, 0, .75, 0);
+  // خروج سلس: بيبدأ سريع شوية وبعدين بيكمّل، عشان الطيارة تبان وهي طالعة
+  // بره الزرار مش تنط بره في آخر لحظة.
+  static const _out = Cubic(.22, .55, .3, 1);
   static const _in = Cubic(.2, .8, .3, 1.15);
   bool _flying = false;
 
@@ -470,11 +472,14 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
     double tx = 0, ty = 0, rot = 0, sc = 1, op = 1;
     if (t < 560) {
       final p = _out.transform((t / 560).clamp(0.0, 1.0));
-      tx = _kf(p, const [0, -4, 70]);
-      ty = _kf(p, const [0, 3, -46]);
-      rot = _kf(p, const [0, 8, -14]) * math.pi / 180;
-      sc = _kf(p, const [1, 1, .5]);
-      op = _kf(p, const [1, 1, 0]);
+      // في اتجاهها هي (سهم الطيارة): تطلع فوق-يمين وتخرج بره الزرار،
+      // والفيد يبدأ بدري عشان تختفي بالتدريج وهي طالعة مش جوه الدايرة.
+      tx = _kf(p, const [0, 22, 96]);
+      ty = _kf(p, const [0, -8, -60]);
+      rot = _kf(p, const [0, 6, -16]) * math.pi / 180;
+      sc = _kf(p, const [1, 1, .86]);
+      // الفيد في النص التاني بس، يعني بتبدأ تختفي وهي بره الزرار خلاص.
+      op = _kf(p, const [1, 1, 0], const [0, .5, 1]);
     } else if (t > 1600) {
       final p = _in.transform(((t - 1600) / 480).clamp(0.0, 1.0));
       tx = _kf(p, const [-60, 0]);
@@ -2801,6 +2806,269 @@ class _LoadingScreenState extends State<LoadingScreen> {
             ? StackBlocks(size: widget.size, color: light ? const Color(0xFF14181F) : Colors.white)
             : const SizedBox.shrink(),
       ),
+    );
+  }
+}
+
+/// حجم الملف بشكل مقروء: ٨٤٠ كيلو، ٢.٣ ميجا.
+String fileSizeText(num? bytes) {
+  final b = (bytes ?? 0).toDouble();
+  if (b < 1024) return '${b.toInt()} بايت';
+  if (b < 1024 * 1024) return '${(b / 1024).round()} كيلو';
+  return '${(b / (1024 * 1024)).toStringAsFixed(1)} ميجا';
+}
+
+/// زرار تنزيل الملف زي الريفيرنس بالظبط: بيل «تنزيل» بيتحوّل لدايرة صغيرة
+/// فيها رينج بروجرس بيمتلي، ولما يخلص بيبقى أخضر وعلامة صح، وبعد ١٧٠٠ms يرجع.
+class DownloadPill extends StatefulWidget {
+  const DownloadPill({super.key, required this.onDownload, this.label = 'تنزيل'});
+  final Future<void> Function() onDownload;
+  final String label;
+  @override
+  State<DownloadPill> createState() => _DownloadPillState();
+}
+
+class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMixin {
+  static const _spring = Cubic(.3, 1.45, .5, 1);
+  static const _ease = Cubic(.16, 1, .3, 1);
+  static const _idleW = 78.0, _busyW = 30.0, _h = 30.0;
+  static const _ringLen = 52.8, _checkLen = 13.0;
+
+  String _state = 'idle'; // idle | loading | done
+  double _p = 0;
+  bool _got = false;
+  int _gen = 0;
+  Ticker? _tick;
+  Duration _prev = Duration.zero;
+  final _rnd = math.Random();
+  late final AnimationController _checkAnim =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
+  Timer? _reset;
+
+  @override
+  void dispose() {
+    _tick?.dispose();
+    _checkAnim.dispose();
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    if (_state == 'loading') {
+      _gen++;
+      _tick?.dispose();
+      _tick = null;
+      setState(() { _state = 'idle'; _p = 0; });
+      return;
+    }
+    if (_state == 'done') return;
+    final gen = ++_gen;
+    setState(() { _state = 'loading'; _p = 0; _got = false; });
+    _prev = Duration.zero;
+    _tick?.dispose();
+    _tick = createTicker(_onTick)..start();
+    widget.onDownload().then((_) {
+      if (gen == _gen) _got = true;
+    }).catchError((_) {
+      if (gen != _gen || !mounted) return;
+      _tick?.dispose();
+      _tick = null;
+      setState(() { _state = 'idle'; _p = 0; });
+    });
+  }
+
+  void _onTick(Duration d) {
+    final steps = ((d - _prev).inMicroseconds / 16666).round().clamp(1, 4);
+    _prev = d;
+    var p = _p;
+    for (var i = 0; i < steps; i++) {
+      p += p > .8 ? .006 : .004 + _rnd.nextDouble() * .016;
+    }
+    if (!_got) p = math.min(p, .97);
+    p = math.min(p, 1.0);
+    if (p >= 1 && _got) {
+      _tick?.dispose();
+      _tick = null;
+      setState(() { _p = 1; _state = 'done'; });
+      _checkAnim.forward(from: 0);
+      _reset?.cancel();
+      _reset = Timer(const Duration(milliseconds: 1700), () {
+        if (!mounted) return;
+        _checkAnim.value = 0;
+        setState(() { _state = 'idle'; _p = 0; });
+      });
+      return;
+    }
+    setState(() => _p = p);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final busy = _state != 'idle';
+    final done = _state == 'done';
+    final bg = done
+        ? kMint
+        : (dark ? Colors.white.withValues(alpha: .07) : Colors.black.withValues(alpha: .05));
+    final fg = done ? kFabInk : (dark ? Colors.white : const Color(0xFF111318));
+    final line = done ? kMint : (dark ? Colors.white.withValues(alpha: .10) : Colors.black.withValues(alpha: .08));
+    return Semantics(
+      button: true,
+      label: done ? 'الملف اتنزّل' : widget.label,
+      child: GestureDetector(
+        onTap: _tap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 450),
+          curve: _spring,
+          height: _h,
+          width: busy ? _busyW : _idleW,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(_h / 2), border: Border.all(color: line)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(_h / 2),
+            child: Stack(alignment: Alignment.center, children: [
+            AnimatedOpacity(
+              opacity: busy ? 0 : 1,
+              duration: const Duration(milliseconds: 200),
+              child: OverflowBox(
+                maxWidth: _idleW - 4,
+                maxHeight: _h,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.download_rounded, size: 13, color: fg),
+                  const SizedBox(width: 5),
+                  Text(widget.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+                ]),
+              ),
+            ),
+            if (_state == 'loading')
+              CustomPaint(size: const Size(22, 22), painter: _RingPainter(_p, line, kMint)),
+            if (done)
+              AnimatedBuilder(
+                animation: _checkAnim,
+                builder: (_, __) => CustomPaint(size: const Size(15, 15), painter: _CheckPainter(_checkAnim.value, fg, _checkLen, _ease)),
+              ),
+          ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// الرينج: تراك ثابت + قوس بيكبر مع النسبة، من فوق (زي rotate(-90deg) في الريفيرنس).
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.p, this.track, this.bar);
+  final double p;
+  final Color track, bar;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    const r = 8.4;
+    final t = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..color = track;
+    canvas.drawCircle(c, r, t);
+    final b = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..color = bar;
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * p.clamp(0.0, 1.0), false, b);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.p != p || old.bar != bar || old.track != track;
+}
+
+/// علامة الصح بتترسم بالتدريج (dash offset زي الريفيرنس).
+class _CheckPainter extends CustomPainter {
+  _CheckPainter(this.t, this.color, this.len, this.curve);
+  final double t;
+  final Color color;
+  final double len;
+  final Curve curve;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 20.0;
+    final path = Path()
+      ..moveTo(4.5 * s, 10.5 * s)
+      ..lineTo(8 * s, 14 * s)
+      ..lineTo(15.5 * s, 6 * s);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = color;
+    final v = curve.transform(t.clamp(0.0, 1.0));
+    if (v <= 0) return;
+    for (final m in path.computeMetrics()) {
+      canvas.drawPath(m.extractPath(0, m.length * v), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) => old.t != t || old.color != color;
+}
+
+/// كارت الملف جوه فقاعة الرسالة: مربع الامتداد، اسم الملف، الحجم، وزرار التنزيل.
+class FileBlock extends StatelessWidget {
+  const FileBlock({super.key, required this.name, required this.bytes, required this.onDownload, this.mine = false, this.label = 'تنزيل'});
+  final String name;
+  final num? bytes;
+  final Future<void> Function() onDownload;
+  final bool mine;
+  final String label;
+
+  static const _docs = {'pdf': Icons.picture_as_pdf_rounded, 'doc': Icons.description_rounded, 'docx': Icons.description_rounded,
+    'xls': Icons.table_chart_rounded, 'xlsx': Icons.table_chart_rounded, 'ppt': Icons.slideshow_rounded, 'pptx': Icons.slideshow_rounded,
+    'zip': Icons.folder_zip_rounded, 'rar': Icons.folder_zip_rounded, 'mp3': Icons.audiotrack_rounded, 'wav': Icons.audiotrack_rounded,
+    'mp4': Icons.movie_rounded, 'mov': Icons.movie_rounded};
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = name.lastIndexOf('.');
+    final ext = dot > 0 ? name.substring(dot + 1).toLowerCase() : '';
+    final base = dot > 0 ? name.substring(0, dot) : name;
+    final icon = _docs[ext];
+    final fg = mine ? Colors.white : (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87);
+    final sub = mine ? Colors.white.withValues(alpha: .75) : Theme.of(context).hintColor;
+    final tint = mine ? Colors.white : kMint;
+    // سطر واحد: مربع الامتداد + الاسم والحجم + زرار التنزيل جنبهم،
+    // عشان البيل تبقى قد رسالة عادية تقريبًا.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 250),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 30, height: 30,
+              decoration: BoxDecoration(color: tint.withValues(alpha: .16), borderRadius: BorderRadius.circular(9)),
+              child: Center(
+                child: icon != null
+                    ? Icon(icon, size: 15, color: tint)
+                    : Text(ext.toUpperCase(), textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: ext.length > 3 ? 7 : 8.5, fontWeight: FontWeight.w800, color: tint, letterSpacing: .3)),
+              ),
+            ),
+            const SizedBox(width: 7),
+            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(base, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+              const SizedBox(height: 1),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text(fileSizeText(bytes), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9.5, color: sub))),
+                if (ext.isNotEmpty) ...[
+                  Text(' · ', style: TextStyle(fontSize: 9.5, color: sub)),
+                  Text(ext.toUpperCase(), textDirection: TextDirection.ltr,
+                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: sub)),
+                ],
+              ]),
+            ])),
+            const SizedBox(width: 6),
+            // مكان الزرار ثابت بعرضه الكامل، فالاسم مايتحركش وهو بيتحوّل دايرة.
+            SizedBox(width: 78, child: Align(alignment: AlignmentDirectional.centerEnd,
+              child: DownloadPill(onDownload: onDownload, label: label))),
+          ]),
     );
   }
 }

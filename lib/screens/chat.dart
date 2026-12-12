@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
@@ -183,13 +186,13 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {}
   }
 
-  Future<void> send({XFile? image}) async {
+  Future<void> send({XFile? image, XFile? file}) async {
     final s = context.read<AppState>();
     final text = input.text.trim();
-    if (text.isEmpty && image == null) return;
+    if (text.isEmpty && image == null && file == null) return;
     setState(() => sending = true);
     try {
-      final m = await s.api.sendMessage(cid, text, image: image, replyTo: (replyTo?['id'] as num?)?.toInt());
+      final m = await s.api.sendMessage(cid, text, image: image, file: file, replyTo: (replyTo?['id'] as num?)?.toInt());
       input.clear();
       replyTo = null;
       if (!msgs.any((x) => x['id'] == m['id'])) msgs.add(Map<String, dynamic>.from(m));
@@ -207,9 +210,25 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mounted) setState(() => sending = false);
   }
 
+  /// المشبك: شيت فيه صورتين — صورة من المعرض، أو ملف من الجهاز.
   Future<void> pick() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 80);
-    if (x != null) await send(image: x);
+    final s = context.read<AppState>();
+    final kind = await attachSheet(context);
+    if (kind == null) return;
+    if (kind == 'image') {
+      final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1280, imageQuality: 80);
+      if (x != null) await send(image: x);
+      return;
+    }
+    final r = await FilePicker.pickFiles();
+    if (r.isEmpty) return;
+    final pf = r.first;
+    final f = pf.xFile;
+    if (await f.length() > 20 * 1024 * 1024) {
+      if (mounted) toast(context, s.t('file_big'), kind: ToastKind.error);
+      return;
+    }
+    await send(file: f);
   }
 
   /// يبعت ستيكر: الرسالة بتشيل كود الستيكر بس، والسيرفر بيرفضها لو الخطة مش سامحة.
@@ -485,6 +504,40 @@ class ChatSysLine extends StatelessWidget {
       );
 }
 
+/// شيت المرفقات: صورة من المعرض أو ملف من الجهاز. بيرجّع 'image' أو 'file'.
+Future<String?> attachSheet(BuildContext context) {
+  final s = context.read<AppState>();
+  return showModalBottomSheet<String>(context: context, builder: (c) {
+    final t = Theme.of(c);
+    Widget item(IconData ic, String label, String v) => InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.pop(c, v),
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: t.colorScheme.surface.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Icon(ic, size: 20, color: kMint),
+              const SizedBox(width: 10),
+              Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+        );
+    return SafeArea(child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(4, 2, 4, 8), child: Row(children: [
+          const Icon(Icons.attach_file_rounded, size: 17, color: kMint),
+          const SizedBox(width: 8),
+          Text(s.t('attach'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        ])),
+        item(Icons.image_rounded, s.t('image'), 'image'),
+        item(Icons.insert_drive_file_rounded, s.t('file'), 'file'),
+      ]),
+    ));
+  });
+}
+
 /// شيت الستيكرات: الحزمة اللي على السيرفر، والصورة من جوه التطبيق.
 Future<void> stickerSheet(BuildContext context, void Function(String code) onPick) async {
   final s = context.read<AppState>();
@@ -678,8 +731,10 @@ class Bubble extends StatelessWidget {
   final int? readUpTo;
   final VoidCallback onLong;
   final ValueChanged<Rect>? onLongRect;
+  /// تنزيل الملف من الرسالة. لو مش متمرر بيستخدم التنزيل الحقيقي.
+  final Future<void> Function(Map<String, dynamic>)? onFileDownload;
   final void Function(String emoji)? onReact;
-  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact});
+  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact, this.onFileDownload});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -693,7 +748,7 @@ class Bubble extends StatelessWidget {
     final screenW = MediaQuery.of(context).size.width;
     final thumbW = (screenW * 0.55).clamp(140.0, 240.0);
     final hasImage = m['deleted'] != true && m['image'] != null;
-    final pad = (hasImage || sticker.isNotEmpty) ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 8, 12, 6);
+    final pad = (hasImage || sticker.isNotEmpty) ? EdgeInsets.zero : const EdgeInsets.fromLTRB(10, 6, 10, 5);
     final cap = hasImage ? const EdgeInsets.fromLTRB(12, 8, 12, 0) : EdgeInsets.zero;
     final tpad = hasImage ? const EdgeInsets.fromLTRB(12, 2, 12, 8) : const EdgeInsets.fromLTRB(0, 2, 0, 0);
     return Align(
@@ -710,15 +765,15 @@ class Bubble extends StatelessWidget {
         child: Stack(clipBehavior: Clip.none, children: [
           Container(
           margin: EdgeInsets.only(top: 3, bottom: _rx.isEmpty ? 3 : 26),
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
           padding: pad,
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadiusDirectional.only(
-              topStart: const Radius.circular(18), topEnd: const Radius.circular(18),
-              bottomStart: Radius.circular(mine ? 18 : 4), bottomEnd: Radius.circular(mine ? 4 : 18))),
+              topStart: const Radius.circular(16), topEnd: const Radius.circular(16),
+              bottomStart: Radius.circular(mine ? 16 : 4), bottomEnd: Radius.circular(mine ? 4 : 16))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (showName) Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: Text(m['sender_name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13))),
+                style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 12))),
               PlanBadge(plan: '${m['sender_plan'] ?? ''}'),
             ]),
             if (m['reply_to'] != null && m['deleted'] != true) Padding(
@@ -742,12 +797,19 @@ class Bubble extends StatelessWidget {
                         bottomStart: Radius.zero, bottomEnd: Radius.zero),
                         child: SignedImage(bucket: 'chat', path: m['image'], cacheWidth: 700, fit: BoxFit.scaleDown,
                             fallback: SizedBox(width: thumbW, height: 140, child: const Icon(Icons.image_rounded)))))),
+            if (m['file_path'] != null && m['deleted'] != true) Padding(padding: cap,
+                child: FileBlock(
+                  name: '${m['file_name'] ?? 'ملف'}',
+                  bytes: m['file_size'] as num?,
+                  mine: mine,
+                  onDownload: () => (onFileDownload ?? (mm) => downloadChatFile(context, mm))(m),
+                )),
             if (text.isNotEmpty) Padding(padding: cap,
-                child: Text(text, style: TextStyle(color: fg, fontSize: 16, height: 1.35))),
+                child: Text(text, style: TextStyle(color: fg, fontSize: 14.5, height: 1.32))),
             Padding(padding: tpad,
                 child: Align(alignment: AlignmentDirectional.centerEnd, widthFactor: 1, heightFactor: 1,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(fmtTime(m['created_at']), style: TextStyle(color: fg.withOpacity(0.6), fontSize: 11)),
+                  Text(fmtTime(m['created_at']), style: TextStyle(color: fg.withOpacity(0.6), fontSize: 10)),
                   // في فقاعة الصورة الوقت بس؛ علامات القراءة في المحادثات بس.
                   if (mine && !hasImage) ...[
                     const SizedBox(width: 4),
@@ -783,6 +845,21 @@ class Bubble extends StatelessWidget {
   }
 }
 
+
+/// بينزّل ملف الرسالة من التخزين ويفتح شيت المشاركة عشان المستخدم يحفظه في أي مكان.
+Future<void> downloadChatFile(BuildContext context, Map<String, dynamic> m) async {
+  final s = context.read<AppState>();
+  final path = '${m['file_path'] ?? ''}';
+  if (path.isEmpty) throw Exception('no_file');
+  final url = await s.api.signedUrl('chat', path);
+  if (url == null) throw Exception('no_url');
+  final r = await http.get(Uri.parse(url));
+  if (r.statusCode != 200) throw Exception('http_${r.statusCode}');
+  final name = '${m['file_name'] ?? path.split('/').last}';
+  final f = File('${Directory.systemTemp.path}/$name');
+  await f.writeAsBytes(r.bodyBytes, flush: true);
+  await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], subject: name));
+}
 
 const int kForwardMax = 5;
 

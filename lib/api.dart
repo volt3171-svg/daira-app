@@ -129,7 +129,7 @@ class Api {
   Map<String, dynamic> _convShape(dynamic c) {
     final m = Map<String, dynamic>.from(c);
     m['last'] = m['last_id'] == null ? null : {
-      'id': m['last_id'], 'text': m['last_text'] ?? '', 'image': m['last_image'], 'sticker': m['last_sticker'], 'sender_name': m['last_sender'], 'created_at': m['last_at'],
+      'id': m['last_id'], 'text': m['last_text'] ?? '', 'image': m['last_image'], 'sticker': m['last_sticker'], 'file': m['last_file'], 'sender_name': m['last_sender'], 'created_at': m['last_at'],
     };
     return m;
   }
@@ -904,17 +904,53 @@ class Api {
     await _run(() => sb.from('message_reactions').insert({'message_id': messageId, 'user_id': u, 'emoji': emoji}));
   }
 
-  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, int? replyTo}) async {
+  /// نوع الملف اللي بيتبعت للبكت. أي امتداد مش معروف بيتبعت كـ octet-stream.
+  static String mimeFor(String name) {
+    final n = name.toLowerCase();
+    final ext = n.contains('.') ? n.split('.').last : '';
+    const map = {
+      'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif',
+      'pdf': 'application/pdf',
+      'doc': 'application/msword',
+      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls': 'application/vnd.ms-excel',
+      'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'ppt': 'application/vnd.ms-powerpoint',
+      'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'txt': 'text/plain', 'csv': 'text/csv',
+      'zip': 'application/zip', 'rar': 'application/x-rar-compressed',
+      'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'aac': 'audio/aac', 'ogg': 'audio/ogg', 'wav': 'audio/wav',
+      'mp4': 'video/mp4', 'mov': 'video/quicktime',
+    };
+    return map[ext] ?? 'application/octet-stream';
+  }
+
+  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, XFile? file, int? replyTo}) async {
     String? path;
     if (image != null) {
       final ext = image.path.split('.').last;
       path = await _upload('chat', '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext', image);
+    }
+    // ملف: بيتخزن بمفتاح خاص بيه، والاسم الأصلي والحجم بيتحفظوا على الرسالة نفسها.
+    String? fpath, fname;
+    int? fsize;
+    if (file != null) {
+      fname = file.name;
+      fsize = await file.length();
+      final ext = fname.contains('.') ? fname.split('.').last.toLowerCase() : 'bin';
+      fpath = '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final bytes = await file.readAsBytes();
+      await _run(() => sb.storage.from('chat').uploadBinary(fpath!, bytes,
+          fileOptions: FileOptions(contentType: mimeFor(fname!), upsert: true)));
     }
     final row = await sb.from('messages').insert({
       'conv_id': convId,
       'sender_id': uid,
       'text': text,
       if (path != null) 'image': path,
+      if (fpath != null) 'file_path': fpath,
+      if (fname != null) 'file_name': fname,
+      if (fsize != null) 'file_size': fsize,
       if (replyTo != null) 'reply_to': replyTo,
     }).select().single();
     return Map<String, dynamic>.from(row);
@@ -943,11 +979,25 @@ class Api {
       final type = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
       await _run(() => sb.storage.from('chat').uploadBinary(path!, bytes, fileOptions: FileOptions(contentType: type, upsert: true)));
     }
+    // الملف كمان بيتنسخ للشات الجديد، وإلا اللي هناك مش هيقدر ينزّله.
+    String? fpath;
+    final fsrc = m['file_path'];
+    if (fsrc != null && '$fsrc'.isNotEmpty) {
+      final bytes = await sb.storage.from('chat').download('$fsrc');
+      final nm = '${m['file_name'] ?? 'ملف'}';
+      final ext = nm.contains('.') ? nm.split('.').last.toLowerCase() : 'bin';
+      fpath = '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      await _run(() => sb.storage.from('chat').uploadBinary(fpath!, bytes,
+          fileOptions: FileOptions(contentType: mimeFor(nm), upsert: true)));
+    }
     await sb.from('messages').insert({
       'conv_id': convId,
       'sender_id': uid,
       'text': text,
       if (path != null) 'image': path,
+      if (fpath != null) 'file_path': fpath,
+      if (fpath != null) 'file_name': '${m['file_name'] ?? 'ملف'}',
+      if (fpath != null) 'file_size': m['file_size'],
     });
   }
 
