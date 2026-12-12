@@ -5,6 +5,52 @@ import '../api.dart';
 import '../widgets.dart';
 import 'chat.dart';
 
+/// زرار صغير جوه صف نتيجة البحث. الثيم بيدي كل الأزرار عرض الشاشة، فبنجبره هنا على حجمه الطبيعي.
+ButtonStyle friendBtnStyle() => FilledButton.styleFrom(
+      minimumSize: const Size(0, 36),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
+
+/// صف شخص واحد في نتايج البحث: صورة، الاسم، @اليوزرنيم، والإجراء على الشمال.
+class PersonRow extends StatelessWidget {
+  const PersonRow({super.key, required this.user, required this.action});
+  final Map<String, dynamic> user;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final uname = '${user['username'] ?? ''}';
+    final line = [
+      if (uname.isNotEmpty) '@$uname',
+      if ('${user['city'] ?? ''}'.isNotEmpty) '${user['city']}',
+      if ('${user['school'] ?? ''}'.isNotEmpty) '${user['school']}',
+    ].join(' · ');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        leading: Avatar(photo: user['photo'], name: '${user['name'] ?? ''}', size: 44),
+        title: Text('${user['name'] ?? ''}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        subtitle: line.isEmpty
+            ? null
+            : Text(line,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5)),
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 120),
+          child: action,
+        ),
+      ),
+    );
+  }
+}
+
 /// People: find someone by @username, add as friend, accept requests, start a 1-1 chat.
 class PeopleScreen extends StatefulWidget {
   const PeopleScreen({super.key});
@@ -105,20 +151,13 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
       return Text(s.t('requested'), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor));
     }
     if (st == 'pending_in') {
-      return FilledButton.tonal(onPressed: () => _add(u), child: Text(s.t('accept')));
+      return FilledButton.tonal(style: friendBtnStyle(), onPressed: () => _add(u), child: Text(s.t('accept')));
     }
-    return FilledButton.tonal(onPressed: () => _add(u), child: Text(s.t('add_friend')));
+    return FilledButton.tonal(style: friendBtnStyle(), onPressed: () => _add(u), child: Text(s.t('add_friend')));
   }
 
-  Widget _row(AppState s, Map<String, dynamic> u) => Card(child: ListTile(
-    leading: _avatar(u),
-    title: Text('${u['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-    subtitle: Text([
-      if ((u['username'] ?? '') != '') '@${u['username']}',
-      if ((u['city'] ?? '') != '') '${u['city']}',
-    ].join(' · '), style: const TextStyle(fontSize: 12.5)),
-    trailing: _friendButton(s, u),
-  ));
+  Widget _row(AppState s, Map<String, dynamic> u) =>
+      PersonRow(user: u, action: _friendButton(s, u));
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +183,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
                   title: Text('${r['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                   subtitle: Text('@${r['username'] ?? ''}', style: const TextStyle(fontSize: 12.5)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    FilledButton.tonal(onPressed: () => _respond((r['request_id'] as num).toInt(), true), child: Text(s.t('accept'))),
+                    FilledButton.tonal(style: friendBtnStyle(), onPressed: () => _respond((r['request_id'] as num).toInt(), true), child: Text(s.t('accept'))),
                     const SizedBox(width: 6),
                     TextButton(onPressed: () => _respond((r['request_id'] as num).toInt(), false), child: Text(s.t('decline'))),
                   ]),
