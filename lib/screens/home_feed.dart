@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'daily_verse.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
@@ -119,7 +120,7 @@ class _HomeTabState extends State<HomeTab> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(greeting, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text(T('make_today_useful'), style: TextStyle(fontSize: 12, color: t.hintColor, fontWeight: FontWeight.w400)),
+            const DailyVerseLine(),
           ])),
           const SizedBox(width: 8),
           InkWell(
