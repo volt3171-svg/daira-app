@@ -154,10 +154,43 @@ Deno.serve(async (req) => {
     const { data } = await admin.from('email_changes').select('*')
       .eq('token_hash', h).is('used_at', null).gte('expires_at', new Date().toISOString()).limit(1);
     const row = (data ?? [])[0];
-    if (!row) return json({ ok: false, reason: 'invalid_or_expired' });
+    if (!row) {
+      const { data: old } = await admin.from('email_changes').select('id,expires_at,used_at')
+        .eq('token_hash', h).limit(1);
+      const seen = (old ?? [])[0];
+      if (seen?.used_at) return json({ ok: false, reason: 'already_used' });
+      if (seen) return json({ ok: false, reason: 'expired' });
+      return json({ ok: false, reason: 'invalid' });
+    }
 
-    const { error } = await admin.auth.admin.updateUserById(row.user_id, { email: row.new_email, email_confirm: true });
-    if (error) return json({ ok: false, reason: 'update_failed', detail: error.message }, 500);
+    // الإيميل الجديد ممكن يكون مسجّل كـ identity قديمة على نفس الحساب، وساعتها
+    // GoTrue بيرفض التحديث من غير رسالة واضحة. بنشيل التعارض الأول وبعدين بنحدّث.
+    try {
+      await admin.from('identities')
+        .update({ identity_data: { email: row.old_email } })
+        .eq('user_id', row.user_id).eq('provider', 'email');
+    } catch { /* تجاهل */ }
+
+    let { error } = await admin.auth.admin.updateUserById(row.user_id, { email: row.new_email, email_confirm: true });
+    if (error) {
+      try {
+        await admin.from('identities')
+          .update({ identity_data: { email: row.old_email } })
+          .eq('user_id', row.user_id).eq('provider', 'email');
+      } catch { /* تجاهل */ }
+      const retry = await admin.auth.admin.updateUserById(row.user_id, { email: row.new_email, email_confirm: true });
+      error = retry.error;
+    }
+    if (error) {
+      await logSend(admin, 'change_confirm', row.new_email, false, `update_failed: ${error.message}`, { user_id: row.user_id });
+      return json({ ok: false, reason: 'update_failed', detail: error.message }, 500);
+    }
+    try {
+      await admin.from('identities')
+        .update({ identity_data: { email: row.new_email } })
+        .eq('user_id', row.user_id).eq('provider', 'email');
+    } catch { /* تجاهل */ }
+    await admin.from('profiles').update({ email: row.new_email }).eq('id', row.user_id);
 
     await admin.from('email_changes').update({ used_at: new Date().toISOString() }).eq('id', row.id);
 

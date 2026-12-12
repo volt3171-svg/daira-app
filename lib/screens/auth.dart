@@ -149,7 +149,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           ],
 
           label(T('password')),
-          TextField(controller: pw, obscureText: true, textDirection: TextDirection.ltr, decoration: dec('••••••••')),
+          PasswordField(controller: pw, decoration: dec('••••••••')),
 
           if (error != null) Padding(padding: const EdgeInsets.only(top: 14),
             child: Text(error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5, height: 1.5))),
@@ -302,13 +302,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Widget _field(TextEditingController c, String label, {bool secret = false, TextInputType? kind}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          controller: c,
-          obscureText: secret,
-          keyboardType: kind,
-          textDirection: secret ? TextDirection.ltr : null,
-          decoration: InputDecoration(labelText: label),
-        ),
+        child: secret
+            ? PasswordField(controller: c, labelText: label)
+            : TextField(
+                controller: c,
+                keyboardType: kind,
+                decoration: InputDecoration(labelText: label),
+              ),
       );
 
   @override

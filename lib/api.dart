@@ -293,9 +293,11 @@ class Api {
     if (r['ok'] != true) throw ApiError('${r['reason'] ?? 'error'}');
   }
 
-  Future<bool> confirmEmailChange(String token) async {
+  /// بيرجّع 'ok' أو سبب الفشل عشان الشاشة تقول للمستخدم يعمل إيه بالظبط.
+  Future<String> confirmEmailChange(String token) async {
     final r = await emailChange('confirm', {'token': token});
-    return r['ok'] == true;
+    if (r['ok'] == true) return 'ok';
+    return '${r['reason'] ?? 'error'}';
   }
 
   /// The password-reset function answers 200 for expected failures, but a
@@ -532,6 +534,24 @@ class Api {
 
   Future<Map<String, dynamic>> adminUserDetail(String userId) async =>
       Map<String, dynamic>.from((await rpc('admin_user_detail', {'p_id': userId})) as Map);
+
+  // ---- المتجر بالنقاط
+  Future<Map<String, dynamic>> storeList() async =>
+      Map<String, dynamic>.from((await rpc('store_list')) as Map);
+  Future<Map<String, dynamic>> storeMyPoints() async =>
+      Map<String, dynamic>.from((await rpc('store_my_points')) as Map);
+  Future<Map<String, dynamic>> storeAward(String kind) async =>
+      Map<String, dynamic>.from((await rpc('store_award', {'p_kind': kind})) as Map);
+  Future<Map<String, dynamic>> storeBuy(int productId) async =>
+      Map<String, dynamic>.from((await rpc('store_buy', {'p_product': productId})) as Map);
+  Future<List<dynamic>> storeMyOrders() async =>
+      ((await rpc('store_my_orders')) as List?) ?? const [];
+  Future<Map<String, dynamic>> adminStoreProducts() async =>
+      Map<String, dynamic>.from((await rpc('admin_store_products')) as Map);
+  Future<Map<String, dynamic>> adminStoreSave(Map<String, dynamic> p) async =>
+      Map<String, dynamic>.from((await rpc('admin_store_save', p)) as Map);
+  Future<Map<String, dynamic>> adminStoreDelete(int id) async =>
+      Map<String, dynamic>.from((await rpc('admin_store_delete', {'p_id': id})) as Map);
 
   Future<Map<String, dynamic>> adminSetPlan(String userId, String plan, [int days = 30]) async =>
       Map<String, dynamic>.from((await rpc('admin_set_plan', {'p_user': userId, 'p_plan': plan, 'p_days': days})) as Map);

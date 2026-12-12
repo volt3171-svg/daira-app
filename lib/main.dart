@@ -60,10 +60,22 @@ void main() {
     final token = (uri.queryParameters['t'] ?? '').trim();
     if (token.isEmpty) return;
     try {
-      final ok = await st.api.confirmEmailChange(token);
-      if (ok) {
+      final res = await st.api.confirmEmailChange(token);
+      if (res == 'ok') {
         try { await st.api.sb.auth.refreshSession(); } catch (_) {}
         try { final me = await st.api.me(); st.setMe(me); } catch (_) {}
+      }
+      final ctx = navKey.currentState?.context;
+      if (ctx != null) {
+        final msg = switch (res) {
+          'ok' => 'تم تغيير الإيميل',
+          'expired' => 'رابط التأكيد انتهت صلاحيته. اطلب تغيير الإيميل تاني.',
+          'already_used' => 'الرابط ده اتستخدم قبل كده. اطلب واحد جديد.',
+          'update_failed' => 'التغيير ماحصلش. جرّب تاني أو كلّم الدعم.',
+          'invalid' => 'الرابط مش صحيح.',
+          _ => 'ماحصلش تغيير. جرّب تاني.',
+        };
+        toast(ctx, msg, kind: res == 'ok' ? ToastKind.done : ToastKind.error);
       }
       navKey.currentState?.push(MaterialPageRoute(builder: (_) => SettingsV2()));
     } catch (_) {}

@@ -614,6 +614,68 @@ String hm12(int hour, int minute, {bool arabicDigits = false}) {
 
 /// أي وقت جاي من السيرفر أو من عمود وقت: ISO أو HH:mm:ss، ويرجع بساعة 12.
 /// حقل وقت بشكل 12 ساعة: بيعرض «6:00 م» وبيفتح اختيار ساعة ودقيقة ص/م.
+/// خانة كلمة سر: زرار مسح (×) لما يكون فيها كلام + زرار إظهار/إخفاء.
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    this.decoration,
+    this.labelText,
+  });
+  final TextEditingController controller;
+  final InputDecoration? decoration;
+  final String? labelText;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool show = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = Theme.of(context).hintColor;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: widget.controller,
+      builder: (c, v, _) {
+        final deco = (widget.decoration ?? const InputDecoration()).copyWith(
+          labelText: widget.labelText,
+          suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (v.text.isNotEmpty)
+                IconButton(
+                  tooltip: 'امسح',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.close_rounded, size: 18, color: hint),
+                  onPressed: widget.controller.clear,
+                ),
+              IconButton(
+                tooltip: show ? 'إخفاء' : 'إظهار',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  size: 19,
+                  color: hint,
+                ),
+                onPressed: () => setState(() => show = !show),
+              ),
+            ],
+          ),
+        );
+        return TextField(
+          controller: widget.controller,
+          obscureText: !show,
+          textDirection: TextDirection.ltr,
+          decoration: deco,
+        );
+      },
+    );
+  }
+}
+
 class Time12Field extends StatelessWidget {
   const Time12Field({super.key, required this.label, required this.value, required this.onChanged});
   final String label;
