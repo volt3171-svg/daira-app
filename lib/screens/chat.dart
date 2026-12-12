@@ -48,7 +48,8 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
           final u = users[i];
           return ListTile(
             leading: Avatar(photo: u['photo'], name: u['name'], size: 46), title: Text(u['name'], style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text([u['city'], u['school']].where((x) => x != null && x != '').join(' · ')),
+            subtitle: Text([if ('${u['username'] ?? ''}'.isNotEmpty) '@${u['username']}', u['city'], u['school']]
+                .where((x) => x != null && '$x' != '').join(' · ')),
             onTap: () async {
               try {
                 final c = await s.api.startDm('${u['id']}');

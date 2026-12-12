@@ -159,7 +159,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
             onChanged: (v) { _t?.cancel(); _t = Timer(const Duration(milliseconds: 350), () => _search(v)); }),
           const SizedBox(height: 10),
           if (searching) const Padding(padding: EdgeInsets.all(20), child: Center(child: DairaLoader(size: 44))),
-          if (!searching && results.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Text(s.t('search_people'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
+          if (!searching && results.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Text(_q.text.trim().isEmpty ? s.t('search_people') : s.t('no_results'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
           for (final u in results) _row(s, u),
         ]),
       ]),
