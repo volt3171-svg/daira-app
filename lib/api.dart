@@ -113,6 +113,9 @@ class Api {
       final p = _people[m['sender_id']];
       m['sender_name'] = p?['name'] ?? '?';
       m['sender_photo'] = p?['photo'];
+      final raw = m['message_reactions'];
+      m['rx'] = rxCounts(raw);
+      m['my_rx'] = rxMine(raw, uid);
     }
     return out;
   }
@@ -861,7 +864,7 @@ class Api {
 
   Future<List<Map<String, dynamic>>> messages(int convId, {int? before, int limit = 40}) async {
     var q = sb.from('messages')
-        .select('*, sender:profiles!sender_id(name, username, plan)')
+        .select('*, sender:profiles!sender_id(name, username, plan), message_reactions(emoji, user_id)')
         .eq('conv_id', convId).eq('deleted', false);
     if (before != null) q = q.lt('id', before);
     final r = await q.order('id', ascending: false).limit(limit);
@@ -869,9 +872,25 @@ class Api {
       final m = Map<String, dynamic>.from(e as Map);
       final snd = m['sender'];
       if (snd is Map) m['sender_plan'] = '${snd['plan'] ?? 'free'}';
+      final raw = m['message_reactions'];
+      m['rx'] = rxCounts(raw);
+      m['my_rx'] = rxMine(raw, uid);
       return m;
     }).toList();
     return list.reversed.toList();
+  }
+
+  /// رياكشن واحد لكل مستخدم لكل رسالة: نفس الإيموجي تاني = شيل، غيره = بدّل.
+  Future<void> toggleReaction(int messageId, String emoji) async {
+    final u = uid;
+    if (u == null) return;
+    final rows = await _run(() => sb.from('message_reactions').select('emoji').eq('message_id', messageId).eq('user_id', u));
+    final cur = (rows as List).isNotEmpty ? '${(rows.first as Map)['emoji']}' : null;
+    if (cur == emoji) {
+      await _run(() => sb.from('message_reactions').delete().eq('message_id', messageId).eq('user_id', u));
+      return;
+    }
+    await _run(() => sb.from('message_reactions').upsert({'message_id': messageId, 'user_id': u, 'emoji': emoji}, onConflict: 'message_id,user_id'));
   }
 
   Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, int? replyTo}) async {
@@ -1209,6 +1228,14 @@ class AppState extends ChangeNotifier {
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'members', callback: (p) {
         if (p.newRecord['last_read_id'] != null) events.add({'type': 'read', 'conv_id': p.newRecord['conv_id']});
       })
+      .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'message_reactions', callback: (p) {
+        final r = p.newRecord;
+        events.add({'type': 'reaction', 'message_id': r['message_id'], 'user_id': r['user_id'], 'emoji': r['emoji'], 'deleted': false});
+      })
+      .onPostgresChanges(event: PostgresChangeEvent.delete, schema: 'public', table: 'message_reactions', callback: (p) {
+        final r = p.oldRecord;
+        events.add({'type': 'reaction', 'message_id': r['message_id'], 'user_id': r['user_id'], 'deleted': true});
+      })
       .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'posts', callback: (_) => events.add({'type': 'post'}))
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'posts', callback: (_) => events.add({'type': 'post'}))
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'profiles', filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'id', value: uid), callback: (p) {
@@ -1219,6 +1246,29 @@ class AppState extends ChangeNotifier {
 
   bool get isSuperAdmin => (me?['role'] ?? '') == 'super_admin';
 }
+/// ملخص رياكشنز الرسالة: إيموجي -> عدد.
+Map<String, int> rxCounts(dynamic raw) {
+  final out = <String, int>{};
+  if (raw is List) {
+    for (final r in raw) {
+      final e = '${(r as Map)['emoji'] ?? ''}';
+      if (e.isEmpty) continue;
+      out[e] = (out[e] ?? 0) + 1;
+    }
+  }
+  return out;
+}
+
+/// إيموجي المستخدم الحالي على الرسالة، أو null.
+String? rxMine(dynamic raw, String? uid) {
+  if (raw is List) {
+    for (final r in raw) {
+      if ('${(r as Map)['user_id']}' == uid) return '${(r as Map)['emoji']}';
+    }
+  }
+  return null;
+}
+
 /// العربون على مبلغ معين. بيحسب بنفس طريقة الداتابيز (تقريب لفوق).
 int? depositFor(Map<String, dynamic>? pay, int total) {
   if (pay == null) return null;

@@ -65,6 +65,8 @@ class _MenuPage extends StatelessWidget {
       if (mine) const _Item(Icons.delete_forever_rounded, 'حذف عند الكل', 'delete', danger: true),
     ];
     const menuW = 182.0, rowH = 42.0, gap = 14.0, edge = 10.0;
+    // شريط إيموجي صغير عايم فوق الرسالة نفسها، للرسايل بس (مش لقوايم الشاتات).
+    final rx = custom == null ? kRxEmojis : null;
     final menuH = items.length * rowH;
     final spaceL = anchor.left - edge - gap;
     final spaceR = size.width - anchor.right - edge - gap;
@@ -125,6 +127,37 @@ class _MenuPage extends StatelessWidget {
             ),
           ),
         ),
+        if (rx != null)
+          Positioned(
+            top: (bubbleTop - 54).clamp(pad.top + 6, size.height - 60),
+            left: (anchor.center.dx - 132).clamp(edge, size.width - 264 - edge),
+            width: 264,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.86, end: 1).animate(curved),
+              alignment: Alignment.bottomCenter,
+              child: FadeTransition(
+                opacity: CurvedAnimation(parent: a, curve: const Interval(0, 0.5)),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(23),
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                    child: Container(
+                      height: 46,
+                      color: const Color(0xFF2A2F40).withValues(alpha: 0.94),
+                      child: Row(children: [
+                        for (final e in rx) Expanded(
+                          child: InkWell(
+                            onTap: () => Navigator.pop(context, 'react:$e'),
+                            child: Center(child: Text(e, style: const TextStyle(fontSize: 19, height: 1))),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         Positioned(
           left: left, top: top, width: menuW,
           child: ScaleTransition(

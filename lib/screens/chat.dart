@@ -130,6 +130,21 @@ class _ChatScreenState extends State<ChatScreen> {
         _loadReads();
       } else if (e['type'] == 'message_deleted' && e['conv_id'] == cid) {
         setState(() => msgs.removeWhere((x) => x['id'] == e['id']));
+      } else if (e['type'] == 'reaction') {
+        final i = msgs.indexWhere((x) => x['id'] == e['message_id']);
+        if (i >= 0) {
+          final m = Map<String, dynamic>.from(msgs[i]);
+          final list = [
+            for (final r in (m['message_reactions'] as List? ?? const [])) Map<String, dynamic>.from(r as Map),
+          ]..removeWhere((r) => '${r['user_id']}' == '${e['user_id']}');
+          if (e['deleted'] != true && e['emoji'] != null) {
+            list.add({'emoji': e['emoji'], 'user_id': e['user_id']});
+          }
+          m['message_reactions'] = list;
+          m['rx'] = rxCounts(list);
+          m['my_rx'] = rxMine(list, s.api.uid);
+          setState(() => msgs[i] = m);
+        }
       } else if (e['type'] == 'read' && e['conv_id'] == cid) {
         _loadReads();
       } else if (e['type'] == 'typing' && e['conv_id'] == cid) {
@@ -212,6 +227,41 @@ class _ChatScreenState extends State<ChatScreen> {
     if (DateTime.now().difference(_lastTyping).inSeconds > 2) { _lastTyping = DateTime.now(); context.read<AppState>().sendTyping(cid); }
   }
 
+  /// يقلب رياكشن المستخدم على الرسالة: نفس الإيموجي = شيل، غيره = بدّل.
+  Future<void> _react(Map<String, dynamic> m, String emoji) async {
+    final s = context.read<AppState>();
+    final i = msgs.indexWhere((x) => x['id'] == m['id']);
+    final was = i >= 0 ? msgs[i]['my_rx'] as String? : null;
+    // تحديث فوري، والسيرفر بيأكد بعدها.
+    if (i >= 0) {
+      final mm = Map<String, dynamic>.from(msgs[i]);
+      final list = [
+        for (final r in (mm['message_reactions'] as List? ?? const [])) Map<String, dynamic>.from(r as Map),
+      ]..removeWhere((r) => '${r['user_id']}' == '${s.api.uid}');
+      if (was != emoji) list.add({'emoji': emoji, 'user_id': s.api.uid});
+      mm['message_reactions'] = list;
+      mm['rx'] = rxCounts(list);
+      mm['my_rx'] = was == emoji ? null : emoji;
+      setState(() => msgs[i] = mm);
+    }
+    try {
+      await s.api.toggleReaction((m['id'] as num).toInt(), emoji);
+    } catch (e) {
+      if (i >= 0 && mounted) {
+        final mm = Map<String, dynamic>.from(msgs[i]);
+        final list = [
+          for (final r in (mm['message_reactions'] as List? ?? const [])) Map<String, dynamic>.from(r as Map),
+        ]..removeWhere((r) => '${r['user_id']}' == '${s.api.uid}');
+        if (was != null) list.add({'emoji': was, 'user_id': s.api.uid});
+        mm['message_reactions'] = list;
+        mm['rx'] = rxCounts(list);
+        mm['my_rx'] = was;
+        setState(() => msgs[i] = mm);
+      }
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    }
+  }
+
   Future<void> messageMenu(Map<String, dynamic> m, bool mine, [Rect? rect, bool showName = false]) async {
     final s = context.read<AppState>();
     final hasText = (m['text'] ?? '').toString().trim().isNotEmpty;
@@ -226,6 +276,10 @@ class _ChatScreenState extends State<ChatScreen> {
           );
     if (pick == null || !mounted) return;
 
+    if (pick.startsWith('react:')) {
+      await _react(m, pick.substring(6));
+      return;
+    }
     if (pick == 'copy') {
       if (!hasText) return;
       await Clipboard.setData(ClipboardData(text: m['text']));
@@ -344,7 +398,7 @@ class _ChatScreenState extends State<ChatScreen> {
             final when = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
             final prevWhen = prev == null ? null : DateTime.tryParse('${prev['created_at'] ?? ''}')?.toLocal();
             final newDay = when != null && (prevWhen == null || !chatSameDay(when, prevWhen));
-            final row = Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
+            final row = Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onReact: (e) => _react(m, e), onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
             if (!newDay) return row;
             return Column(children: [ChatDayChip(when: when), row]);
           })),
@@ -611,17 +665,25 @@ class _QuoteBlock extends StatelessWidget {
   }
 }
 
+List<MapEntry<String, int>> _rxList(Map<String, dynamic> m, String? uid) {
+  final raw = m['rx'] is Map ? (m['rx'] as Map) : rxCounts(m['message_reactions']);
+  final out = <MapEntry<String, int>>[for (final e in raw.entries) MapEntry('${e.key}', (e.value as num).toInt())];
+  out.sort((a, b) => b.value.compareTo(a.value));
+  return out;
+}
+
 class Bubble extends StatelessWidget {
   final Map<String, dynamic> m;
   final bool mine, showName;
   final int? readUpTo;
   final VoidCallback onLong;
   final ValueChanged<Rect>? onLongRect;
-  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect});
+  final void Function(String emoji)? onReact;
+  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact});
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final _rx = _rxList(m, null).take(3).toList();
     final sticker = m['deleted'] == true ? '' : '${m['sticker'] ?? ''}';
     // الستيكر بيتعرض من غير فقاعة حواليه زي واتساب
     final bg = sticker.isNotEmpty ? Colors.transparent : (mine ? kPrimary : (dark ? const Color(0xFF1F2330) : Colors.white));
@@ -645,8 +707,10 @@ class Bubble extends StatelessWidget {
             onLong();
           }
         },
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 3), constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
+        child: Stack(clipBehavior: Clip.none, children: [
+          Container(
+          margin: EdgeInsets.only(top: 3, bottom: _rx.isEmpty ? 3 : 13),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
           padding: pad,
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadiusDirectional.only(
               topStart: const Radius.circular(18), topEnd: const Radius.circular(18),
@@ -695,7 +759,25 @@ class Bubble extends StatelessWidget {
                   ],
                 ]))),
           ]),
-        ),
+          ),
+          if (_rx.isNotEmpty) Positioned(
+            bottom: -9,
+            left: mine ? 6 : null,
+            right: mine ? null : 6,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final e in _rx)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: RxChip(
+                    emoji: e.key,
+                    count: e.value,
+                    mine: '${m['my_rx'] ?? ''}' == e.key,
+                    onTap: () => onReact?.call(e.key),
+                  ),
+                ),
+            ]),
+          ),
+        ]),
       )),
     );
   }

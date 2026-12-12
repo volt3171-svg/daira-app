@@ -364,6 +364,40 @@ class GlassPillButton extends StatelessWidget {
 /// سطح زجاجي شفاف بحد فاتح والأيقونة غامقة.
 /// زرار الإرسال: الطيارة بتطير وتختفي وبعد ١.٦ ثانية ترجع. مفيش أي كلام على الزرار،
 /// الحركة نفسها هي اللي بتقول إن الرسالة اتبعتت.
+/// الإيموجي المسموح للرياكشن على الرسايل (نفس القايمة في الداتابيز).
+const List<String> kRxEmojis = ['❤', '😂', '👍', '😮', '😢', '🔥'];
+
+/// شيب صغير على كورنر الفقاعة: الإيموجي والعدد. بيدوس عليه يقلب رياكشن المستخدم.
+class RxChip extends StatelessWidget {
+  final String emoji;
+  final int count;
+  final bool mine;
+  final VoidCallback onTap;
+  const RxChip({super.key, required this.emoji, required this.count, required this.onTap, this.mine = false});
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: mine ? kPrimary.withValues(alpha: 0.22) : const Color(0xFF1F2330).withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: mine ? kPrimary.withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.16), width: 1),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(emoji, style: const TextStyle(fontSize: 10.5, height: 1)),
+          if (count > 1) ...[
+            const SizedBox(width: 3),
+            Text('$count', style: TextStyle(fontSize: 10, height: 1, fontWeight: FontWeight.w700, color: mine ? kPrimary : Colors.white.withValues(alpha: 0.9))),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
 class PlaneSendButton extends StatefulWidget {
   final VoidCallback? onSend;
   final bool active;

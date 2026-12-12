@@ -31,6 +31,18 @@ class MessageActionsSheet extends StatelessWidget {
             width: 38, height: 4,
             decoration: BoxDecoration(color: Theme.of(context).hintColor.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(2)),
           ),
+          if (!mine || true) Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+            child: Row(children: [
+              for (final e in kRxEmojis) Expanded(
+                child: InkWell(
+                  onTap: () => onPick('react:$e'),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Center(child: Text(e, style: const TextStyle(fontSize: 19, height: 1)))),
+                ),
+              ),
+            ]),
+          ),
           if (hasText) row(Icons.copy_rounded, 'انسخ', 'copy'),
           row(Icons.reply_rounded, 'رد', 'reply'),
           row(Icons.shortcut_rounded, 'إعادة توجيه', 'forward'),
