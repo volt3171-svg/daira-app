@@ -83,7 +83,7 @@ void main() {
     expect(find.text('\uFD3F${item.text}\uFD3E'), findsNothing);
     expect(find.textContaining('سورة ${item.surah}'), findsOneWidget);
     expect(find.text('آية اليوم'), findsNothing);
-    await _shoot(t, '/tmp/daira-verse-v139.png');
+    await _shoot(t, '/tmp/daira-verse-v140.png');
     await t.tap(find.textContaining('سورة ${item.surah}'));
     await t.pumpAndSettle();
     expect(find.text('Tanzil Project'), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
     await t.pumpWidget(_home(deck, day));
     await t.pumpAndSettle();
     expect(find.text(longest.text), findsOneWidget);
-    await _shoot(t, '/tmp/daira-verse-v139-long.png');
+    await _shoot(t, '/tmp/daira-verse-v140-long.png');
     await t.pumpWidget(const SizedBox.shrink());
     await t.pumpAndSettle();
   });

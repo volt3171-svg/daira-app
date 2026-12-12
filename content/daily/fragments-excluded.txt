@@ -1,0 +1,23 @@
+# Verses removed by hand: each one continues the sentence of the verse before
+# it, so it does not read on its own. Reference is surah:verse in the Tanzil
+# Uthmani text. Everything else that fits in two lines is kept.
+9:15
+20:26
+20:28
+25:69
+26:101
+26:203
+33:71
+35:20
+35:21
+69:39
+69:47
+70:11
+70:14
+70:17
+71:4
+75:15
+75:21
+80:9
+82:12
+107:7
