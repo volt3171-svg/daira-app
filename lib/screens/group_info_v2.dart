@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -100,6 +101,55 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
     try { await change(s.api); await load(); }
     catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     finally { if (mounted) setState(() => changing = false); }
+  }
+
+  Future<void> _openMemberActions(BuildContext anchor, AppState s, Map member) async {
+    final nav = Navigator.of(anchor, rootNavigator: true);
+    final overlay = nav.overlay?.context.findRenderObject();
+    final box = anchor.findRenderObject();
+    if (overlay is! RenderBox || box is! RenderBox) return;
+    final point = box.localToGlobal(Offset.zero, ancestor: overlay);
+    final anchorSize = box.size;
+    final isAdmin = member['role'] == 'admin';
+    final action = await showGeneralDialog<String>(
+      context: anchor,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(anchor).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 140),
+      transitionBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+      pageBuilder: (context, _, __) => LayoutBuilder(builder: (context, bounds) {
+        final safe = MediaQuery.paddingOf(context);
+        final width = (bounds.maxWidth - 24).clamp(0.0, 144.0).toDouble();
+        final left = (point.dx + anchorSize.width / 2 - width / 2).clamp(12.0, bounds.maxWidth - width - 12).toDouble();
+        final maxTop = (bounds.maxHeight - safe.bottom - 112).clamp(safe.top + 8, double.infinity).toDouble();
+        final top = (point.dy + anchorSize.height - 4).clamp(safe.top + 8, maxTop).toDouble();
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        Widget item(String action, String label, {bool danger = false}) => InkWell(
+          onTap: () => Navigator.of(context).pop(action),
+          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 42), child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(label,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: danger ? kPink : null))),
+          )),
+        );
+        return Stack(children: [Positioned(left: left, top: top, width: width, child: ClipRRect(
+          borderRadius: BorderRadius.circular(12), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: Material(
+            color: (isDark ? const Color(0xFF202733) : Colors.white).withValues(alpha: .72),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              item(isAdmin ? 'demote' : 'promote', s.t(isAdmin ? 'group_demote_admin' : 'group_promote_admin')),
+              item('remove', s.t('remove_member'), danger: true),
+            ])),
+          )),
+        ))]);
+      }),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'remove' && !await confirmDialog(context, s, TP('remove_user_q', {'name': member['name']}))) return;
+    if (!mounted) return;
+    final id = '${member['id']}';
+    await _setPermissions((api) => action == 'remove' ? api.removeMember(widget.convId, id)
+        : api.setGroupMemberAdmin(widget.convId, id, action == 'promote'));
   }
 
   @override
@@ -226,20 +276,11 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
           subtitle: u['id'] == ownerId || u['role'] == 'admin'
               ? Text(s.t(u['id'] == ownerId ? 'group_owner_label' : 'admin'), style: const TextStyle(color: kMint, fontSize: 12)) : null,
           trailing: admin && !changing && u['id'] != s.me?['id'] && u['id'] != ownerId && (u['role'] != 'admin' || isOwner)
-              ? PopupMenuButton<String>(
+              ? Builder(builder: (anchor) => IconButton(
                   tooltip: s.t('group_member_actions'),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: u['role'] == 'admin' ? 'demote' : 'promote', child: Text(s.t(u['role'] == 'admin' ? 'group_demote_admin' : 'group_promote_admin'))),
-                    PopupMenuItem(value: 'remove', child: Text(s.t('remove_member'), style: const TextStyle(color: kPink))),
-                  ],
-                  onSelected: (action) async {
-                    if (action == 'remove' && !await confirmDialog(context, s, TP('remove_user_q', {'name': u['name']}))) return;
-                    if (!mounted) return;
-                    final id = '${u['id']}';
-                    await _setPermissions((api) => action == 'remove' ? api.removeMember(widget.convId, id)
-                        : api.setGroupMemberAdmin(widget.convId, id, action == 'promote'));
-                  },
-                ) : null,
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onPressed: () => _openMemberActions(anchor, s, u as Map),
+                )) : null,
           onTap: u['id'] == s.me?['id'] ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: '${u['id']}'))),
         )),
         const Divider(height: 26),

@@ -135,16 +135,16 @@ void main() {
             of: find.text('محمود علي'),
             matching: find.byType(ListTile),
           ),
-          matching: find.byType(PopupMenuButton<String>),
+          matching: find.byTooltip('اختيارات العضو'),
         ),
         findsNothing,
       );
       await t.scrollUntilVisible(
-        find.byType(PopupMenuButton<String>),
+        find.byTooltip('اختيارات العضو'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await t.tap(find.byType(PopupMenuButton<String>));
+      await t.tap(find.byTooltip('اختيارات العضو'));
       await t.pumpAndSettle();
       await snap('promote');
       await t.tap(find.text('خليه أدمن'));
