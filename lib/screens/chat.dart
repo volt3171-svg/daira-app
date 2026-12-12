@@ -16,9 +16,8 @@ import 'message_context_menu.dart';
 import 'image_viewer.dart';
 import 'ai.dart';
 import 'people.dart';
-import 'groups.dart';
 import 'group_info_v2.dart';
-import 'group_info_v2.dart';
+import 'groups.dart' show GroupAvatar;
 import 'profile.dart';
 import '../strings.dart';
 
@@ -119,6 +118,26 @@ class _ChatScreenState extends State<ChatScreen> {
   DateTime _lastTyping = DateTime(2000);
   int get cid => widget.conv['id'];
   bool get isGroup => widget.conv['type'] == 'group';
+  Map<String, dynamic>? _permission;
+  int _permissionRequest = 0;
+  bool get _readOnly => isGroup && _permission?['admins_only'] == true && _permission?['my_role'] != 'admin';
+
+  Future<void> _refreshPermission() async {
+    if (!isGroup) return;
+    final request = ++_permissionRequest;
+    try {
+      final val = await context.read<AppState>().api.groupPermissions(cid);
+      if (!mounted || request != _permissionRequest) return;
+      setState(() => _permission = val);
+      if (_readOnly) inputFocus.unfocus();
+    } catch (_) {}
+  }
+
+  Future<void> _openGroupInfo() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => GroupInfoV2(convId: cid)));
+    if (mounted) await _refreshPermission();
+  }
+
 
   @override
   void initState() {
@@ -150,6 +169,8 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       } else if (e['type'] == 'read' && e['conv_id'] == cid) {
         _loadReads();
+      } else if (e['type'] == 'group_permissions' && e['conv_id'] == cid) {
+        _refreshPermission();
       } else if (e['type'] == 'typing' && e['conv_id'] == cid) {
         setState(() => typingName = e['name']);
         typingTimer?.cancel();
@@ -160,6 +181,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     scroll.addListener(() { if (scroll.position.pixels > scroll.position.maxScrollExtent - 200) loadOlder(); });
     load();
+    _refreshPermission();
   }
 
   @override
@@ -189,15 +211,17 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> send({XFile? image, XFile? file}) async {
     final s = context.read<AppState>();
     final text = input.text.trim();
-    if (text.isEmpty && image == null && file == null) return;
+    if (_readOnly || (text.isEmpty && image == null && file == null)) return;
     setState(() => sending = true);
     try {
+      if (isGroup) await s.api.checkGroupSend(cid);
       final m = await s.api.sendMessage(cid, text, image: image, file: file, replyTo: (replyTo?['id'] as num?)?.toInt());
       input.clear();
       replyTo = null;
       if (!msgs.any((x) => x['id'] == m['id'])) msgs.add(Map<String, dynamic>.from(m));
     } catch (e) {
       final code = e is ApiError ? e.code : 'error';
+      _refreshPermission();
       if (mounted) {
         if (code == 'friends_only') {
           // مش صاحب لسه: بانر جوه الشاشة بيفضل لحد ما يبعت الطلب أو يقفله
@@ -235,6 +259,8 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> sendSticker(String code) async {
     final s = context.read<AppState>();
     try {
+      if (_readOnly) return;
+      if (isGroup) await s.api.checkGroupSend(cid);
       await s.api.sendSticker(widget.conv['id'] as int, code);
       await load();
     } catch (e) {
@@ -372,7 +398,7 @@ class _ChatScreenState extends State<ChatScreen> {
         titleSpacing: 0,
         title: InkWell(
           onTap: () => isGroup
-              ? Navigator.push(context, MaterialPageRoute(builder: (_) => GroupInfoV2(convId: cid)))
+              ? _openGroupInfo()
               : Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: c['other_id']))),
           child: Row(children: [
             isGroup ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: c['name'] ?? '', size: 40) : Avatar(photo: c['photo'], name: c['name'] ?? '', size: 40),
@@ -388,11 +414,11 @@ class _ChatScreenState extends State<ChatScreen> {
             ? [
                 IconButton(
                   tooltip: T('group_info_2'),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GroupInfoScreen(convId: (c['id'] as num).toInt()))),
+                  onPressed: _openGroupInfo,
                   icon: const Icon(Icons.info_outline_rounded, size: 22)),
                 IconButton(
                   tooltip: T('daira_assistant'),
-                  onPressed: () => openGroupAssistant(context),
+                  onPressed: _readOnly ? null : () => openGroupAssistant(context),
                   icon: Stack(clipBehavior: Clip.none, children: [
                     const Icon(Icons.auto_awesome_rounded, size: 22),
                     Positioned(top: -2, left: -3, child: Container(width: 7, height: 7,
@@ -429,7 +455,13 @@ class _ChatScreenState extends State<ChatScreen> {
             onAction: _friendOther.isEmpty ? null : _sendFriendRequest,
             onClose: () => setState(() => _friendBanner = null),
           ),
-        ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
+        if (_readOnly) SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.lock_outline_rounded, size: 16), const SizedBox(width: 8),
+            Flexible(child: Text(s.t('group_admins_only_notice'), textAlign: TextAlign.center)),
+          ]),
+        )) else ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
               onStickers: (context.read<AppState>().ent?['sticker'] == true) ? () => stickerSheet(context, sendSticker) : null,
               replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null)),
       ])),

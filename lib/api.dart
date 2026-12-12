@@ -977,6 +977,7 @@ class Api {
 
   /// إعادة توجيه رسالة لشات تاني: نص، أو صورة (بتتنسخ لمجلد الشات الجديد عشان اللي هناك يقدر يشوفها).
   Future<void> forwardMessage(int convId, Map<String, dynamic> m) async {
+    await checkGroupSend(convId);
     final text = '${m['text'] ?? ''}';
     String? path;
     final src = m['image'];
@@ -1072,6 +1073,18 @@ class Api {
 }
 
 extension GroupApi on Api {
+  Future<Map<String, dynamic>> groupPermissions(int cid) async => Map<String, dynamic>.from(
+    (await rpc('group_permissions', {'p_cid': cid})) as Map? ?? {});
+  Future<void> setGroupAdminsOnly(int cid, bool enabled) async {
+    await rpc('set_group_admins_only', {'p_cid': cid, 'p_enabled': enabled});
+  }
+  Future<void> setGroupMemberAdmin(int cid, String member, bool enabled) async {
+    await rpc('set_group_member_admin', {'p_cid': cid, 'p_uid': member, 'p_admin': enabled});
+  }
+  Future<void> checkGroupSend(int cid) async {
+    if (await rpc('group_message_allowed', {'p_cid': cid}) != true) throw ApiError('group_admins_only_notice');
+  }
+
   Future<Map<String, dynamic>> groupInfo(int cid) async =>
       Map<String, dynamic>.from((await rpc('group_info', {'p_cid': cid})) ?? {});
 
@@ -1296,6 +1309,10 @@ class AppState extends ChangeNotifier {
       })
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'members', callback: (p) {
         if (p.newRecord['last_read_id'] != null) events.add({'type': 'read', 'conv_id': p.newRecord['conv_id']});
+        if (p.newRecord['user_id'] == uid) events.add({'type': 'group_permissions', 'conv_id': p.newRecord['conv_id']});
+      })
+      .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'conversations', callback: (p) {
+        if (p.newRecord['type'] == 'group') events.add({'type': 'group_permissions', 'conv_id': p.newRecord['id']});
       })
       .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'message_reactions', callback: (p) {
         final r = p.newRecord;

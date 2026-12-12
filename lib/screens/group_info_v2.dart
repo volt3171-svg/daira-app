@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
@@ -23,14 +22,17 @@ class GroupInfoV2 extends StatefulWidget {
 
 class _GroupInfoV2State extends State<GroupInfoV2> {
   Map<String, dynamic>? g;
+  Map<String, dynamic> permissions = {};
+  bool changing = false;
 
   @override
   void initState() { super.initState(); load(); }
 
   Future<void> load() async {
     try {
-      final r = await context.read<AppState>().api.groupInfo(widget.convId);
-      if (mounted) setState(() => g = r);
+      final api = context.read<AppState>().api;
+      final result = await Future.wait([api.groupInfo(widget.convId), api.groupPermissions(widget.convId)]);
+      if (mounted) setState(() { g = result[0]; permissions = result[1]; });
     } catch (_) {}
   }
 
@@ -90,12 +92,23 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
     try { await s.api.resetGroupInvite(widget.convId); await load(); if (mounted) toast(context, T('new_link_old_closed')); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
   }
 
+  Future<void> _setPermissions(Future<void> Function(Api api) change) async {
+    if (changing) return;
+    final s = context.read<AppState>();
+    setState(() => changing = true);
+    try { await change(s.api); await load(); }
+    catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
+    finally { if (mounted) setState(() => changing = false); }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     if (g == null) return Scaffold(appBar: AppBar(), body: const Center(child: DairaLoader()));
-    final admin = g!['my_role'] == 'admin';
+    final admin = permissions['my_role'] == 'admin';
+    final ownerId = permissions['owner_id'];
+    final isOwner = ownerId == s.me?['id'] && ownerId != null;
     final members = (g!['member_list'] as List?) ?? const [];
     final media = ((g!['media'] as List?) ?? const []);
     final count = (g!['member_count'] as num?)?.toInt() ?? members.length;
@@ -163,6 +176,15 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
           const SizedBox(width: 10),
           Expanded(child: _tile(context, Icons.person_add_alt_1_rounded, T('add_word'), () => _addMembers(context))),
         ]),
+        if (admin) Padding(padding: const EdgeInsets.only(top: 14), child: Container(
+          decoration: glassCardDecoration(context, 20),
+          child: Material(type: MaterialType.transparency, child: SwitchListTile(
+            title: Text(s.t('group_admins_only_title')),
+            subtitle: Text(s.t('group_admins_only_help')),
+            value: permissions['admins_only'] == true,
+            onChanged: changing ? null : (v) => _setPermissions((api) => api.setGroupAdminsOnly(widget.convId, v)),
+          )),
+        )),
         const SizedBox(height: 18),
         Row(children: [
           Text(TP('media_n', {'n': arNum(mediaCount)}), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
@@ -192,18 +214,28 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
           contentPadding: EdgeInsets.zero,
           leading: Avatar(photo: u['photo'], name: '${u['name']}', size: 42),
           title: Text('${u['name']}${u['id'] == s.me?['id'] ? T('you_suffix') : ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          subtitle: u['role'] == 'admin' ? Text(T('admin'), style: TextStyle(color: kMint, fontSize: 12)) : null,
-          trailing: admin && u['id'] != s.me?['id']
-              ? IconButton(
-                  icon: const Icon(Icons.person_remove_rounded, color: kPink, size: 20),
-                  onPressed: () async {
-                    if (!await confirmDialog(context, s, TP('remove_user_q', {'name': u['name']}))) return;
-                    try { await s.api.removeMember(widget.convId, '${u['id']}'); load(); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
-                  })
-              : null,
+          subtitle: u['id'] == ownerId || u['role'] == 'admin'
+              ? Text(s.t(u['id'] == ownerId ? 'group_owner_label' : 'admin'), style: const TextStyle(color: kMint, fontSize: 12)) : null,
+          trailing: admin && !changing && u['id'] != s.me?['id'] && u['id'] != ownerId && (u['role'] != 'admin' || isOwner)
+              ? PopupMenuButton<String>(
+                  tooltip: s.t('group_member_actions'),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: u['role'] == 'admin' ? 'demote' : 'promote', child: Text(s.t(u['role'] == 'admin' ? 'group_demote_admin' : 'group_promote_admin'))),
+                    PopupMenuItem(value: 'remove', child: Text(s.t('remove_member'), style: const TextStyle(color: kPink))),
+                  ],
+                  onSelected: (action) async {
+                    if (action == 'remove' && !await confirmDialog(context, s, TP('remove_user_q', {'name': u['name']}))) return;
+                    if (!mounted) return;
+                    final id = '${u['id']}';
+                    await _setPermissions((api) => action == 'remove' ? api.removeMember(widget.convId, id)
+                        : api.setGroupMemberAdmin(widget.convId, id, action == 'promote'));
+                  },
+                ) : null,
           onTap: u['id'] == s.me?['id'] ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: '${u['id']}'))),
         )),
         const Divider(height: 26),
+        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.flag_rounded, color: kPink),
+          title: Text(s.t('report_group')), onTap: () => reportDialog(context, s, 'group', widget.convId)),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.logout_rounded, color: kPink),
