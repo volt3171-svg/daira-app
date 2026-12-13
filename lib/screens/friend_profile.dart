@@ -98,14 +98,7 @@ class FriendProfileView extends StatelessWidget {
     return [
       Center(child: DairaAvatar(photo: u['photo'], name: name, size: 84)),
       const SizedBox(height: 12),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Flexible(
-          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        ),
-        const SizedBox(width: 8),
-        _planBadge(),
-      ]),
+      Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       if (username.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -114,7 +107,9 @@ class FriendProfileView extends StatelessWidget {
               textDirection: TextDirection.ltr,
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.hintColor)),
         ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      Center(child: _planBadge(small: true)),
+      const SizedBox(height: 10),
       Center(
         child: Wrap(
           spacing: 8,
@@ -313,18 +308,18 @@ class FriendProfileView extends StatelessWidget {
         ]),
       );
 
-  Widget _planBadge() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+  Widget _planBadge({bool small = false}) => Container(
+        padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 3 : 5),
         decoration: BoxDecoration(
           color: planColor.withValues(alpha: plan == 'free' ? 0.10 : 0.16),
           borderRadius: BorderRadius.circular(99),
           border: Border.all(color: planColor.withValues(alpha: 0.45)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.workspace_premium_rounded, size: 14, color: planColor),
-          const SizedBox(width: 4),
+          Icon(Icons.workspace_premium_rounded, size: small ? 12 : 14, color: planColor),
+          SizedBox(width: small ? 3 : 4),
           Text(planLabel,
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: planColor)),
+              style: TextStyle(fontSize: small ? 10.5 : 11.5, fontWeight: FontWeight.w800, color: planColor)),
         ]),
       );
 
