@@ -7,6 +7,7 @@ import '../glass_theme.dart';
 import 'profile.dart';
 import 'invite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../ink_switch.dart';
 
@@ -142,7 +143,10 @@ class SettingsV2 extends StatelessWidget {
 /// بيانات التواصل في مكان واحد: أي تغيير في الإيميل أو الإنستجرام بيتم من هنا.
 const kContactEmail = 'abdoahmed.vex@gmail.com';
 /// يوزرنيم الإنستجرام من غير @. لو فاضي، صف الإنستجرام مش بيظهر.
-const kContactInstagram = '';
+const kContactInstagram = '3bdo_ahmedj';
+/// لينكات التواصل: الإيميل بيفتح تطبيق البريد، والإنستجرام بيفتح البروفايل.
+const kContactMailto = 'mailto:$kContactEmail?subject=\u062F\u0627\u064A\u0631\u0629';
+const kContactInstagramUrl = 'https://www.instagram.com/$kContactInstagram';
 
 class ContactScreen extends StatelessWidget {
   const ContactScreen({super.key});
@@ -155,17 +159,18 @@ class ContactScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(T('contact_intro'), style: TextStyle(fontSize: 14, color: t.hintColor)),
         const SizedBox(height: 16),
-        _ContactCard(
-          icon: Icons.mail_outline_rounded,
-          value: kContactEmail,
-          copy: kContactEmail,
-        ),
+        const _ContactCard(
+            icon: Icons.mail_outline_rounded,
+            value: kContactEmail,
+            url: kContactMailto,
+          ),
         if (kContactInstagram.isNotEmpty) ...[
           const SizedBox(height: 10),
-          _ContactCard(
+          const _ContactCard(
             icon: Icons.camera_alt_outlined,
-            value: '@$kContactInstagram',
-            copy: '@$kContactInstagram',
+            // LRM قبل @ عشان علامة اليوزرنيم تفضل ملزوقة في أول الاسم جوه سطر عربي.
+            value: '\u200E@$kContactInstagram',
+            url: kContactInstagramUrl,
           ),
         ],
       ]),
@@ -173,33 +178,43 @@ class ContactScreen extends StatelessWidget {
   }
 }
 
-/// كارت وسيلة تواصل: أيقونة، القيمة، وزرار نسخ.
+/// كارت وسيلة تواصل: أيقونة والقيمة، والدوس عليه بيفتح الوسيلة نفسها.
 class _ContactCard extends StatelessWidget {
-  const _ContactCard({required this.icon, required this.value, required this.copy});
+  const _ContactCard({required this.icon, required this.value, required this.url});
   final IconData icon;
   final String value;
-  final String copy;
+  final String url;
+
+  Future<void> _open(BuildContext context) async {
+    try {
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (ok) return;
+    } catch (_) {}
+    if (context.mounted) toast(context, T('cant_open_link'), kind: ToastKind.error);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: glassCardDecoration(context, 18),
-      child: Row(children: [
-        Icon(icon, color: kMint, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: SelectableText(value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _open(context),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: glassCardDecoration(context, 18),
+          child: Row(children: [
+            Icon(icon, color: kMint, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(value,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
+            Icon(Icons.chevron_left_rounded,
+                size: 20, color: Theme.of(context).hintColor),
+          ]),
         ),
-        IconButton(
-          icon: const Icon(Icons.copy_rounded, size: 18),
-          onPressed: () {
-            Clipboard.setData(ClipboardData(text: copy));
-            toast(context, T('copied'), kind: ToastKind.done);
-          },
-        ),
-      ]),
+      ),
     );
   }
 }
