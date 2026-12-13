@@ -1198,7 +1198,8 @@ class AppState extends ChangeNotifier {
       // على Supabase.instance.client وده بيرمي قبل التهيئة (وده كان بيعلّق شاشة البداية).
       appearance = prefs.getInt('appearance_${_accountKey()}') ?? 2;
       if (appearance != 0) appearance = 2;
-      glass = true; // الزجاج هو الشكل الوحيد — مفيش تبديل للوضع العادي
+      // الزجاج أو العادي: محفوظ لكل حساب زي الفاتح والداكن.
+      glass = prefs.getBool('glass_${_accountKey()}') ?? true;
       gGlass.value = glass;
       if (kConfigured && api.sb.auth.currentSession != null) {
         try {
@@ -1248,7 +1249,7 @@ class AppState extends ChangeNotifier {
     themeMode = prefs.getString('theme_${_accountKey()}') ?? prefs.getString('theme') ?? themeMode;
     appearance = prefs.getInt('appearance_${_accountKey()}') ?? appearance;
     if (appearance != 0) appearance = 2;
-    glass = true; gGlass.value = true;
+    glass = prefs.getBool('glass_${_accountKey()}') ?? true;
     gGlass.value = glass;
     lang = prefs.getString('lang_${_accountKey()}') ?? lang;
     gLang = lang;

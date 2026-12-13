@@ -51,7 +51,8 @@ class SettingsV2 extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(T('appearance'), style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
                   SizedBox(height: 3),
-                  Text(T('glass_word'), style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                  Text(s.glass ? T('glass_word') : (s.appearance == 0 ? T('light_word') : T('dark_strong')),
+                      style: TextStyle(fontSize: 12.5, color: t.hintColor)),
                 ]),
               ),
               Icon(Icons.chevron_left_rounded, color: t.hintColor, size: 22),
@@ -258,7 +259,8 @@ class _InstagramGlyphPainter extends CustomPainter {
   bool shouldRepaint(_InstagramGlyphPainter old) => old.color != color;
 }
 
-/// شكل التطبيق: اختيارين — فاتح وداكن. المعاينة الحقيقية هي الشاشة نفسها لأن الثيم بيتغير فوراً.
+/// شكل التطبيق: الوضع فوق (فاتح / داكن) والشكل تحته (عادي / زجاج).
+/// الاتنين مستقلين: تقدر تختار داكن + زجاج، أو فاتح + عادي، وأي تركيبة بينهم.
 class AppearanceScreen extends StatelessWidget {
   AppearanceScreen({super.key});
 
@@ -266,50 +268,79 @@ class AppearanceScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    const ids = [0, 2]; // 0 = فاتح، 2 = داكن
-    final names = [T('light_word'), T('dark_strong')];
-    final subs = [T('light_sub'), T('darkest_sub')];
 
-    Widget preview(int id) => Container(
-          height: 54, width: 86,
-          decoration: BoxDecoration(color: kBgSteps[id], borderRadius: BorderRadius.circular(12)),
-          padding: EdgeInsets.all(8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(height: 12, decoration: BoxDecoration(color: kCardSteps[id], borderRadius: BorderRadius.circular(4))),
-            SizedBox(height: 6),
-            Align(alignment: Alignment.centerRight, child: Container(width: 26, height: 10, decoration: BoxDecoration(color: kPrimary, borderRadius: BorderRadius.circular(5)))),
-          ]),
+    Widget swatch({required int mode, required bool glass}) {
+      final bg = kBgSteps[mode];
+      final card = glass
+          ? Colors.white.withValues(alpha: mode == 0 ? 0.75 : 0.14)
+          : kCardSteps[mode];
+      return Container(
+        height: 54, width: 86,
+        decoration: BoxDecoration(
+          color: bg, borderRadius: BorderRadius.circular(12),
+          border: glass ? Border.all(color: Colors.white.withValues(alpha: 0.22)) : null,
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(height: 12,
+              decoration: BoxDecoration(
+                color: card, borderRadius: BorderRadius.circular(4),
+                border: glass ? Border.all(color: Colors.white.withValues(alpha: 0.25)) : null,
+              )),
+          const SizedBox(height: 6),
+          Align(alignment: Alignment.centerRight,
+              child: Container(width: 26, height: 10, decoration: BoxDecoration(color: kPrimary, borderRadius: BorderRadius.circular(5)))),
+        ]),
+      );
+    }
+
+    Widget row({required Widget swatch, required String name, required String sub, required bool on, required VoidCallback tap}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  swatch,
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text(sub, style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                  ])),
+                  if (on) const Icon(Icons.check_circle_rounded, color: kPrimary, size: 22),
+                ]),
+              ),
+            ),
+          ),
+        );
+
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+          child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: t.hintColor)),
         );
 
     return Scaffold(
       appBar: AppBar(title: Text(T('appearance'))),
-      body: ListView(padding: EdgeInsets.fromLTRB(14, 14, 14, 24), children: [
-        for (var i = 0; i < ids.length; i++)
-          Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(22),
-                onTap: () => s.setAppearance(ids[i]),
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Row(children: [
-                    preview(ids[i]),
-                    SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(names[i], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      SizedBox(height: 3),
-                      Text(subs[i], style: TextStyle(fontSize: 12.5, color: t.hintColor)),
-                    ])),
-                    if (s.appearance == ids[i]) const Icon(Icons.check_circle_rounded, color: kPrimary, size: 22),
-                  ]),
-                ),
-              ),
-            ),
-          ),
+      body: ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 24), children: [
+        heading(T('look_mode')),
+        row(swatch: swatch(mode: 0, glass: false), name: T('light_word'), sub: T('light_sub'),
+            on: s.appearance == 0, tap: () => s.setAppearance(0)),
+        row(swatch: swatch(mode: 2, glass: false), name: T('dark_strong'), sub: T('darkest_sub'),
+            on: s.appearance == 2, tap: () => s.setAppearance(2)),
+        const SizedBox(height: 6),
+        heading(T('look_style')),
+        row(swatch: swatch(mode: s.appearance, glass: false), name: T('normal_word'), sub: T('look_normal_sub'),
+            on: !s.glass, tap: () => s.setGlass(false)),
+        row(swatch: swatch(mode: s.appearance, glass: true), name: T('glass_word'), sub: T('glass_hint'),
+            on: s.glass, tap: () => s.setGlass(true)),
       ]),
     );
   }
+
 }
 
 /// تغيير كلمة السر: بنتأكد من الحالية الأول، وبعدها بنحدّثها في Supabase.
