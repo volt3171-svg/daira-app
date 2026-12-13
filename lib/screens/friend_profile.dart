@@ -29,6 +29,7 @@ class FriendProfileView extends StatelessWidget {
     this.onMessage,
     this.onBlock,
     this.onReport,
+    this.appBarActions = const [],
   });
 
   final Map<String, dynamic> u;
@@ -36,6 +37,7 @@ class FriendProfileView extends StatelessWidget {
   final VoidCallback? onMessage;
   final VoidCallback? onBlock;
   final VoidCallback? onReport;
+  final List<Widget> appBarActions;
 
   bool get blocked => u['blocked'] == true;
   String get name => '${u['name'] ?? ''}'.trim();
@@ -68,7 +70,7 @@ class FriendProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(actions: appBarActions),
       body: LayoutBuilder(builder: (c, box) {
         final children = switch (style) {
           FriendProfileStyle.tidy => _tidy(c),
@@ -308,7 +310,10 @@ class FriendProfileView extends StatelessWidget {
         ]),
       );
 
-  Widget _planBadge({bool small = false}) => Container(
+  Widget _planBadge({bool small = false}) {
+    // الخطة المجانية مابتظهرش كبادج خالص، بلس وبرو بس.
+    if (plan == 'free') return const SizedBox.shrink();
+    return Container(
         padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 3 : 5),
         decoration: BoxDecoration(
           color: planColor.withValues(alpha: plan == 'free' ? 0.10 : 0.16),
@@ -322,6 +327,7 @@ class FriendProfileView extends StatelessWidget {
               style: TextStyle(fontSize: small ? 10.5 : 11.5, fontWeight: FontWeight.w800, color: planColor)),
         ]),
       );
+  }
 
   Widget _kv(BuildContext context, IconData i, String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),

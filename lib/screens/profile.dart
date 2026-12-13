@@ -24,6 +24,7 @@ import 'challenges.dart';
 import 'football.dart';
 import 'spots.dart';
 import '../strings.dart';
+import 'friend_profile.dart';
 import '../ink_switch.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -573,34 +574,29 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final s = context.watch<AppState>();
     if (u == null) return Scaffold(appBar: AppBar(), body: Center(child: err != null ? Text(err!) : const BlockWait(size: 64)));
     final blocked = u!['blocked'] == true;
-    return Scaffold(appBar: AppBar(actions: [
-      if (s.isSuperAdmin) IconButton(
-        tooltip: s.t('adm_user_actions'),
-        icon: const Icon(Icons.admin_panel_settings_rounded),
-        onPressed: () async {
-          final done = await showModalBottomSheet<bool>(
-            context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-            builder: (_) => AdminUserActions(userId: widget.userId, name: '${u!['name'] ?? ''}'));
-          if (done == true) load();
-        }),
-      const SizedBox(width: 6),
-    ]), body: ListView(padding: const EdgeInsets.all(16), children: [
-      Center(child: Avatar(photo: u!['photo'], name: u!['name'], size: 96)), const SizedBox(height: 12),
-      Text(u!['name'], textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-      if ((u!['bio'] ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(u!['bio'], textAlign: TextAlign.center)),
-      const SizedBox(height: 16),
-      if ((u!['city'] ?? '').isNotEmpty) Card(child: ListTile(leading: const Icon(Icons.location_on_rounded, color: kMint), title: Text(u!['city']))),
-      if ((u!['school'] ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Card(child: ListTile(leading: const Icon(Icons.school_rounded, color: kMint), title: Text(u!['school'])))),
-      const SizedBox(height: 16),
-      if (!blocked) FilledButton.icon(icon: const Icon(Icons.chat_rounded), label: Text(s.t('message')), onPressed: () async {
+    return FriendProfileView(
+      u: u!,
+      style: FriendProfileStyle.tidy,
+      appBarActions: [
+        if (s.isSuperAdmin) IconButton(
+          tooltip: s.t('adm_user_actions'),
+          icon: const Icon(Icons.admin_panel_settings_rounded),
+          onPressed: () async {
+            final done = await showModalBottomSheet<bool>(
+              context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+              builder: (_) => AdminUserActions(userId: widget.userId, name: '${u!['name'] ?? ''}'));
+            if (done == true) load();
+          }),
+        const SizedBox(width: 6),
+      ],
+      onMessage: () async {
         try {
           final c = await s.api.startDm(widget.userId);
           if (!mounted) return;
           Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: {'id': c, 'other_id': widget.userId, 'name': u!['name'], 'photo': u!['photo']})));
         } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
-      }),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), foregroundColor: kPink), icon: const Icon(Icons.block_rounded), label: Text(s.t(blocked ? 'unblock' : 'block')), onPressed: () async {
+      },
+      onBlock: () async {
         if (!blocked && !await confirmDialog(context, s, TP('colon_q', {'a': s.t('block'), 'b': u!['name']}))) return;
         try {
           blocked ? await s.api.unblock(widget.userId) : await s.api.block(widget.userId);
@@ -609,9 +605,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           toast(context, blocked ? s.t('saved') : s.t('blocked_done'), kind: ToastKind.done);
           if (!blocked) Navigator.of(context).popUntil((r) => r.isFirst); else load();
         } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
-      }),
-      TextButton.icon(style: TextButton.styleFrom(foregroundColor: kPink), icon: const Icon(Icons.flag_rounded), label: Text(s.t('report_user')), onPressed: () => reportDialog(context, s, 'user', widget.userId)),
-    ]));
+      },
+      onReport: () => reportDialog(context, s, 'user', widget.userId),
+    );
   }
 }
 
