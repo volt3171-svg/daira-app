@@ -41,6 +41,7 @@ class AddressRow extends StatelessWidget {
     this.lng,
     this.icon = Icons.place_outlined,
     this.style,
+    this.mapsQuery,
   });
 
   final String address;
@@ -49,6 +50,10 @@ class AddressRow extends StatelessWidget {
   final double? lng;
   final IconData icon;
   final TextStyle? style;
+
+  /// النص اللي بيتفتح في خرائط جوجل. بيفضل العربي دايمًا حتى لو المعروض إنجليزي،
+  /// لأن البحث المحلي بيلاقي العربي. لو فاضي، بنستخدم المعروض.
+  final String? mapsQuery;
 
   String get _query {
     final parts = [address.trim(), '${city ?? ''}'.trim()].where((e) => e.isNotEmpty);
@@ -61,7 +66,7 @@ class AddressRow extends StatelessWidget {
     final t = Theme.of(context);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: () => openInMaps(context, address: _query, lat: lat, lng: lng),
+      onTap: () => openInMaps(context, address: (mapsQuery ?? _query).trim(), lat: lat, lng: lng),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
         child: Row(children: [

@@ -7,6 +7,7 @@ import '../widgets.dart';
 import '../maps_link.dart';
 import '../share_sheet.dart';
 import '../strings.dart';
+import '../place_names.dart';
 import '../venue_map_card.dart';
 
 /// نقطة فاصلة مرسومة. النقطة الوسطى (·) والنجمة (★) مش موجودين في خط النص
@@ -40,7 +41,7 @@ Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s,
 
 /// سطر زي «المنطقة · المحافظة» بفاصل مرسوم.
 Widget _metaLine(BuildContext context, List<Object?> parts, {double size = 13}) {
-  final items = parts.map((e) => '${e ?? ''}'.trim()).where((e) => e.isNotEmpty).toList();
+  final items = parts.map((e) => areaName('${e ?? ''}')).where((e) => e.isNotEmpty).toList();
   final hint = Theme.of(context).hintColor;
   return Row(mainAxisSize: MainAxisSize.min, children: [
     for (var i = 0; i < items.length; i++) ...[
@@ -307,14 +308,21 @@ class _SpotScreenState extends State<SpotScreen> {
             _ratingLine(context, v['avg_stars'], v['ratings_count'], s),
           ]),
           VenueMapCard(
-            address: '${v['address'] ?? ''}',
+            address: mapsAddress(v),
             lat: double.tryParse('${v['lat'] ?? ''}'),
             lng: double.tryParse('${v['lng'] ?? ''}'),
             previewImage: widget.mapPreviewImage,
           ),
           if (('${v['address'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: AddressRow(
-            address: '${v['address']}',
-            city: [v['area'], v['city']].where((e) => '${e ?? ''}'.trim().isNotEmpty).join(', '),
+            address: placeAddress(v),
+            mapsQuery: [mapsAddress(v), '${v['area'] ?? ''}', '${v['city'] ?? ''}']
+                .where((e) => e.trim().isNotEmpty).join(', '),
+            // في العربي بنضيف المنطقة والمحافظة بعد العنوان. في الإنجليزي العنوان
+            // الإنجليزي لوحده كفاية، والمنطقة والمحافظة ظاهرين فوقه في سطر البيانات.
+            city: gLang == 'ar'
+                ? [areaName('${v['area'] ?? ''}'), areaName('${v['city'] ?? ''}')]
+                    .where((e) => e.trim().isNotEmpty).join(', ')
+                : '',
             lat: double.tryParse('${v['lat'] ?? ''}'),
             lng: double.tryParse('${v['lng'] ?? ''}'),
           )),
@@ -325,7 +333,7 @@ class _SpotScreenState extends State<SpotScreen> {
               final u = '${v['map_url']}'.trim();
               if (u.isEmpty) {
                 await openInMaps(context,
-                    address: [v['address'], v['area'], v['city']].where((e) => '${e ?? ''}'.trim().isNotEmpty).join(', '),
+                    address: [mapsAddress(v), '${v['area'] ?? ''}', '${v['city'] ?? ''}'].where((e) => e.trim().isNotEmpty).join(', '),
                     lat: double.tryParse('${v['lat'] ?? ''}'),
                     lng: double.tryParse('${v['lng'] ?? ''}'));
                 return;
