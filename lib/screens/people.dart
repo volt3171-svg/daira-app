@@ -23,7 +23,8 @@ class PersonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final uname = '${user['username'] ?? ''}';
     final line = [
-      if (uname.isNotEmpty) '@$uname',
+      // عزل اتجاه اسم المستخدم عشان @ ماتروحش آخر السطر في العربي
+      if (uname.isNotEmpty) '\u2066@$uname\u2069',
       if ('${user['city'] ?? ''}'.isNotEmpty) '${user['city']}',
       if ('${user['school'] ?? ''}'.isNotEmpty) '${user['school']}',
     ].join(' · ');
@@ -58,8 +59,7 @@ class PeopleScreen extends StatefulWidget {
   State<PeopleScreen> createState() => _PeopleScreenState();
 }
 
-class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderStateMixin {
-  late final TabController tabs = TabController(length: 2, vsync: this);
+class _PeopleScreenState extends State<PeopleScreen> {
   final _q = TextEditingController();
   Timer? _t;
   List<Map<String, dynamic>> results = [];
@@ -73,7 +73,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
   void initState() { super.initState(); _load(); }
 
   @override
-  void dispose() { _t?.cancel(); _q.dispose(); tabs.dispose(); super.dispose(); }
+  void dispose() { _t?.cancel(); _q.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     final s = context.read<AppState>();
@@ -161,14 +161,14 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
       PersonRow(user: u, action: _friendButton(s, u));
 
   /// البحث بيفتح من الهيدر نفسه، مش خانه فوق المحتوى، عشان ميزحمش الشاشة.
+  /// وهو مفتوح، القايمة بتتحول من الأصدقاء لنتايج البحث، مفيش تاب تاني.
   void _toggleSearch() {
     setState(() {
       searchOpen = !searchOpen;
-      if (searchOpen) {
-        tabs.animateTo(1);
-      } else {
+      if (!searchOpen) {
         _q.clear();
         results = [];
+        searching = false;
       }
     });
   }
@@ -204,38 +204,55 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
           ),
           const SizedBox(width: 4),
         ],
-        bottom: TabBar(controller: tabs, tabs: [
-          Tab(text: '${s.t('friends')} (${friends.length})'),
-          Tab(text: s.t('search_people')),
-        ]),
       ),
-      body: TabBarView(controller: tabs, children: [
-        RefreshIndicator(onRefresh: _load, child: loading
+      body: searchOpen
+        ? ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
+            if (searching) const Padding(padding: EdgeInsets.all(20), child: Center(child: DairaLoader(size: 44))),
+            if (!searching && results.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Text(
+              _q.text.trim().isEmpty ? s.t('people_hint') : s.t('no_results'),
+              textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
+            for (final u in results) _row(s, u),
+          ])
+        : RefreshIndicator(onRefresh: _load, child: loading
           ? const Center(child: DairaLoader())
           : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
               if (requests.isNotEmpty) ...[
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4), child: Text(s.t('requests'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-                for (final r in requests) Card(child: ListTile(
-                  leading: _avatar(r),
-                  title: Text('${r['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                  subtitle: Text('@${r['username'] ?? ''}', style: const TextStyle(fontSize: 12.5)),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    FilledButton.tonal(style: friendBtnStyle(), onPressed: () => _respond((r['request_id'] as num).toInt(), true), child: Text(s.t('accept'))),
-                    const SizedBox(width: 6),
-                    TextButton(onPressed: () => _respond((r['request_id'] as num).toInt(), false), child: Text(s.t('decline'))),
-                  ]),
-                )),
+                for (final r in requests) Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Row(children: [
+                        _avatar(r),
+                        const SizedBox(width: 10),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${r['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                          const SizedBox(height: 2),
+                          Text('\u2066@${r['username'] ?? ''}\u2069', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5)),
+                        ])),
+                      ]),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(child: SizedBox(height: 42, child: FilledButton.tonal(
+                          style: friendBtnStyle(),
+                          onPressed: () => _respond((r['request_id'] as num).toInt(), true),
+                          child: Text(s.t('accept'), maxLines: 1, overflow: TextOverflow.ellipsis)))),
+                        const SizedBox(width: 8),
+                        Expanded(child: SizedBox(height: 42, child: OutlinedButton(
+                          onPressed: () => _respond((r['request_id'] as num).toInt(), false),
+                          child: Text(s.t('decline'), maxLines: 1, overflow: TextOverflow.ellipsis)))),
+                      ]),
+                    ]),
+                  ),
+                ),
                 const SizedBox(height: 10),
               ],
               if (friends.isEmpty && requests.isEmpty) Padding(padding: const EdgeInsets.only(top: 60), child: EmptyState(Icons.people_outline_rounded, s.t('no_friends'))),
               for (final f in friends) _row(s, {...f, 'friend_state': 'friends'}),
             ])),
-        ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
-          if (searching) const Padding(padding: EdgeInsets.all(20), child: Center(child: DairaLoader(size: 44))),
-          if (!searching && results.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Text(_q.text.trim().isEmpty ? s.t('search_people') : s.t('no_results'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
-          for (final u in results) _row(s, u),
-        ]),
-      ]),
     );
   }
 }
