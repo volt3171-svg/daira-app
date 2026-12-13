@@ -18,7 +18,7 @@ Widget _dot(Color c) => Container(width: 3, height: 3, margin: const EdgeInsets.
 double _avgOf(dynamic v) => (v is num) ? v.toDouble() : double.tryParse('${v ?? 0}') ?? 0;
 int _countOf(dynamic v) => (v is num) ? v.toInt() : int.tryParse('${v ?? 0}') ?? 0;
 
-/// سطر التقييم: 4.4 ★ · 18 تقييم
+/// سطر التقييم: متوسط التقييم وعدده.
 Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s, {double size = 13}) {
   final hint = Theme.of(context).hintColor;
   final c = _countOf(count);
@@ -27,11 +27,15 @@ Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s,
   final value = Text(_avgOf(avg).toStringAsFixed(1), style: TextStyle(fontSize: size, color: hint));
   // الرقم والكلمة كل واحد عنصر لوحده: في جملة واحدة الأرقام اللاتينية بتتقلب
   // لآخر السطر في العربي، فبتتقري «تقييم 18» بدل «18 تقييم».
-  final counted = Row(mainAxisSize: MainAxisSize.min, children: [
-    Text('$c', style: TextStyle(fontSize: size, color: hint)),
-    const SizedBox(width: 4),
-    Text(s.t('ratings_n'), style: TextStyle(fontSize: size, color: hint)),
-  ]);
+  final ar = s.lang == 'ar';
+  final style = TextStyle(fontSize: size, color: hint);
+  final counted = ar && c <= 2
+      ? Text(s.t(c == 1 ? 'ratings_one' : 'ratings_two'), style: style)
+      : Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('$c', style: style),
+          const SizedBox(width: 4),
+          Text(s.t(ar && c <= 10 ? 'ratings_few' : 'ratings_n'), style: style),
+        ]);
   final rtl = Directionality.of(context) == TextDirection.rtl;
   return Row(mainAxisSize: MainAxisSize.min, children: rtl ? [counted, _dot(hint), value] : [value, _dot(hint), counted]);
 }

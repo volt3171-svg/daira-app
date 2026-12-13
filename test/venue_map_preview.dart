@@ -110,6 +110,13 @@ void main() {
       for (var i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
+      if (lang == 'ar') {
+        expect(find.text('تقييمين'), findsOneWidget);
+        expect(find.text('2'), findsNothing);
+      } else {
+        expect(find.text('2'), findsOneWidget);
+        expect(find.text('ratings'), findsOneWidget);
+      }
       await _shoot(t, '/tmp/venue-$lang.png');
     });
   }
