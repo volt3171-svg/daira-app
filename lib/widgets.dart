@@ -609,7 +609,7 @@ String hm12(int hour, int minute, {bool arabicDigits = false}) {
   final h = hour % 12 == 0 ? 12 : hour % 12;
   final mm = minute.toString().padLeft(2, '0');
   final ap = hour < 12 ? T('am') : T('pm');
-  return arabicDigits ? '${arNum(h)}:${arNum(mm)} $ap' : '$h:$mm $ap';
+  return arabicDigits ? '${arNum(h)}:${arNum(mm)}\u00A0$ap' : '$h:$mm\u00A0$ap';
 }
 
 /// أي وقت جاي من السيرفر أو من عمود وقت: ISO أو HH:mm:ss، ويرجع بساعة 12.
@@ -728,18 +728,22 @@ class Time12Field extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => _pick(context),
-      child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
           border: Border.all(color: t.dividerColor), color: t.cardTheme.color?.withValues(alpha: 0.35)),
         child: Row(children: [
-          Icon(Icons.schedule_rounded, size: 18, color: t.hintColor),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 11.5, color: t.hintColor)),
+          Icon(Icons.schedule_rounded, size: 17, color: t.hintColor),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: t.hintColor)),
             const SizedBox(height: 3),
-            Text(clock12(value), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+            // سطر واحد على طول: القيمة بتصغر لو الخانة ضيقة، ومش بتنزل سطر تاني.
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(
+              clock12(value), maxLines: 1, softWrap: false,
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
           ])),
-          Icon(Icons.expand_more_rounded, color: t.hintColor),
+          Icon(Icons.expand_more_rounded, size: 20, color: t.hintColor),
         ])));
   }
 }

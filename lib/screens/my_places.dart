@@ -7,6 +7,8 @@ import 'chat.dart';
 import 'notifications.dart';
 import '../strings.dart';
 import '../ink_switch.dart';
+import '../location_picker.dart';
+import '../venue_map_card.dart';
 
 /// تاريخ قصير: 11/12
 String _dmy(dynamic d) {
@@ -921,6 +923,8 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
   late final area = TextEditingController(text: '${p['area'] ?? ''}');
   late final city = TextEditingController(text: '${p['city'] ?? ''}');
   late final address = TextEditingController(text: '${p['address'] ?? ''}');
+  late double? lat = (p['lat'] as num?)?.toDouble();
+  late double? lng = (p['lng'] as num?)?.toDouble();
   late final phone = TextEditingController(text: '${p['phone'] ?? ''}');
   late final features = TextEditingController(text: ((p['features'] ?? []) as List).join(T('comma')));
   late final openAt = TextEditingController(text: _firstHour('open'));
@@ -974,6 +978,8 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
         'area': area.text.trim(),
         'city': city.text.trim(),
         'address': address.text.trim(),
+        'lat': lat,
+        'lng': lng,
         'phone': phone.text.trim(),
         'hours': hours,
         'features': features.text.split(RegExp(r'[،,]')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
@@ -1007,6 +1013,20 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
 
   Future<void> addUnit() async {
     if (await promptNewUnit(context, p)) loadUnits();
+  }
+
+  /// بيفتح الخريطة، واللي يترجع منها بيكتب العنوان ويحفظ الإحداثيات معاه.
+  Future<void> _pickLocation() async {
+    final has = lat != null && lng != null;
+    final r = await Navigator.push<PickedPlace>(context, MaterialPageRoute(builder: (_) => LocationPickerScreen(
+      initial: has ? PickedPlace(lat: lat!, lng: lng!, address: address.text.trim()) : null,
+    )));
+    if (r == null || !mounted) return;
+    setState(() {
+      if (r.address.trim().isNotEmpty) address.text = r.address.trim();
+      lat = r.lat;
+      lng = r.lng;
+    });
   }
 
   @override
@@ -1048,7 +1068,17 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
           Expanded(child: TextField(controller: city, decoration: InputDecoration(labelText: s.t('place_city')))),
         ]),
         const SizedBox(height: 10),
-        TextField(controller: address, decoration: InputDecoration(labelText: s.t('place_address'))),
+        Row(children: [
+          Expanded(child: TextField(controller: address, decoration: InputDecoration(labelText: s.t('place_address')))),
+          const SizedBox(width: 8),
+          SizedBox(height: 54, child: IconButton.filledTonal(
+            tooltip: s.t('place_pick_on_map'),
+            onPressed: _pickLocation,
+            icon: const Icon(Icons.map_outlined),
+          )),
+        ]),
+        if (lat != null && lng != null)
+          VenueMapCard(address: address.text, lat: lat, lng: lng, height: 120),
         const SizedBox(height: 10),
         TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s.t('place_phone'))),
         const SizedBox(height: 18),

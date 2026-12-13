@@ -33,6 +33,7 @@ dependencies:
   url_launcher: ^6.3.3
   webview_flutter: ^4.13.0
   livekit_client: ^2.15.0
+  geolocator: ^14.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1142,6 +1142,17 @@ const _ar = {
   'pr_referral': 'صاحبك انضم',
   'pr_referral_rev': 'دعوة اتلغت',
   'pr_study_hour': 'ساعة مذاكرة',
+  'place_pick_on_map': 'اختار من الخريطة',
+  'lp_title': 'اختار المكان',
+  'lp_search_hint': 'دوّر على اسم المكان',
+  'lp_my_location': 'موقعي الحالي',
+  'lp_confirm': 'تأكيد المكان',
+  'lp_drag_hint': 'حرّك الخريطة أو دوس على المكان الصح',
+  'lp_searching': 'بيدوّر...',
+  'lp_no_results': 'مفيش نتايج، جرّب اسم تاني',
+  'lp_getting_address': 'بجيب العنوان...',
+  'lp_address_failed': 'مش قادر أجيب عنوان النقطة دي، اكتبه بإيدك',
+  'lp_location_failed': 'مش قادر أجيب موقعك. اتأكد إن الـGPS شغال والسماح مفعّل',
 };
 
 const _en = {
@@ -2288,6 +2299,17 @@ const _en = {
   'pr_referral': 'Friend joined',
   'pr_referral_rev': 'Invite cancelled',
   'pr_study_hour': 'Study hour',
+  'place_pick_on_map': 'Pick on the map',
+  'lp_title': 'Pick the place',
+  'lp_search_hint': 'Search for the place',
+  'lp_my_location': 'My location',
+  'lp_confirm': 'Use this spot',
+  'lp_drag_hint': 'Move the map or tap the exact spot',
+  'lp_searching': 'Searching...',
+  'lp_no_results': 'No results, try another name',
+  'lp_getting_address': 'Getting the address...',
+  'lp_address_failed': 'Could not get an address for this spot, type it yourself',
+  'lp_location_failed': 'Could not get your location. Check that GPS is on and permission is allowed',
 };
 String tr(String lang, String k) => (lang == 'ar' ? _ar : _en)[k] ?? k;
 
