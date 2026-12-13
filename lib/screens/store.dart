@@ -83,7 +83,7 @@ class _StoreScreenState extends State<StoreScreen> {
   Future<void> _load() async {
     final s = context.read<AppState>();
     try {
-      final r = await Future.wait([s.api.storeList(), s.api.storeMyPoints()]);
+      final r = await Future.wait([s.api.storeList(lang: s.lang), s.api.storeMyPoints()]);
       if (!mounted) return;
       setState(() {
         data = {

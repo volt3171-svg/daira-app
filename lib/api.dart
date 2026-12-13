@@ -536,8 +536,9 @@ class Api {
       Map<String, dynamic>.from((await rpc('admin_user_detail', {'p_id': userId})) as Map);
 
   // ---- المتجر بالنقاط
-  Future<Map<String, dynamic>> storeList() async =>
-      Map<String, dynamic>.from((await rpc('store_list')) as Map);
+  /// المتجر بلغة التطبيق: أسماء ووصف المنتجات بتختار العربي أو الإنجليزي على السيرفر.
+  Future<Map<String, dynamic>> storeList({String? lang}) async =>
+      Map<String, dynamic>.from((await rpc('store_list', {'p_lang': lang ?? 'ar'})) as Map);
   Future<Map<String, dynamic>> storeMyPoints() async =>
       Map<String, dynamic>.from((await rpc('store_my_points')) as Map);
   Future<Map<String, dynamic>> storeAward(String kind) async =>
