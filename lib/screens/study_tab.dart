@@ -40,7 +40,7 @@ class _StudyTabState extends State<StudyTab> {
       final r = st['running'] as Map?;
       final sp = await s.api.spots();
       Map<String, dynamic>? rk;
-      try { rk = await s.api.studyRankWeek(); } catch (_) {}
+      try { rk = await s.api.studyLeaderboard('all'); } catch (_) {}
       final now = DateTime.now();
       var n = 0;
       for (final x in (st['recent'] as List? ?? const [])) {
@@ -358,9 +358,9 @@ class RankCard extends StatelessWidget {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(s.t('study_rank'), maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
-            if ('${rank['city'] ?? ''}'.trim().isNotEmpty) Padding(
+            Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Text('${rank['city']}'.trim(), maxLines: 2, softWrap: true,
+              child: Text(s.t('lb_note'), maxLines: 2, softWrap: true,
                 style: TextStyle(fontSize: 12, height: 1.35, color: t.hintColor))),
           ])),
         ]),
@@ -428,7 +428,9 @@ Widget studyTime(num? minutes, AppState s, {TextStyle? style}) {
   final logical = <String>[];
   if (h > 0) { logical.add('$h'); logical.add(s.t('u_h')); }
   if (r > 0 || h == 0) { logical.add('$r'); logical.add(s.t('u_m')); }
-  final parts = logical.reversed.toList();
+  // العربي بيتقري من اليمين فبنعكس الأجزاء، الإنجليزي بيفضل زي ما هو.
+  final rtl = gLang == 'ar';
+  final parts = rtl ? logical.reversed.toList() : logical;
   return Row(
     mainAxisSize: MainAxisSize.min,
     textDirection: TextDirection.ltr,
@@ -457,29 +459,48 @@ class StudyRankScreen extends StatefulWidget {
 
 class _StudyRankScreenState extends State<StudyRankScreen> {
   Map<String, dynamic>? rank;
+  String scope = 'all';
   @override
   void initState() { super.initState(); load(); }
   Future<void> load() async {
     final s = context.read<AppState>();
-    try { final r = await s.api.studyRankWeek(); if (mounted) setState(() => rank = r); } catch (_) {}
+    try { final r = await s.api.studyLeaderboard(scope); if (mounted) setState(() => rank = r); } catch (_) {}
   }
+  void _pick(String v) { if (v == scope) return; setState(() { scope = v; rank = null; }); load(); }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final rows = (rank?['rows'] as List? ?? const []).cast<Map>();
+    final myRank = (rank?['my_rank'] as num?)?.toInt();
+    final myMin = (rank?['my_minutes'] as num?)?.toInt() ?? 0;
+    final inside = myRank != null && myRank <= rows.length;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('study_rank'))),
-      body: rank == null ? const Center(child: DairaLoader())
-        : ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 24), children: [
-            if ('${rank!['city'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8),
-              child: Text('${rank!['city']}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))),
-            if (rows.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(s.t('study_rank_empty'), style: TextStyle(fontSize: 13, height: 1.6, color: Theme.of(context).hintColor)))
-            else Card(clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < rows.length; i++) rankRow(context, s, i + 1, rows[i]),
-              ]))),
-          ]),
+      appBar: AppBar(title: Text(scope == 'school' ? s.t('lb_school_rank') : scope == 'city' ? s.t('study_rank') : s.t('lb_rank'))),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(14, 8, 14, 4), child: Row(children: [
+          for (final v in const ['all', 'school', 'city']) Padding(padding: const EdgeInsetsDirectional.only(end: 6),
+            child: FilterChip(label: Text(s.t('lb_$v')), selected: scope == v, onSelected: (_) => _pick(v))),
+        ])),
+        Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 8), child: Align(alignment: AlignmentDirectional.centerStart,
+          child: Text(s.t('lb_note'), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)))),
+        Expanded(child: rank == null ? const Center(child: DairaLoader())
+          : ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 24), children: [
+              if (rows.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(scope == 'all' ? s.t('study_rank_empty') : s.t('lb_empty_scope'),
+                  style: TextStyle(fontSize: 13, height: 1.6, color: Theme.of(context).hintColor)))
+              else Card(clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  for (final r in rows) rankRow(context, s, (r['rank'] as num?)?.toInt() ?? (rows.indexOf(r) + 1), r),
+                ]))),
+              if (myRank != null && !inside) Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.t('lb_your_rank'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                Card(clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: rankRow(context, s, myRank, {'name': '${s.me?['name'] ?? ''}', 'photo': s.me?['photo'], 'minutes': myMin, 'mine': true}))),
+              ])),
+            ])),
+      ]),
     );
   }
 }

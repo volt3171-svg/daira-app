@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../share_sheet.dart';
 import 'event_room.dart';
 import 'spots.dart';
 import '../strings.dart';
@@ -141,7 +142,10 @@ class _EventScreenState extends State<EventScreen> {
     final parts = (d['participants'] as List?)?.cast<Map>() ?? const [];
     final open = d['registration_open'] == true;
     return Scaffold(
-      appBar: AppBar(title: Text('${d['title']}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(title: Text('${d['title']}', maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
+        IconButton(tooltip: s.t('share'), icon: const Icon(Icons.ios_share_rounded),
+          onPressed: () => showShareSheet(context, kind: 'event', id: widget.id, name: '${d['title']}')),
+      ]),
       body: RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [

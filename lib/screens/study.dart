@@ -60,7 +60,11 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
       if (started != null) setState(() => elapsed = DateTime.now().difference(started).inSeconds);
       if (DateTime.now().difference(lastBeat) > const Duration(minutes: 5)) {
         lastBeat = DateTime.now();
-        context.read<AppState>().api.studyHeartbeat().catchError((_) => false);
+        final st = context.read<AppState>();
+        st.api.studyHeartbeat().then((r) {
+          final got = (r['awarded'] as num?)?.toInt() ?? 0;
+          if (got > 0 && mounted) toast(context, T('study_hour_toast').replaceAll('{n}', '$got'), kind: ToastKind.done);
+        }).catchError((_) => <String, dynamic>{});
       }
     });
   }
@@ -96,6 +100,8 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
       final r = await s.api.studyStop();
       final ok = '${r['status']}' == 'saved';
       if (mounted) toast(context, ok ? '${s.t('study_saved')} · ${_dur((r['minutes'] as num).toInt(), s)}' : s.t('study_discarded'), kind: ToastKind.done);
+      final got = (r['awarded'] as num?)?.toInt() ?? 0;
+      if (mounted && got > 0) toast(context, s.t('study_hour_toast').replaceAll('{n}', '$got'), kind: ToastKind.done);
       await load();
     } catch (x) { if (mounted) toast(context, s.err(x), kind: ToastKind.error); }
     finally { if (mounted) setState(() => busy = false); }

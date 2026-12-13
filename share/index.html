@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دايرة</title>
+<meta name="theme-color" content="#0E1F1A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="دايرة">
+<meta property="og:title" content="دايرة - مجتمع الشباب">
+<meta property="og:description" content="مذاكرة، ملاعب، وأصحابك في مكان واحد. افتح اللينك وشوف بنفسك.">
+<meta property="og:image" content="https://dayra-link.surge.sh/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="دايرة - مجتمع الشباب">
+<meta name="twitter:description" content="مذاكرة، ملاعب، وأصحابك في مكان واحد.">
+<meta name="twitter:image" content="https://dayra-link.surge.sh/og.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="icon.png" alt="دايرة">
+    <div class="brand">
+      <b>دايرة</b>
+      <span data-ar="مجتمع الشباب" data-en="The youth circle">مجتمع الشباب</span>
+    </div>
+    <button id="lang" class="lang">EN</button>
+  </header>
+
+  <main id="card" class="card">
+    <div class="skeleton"></div>
+    <div class="skeleton short"></div>
+  </main>
+
+  <section class="code" id="codeBox" hidden>
+    <div>
+      <span data-ar="كود الدعوة" data-en="Invite code">كود الدعوة</span>
+      <b id="codeVal" dir="ltr">—</b>
+    </div>
+    <button id="copyCode" class="ghost" data-ar="انسخ" data-en="Copy">انسخ</button>
+  </section>
+
+  <div class="actions">
+    <a class="primary" id="get" href="daira.apk" download data-ar="نزّل التطبيق" data-en="Download the app">نزّل التطبيق</a>
+    <a class="secondary" id="open" href="#" data-ar="عندك التطبيق؟ افتحه" data-en="Already have it? Open it">عندك التطبيق؟ افتحه</a>
+  </div>
+
+  <p class="note" data-ar="اللينك بيفتح من غير حساب. الكود بيتحط لوحده وقت التسجيل." data-en="No account needed to view this. The code is filled in for you at signup.">اللينك بيفتح من غير حساب. الكود بيتحط لوحده وقت التسجيل.</p>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

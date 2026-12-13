@@ -393,7 +393,16 @@ class Api {
       Map<String, dynamic>.from((await rpc('study_rank_week')) as Map);
   Future<dynamic> studyStart() => rpc('study_start');
   Future<dynamic> studyStop() => rpc('study_stop');
-  Future<bool> studyHeartbeat() async => (await rpc('study_heartbeat')) == true;
+  Future<Map<String, dynamic>> studyHeartbeat() async =>
+      Map<String, dynamic>.from((await rpc('study_heartbeat')) as Map);
+
+  /// ترتيب الأسبوع بساعات المذاكرة الحقيقية. scope: all | city | school
+  Future<Map<String, dynamic>> studyLeaderboard(String scope) async =>
+      Map<String, dynamic>.from((await rpc('study_leaderboard', {'p_scope': scope})) as Map);
+
+  /// بيثبت إحالة الحساب ده لو جاي بكود عضو، ويدي صاحب الكود 100 نقطة مرة واحدة.
+  Future<Map<String, dynamic>> referralSettle() async =>
+      Map<String, dynamic>.from((await rpc('referral_settle')) as Map);
 
   // ---- غرف المذاكرة
   Future<List<Map<String, dynamic>>> studyRooms() async {

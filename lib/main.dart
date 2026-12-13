@@ -20,6 +20,7 @@ import 'screens/join_group.dart';
 import 'screens/settings_v2.dart';
 import 'package:app_links/app_links.dart';
 import 'widgets.dart';
+import 'strings.dart';
 import 'third_party_notices.dart';
 import 'bubble.dart';
 import 'room_session.dart';
@@ -54,7 +55,22 @@ void main() {
   };
   final st = AppState();
   // Push registration never blocks the first frame.
-  st.init().then((_) => initPush(st.api)).catchError((_) {});
+  // أول ما الحساب يجهز: مكافأة أول فتحة في اليوم، وتثبيت الإحالة لو الحساب جاي بكود عضو.
+  Future<void> startupRewards() async {
+    try {
+      final a = await st.api.storeAward('open');
+      final got = (a['awarded'] as num?)?.toInt() ?? 0;
+      if (got > 0) {
+        final ctx = navKey.currentState?.context;
+        if (ctx != null && ctx.mounted) toast(ctx, T('open_bonus_toast').replaceAll('{n}', '$got'), kind: ToastKind.done);
+      }
+    } catch (_) {}
+    try { await st.api.referralSettle(); } catch (_) {}
+  }
+  st.init().then((_) async {
+    await initPush(st.api).catchError((_) {});
+    await startupRewards();
+  }).catchError((_) {});
   // رابط تأكيد تغيير الإيميل: بيكمّل الجلسة وبيرجّع المستخدم للإعدادات.
   Future<void> handleConfirm(Uri uri) async {
     final token = (uri.queryParameters['t'] ?? '').trim();

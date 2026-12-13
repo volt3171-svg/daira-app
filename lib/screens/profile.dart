@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../share_sheet.dart';
 import '../glass_theme.dart';
 import 'image_viewer.dart';
 import 'plus.dart';
@@ -590,6 +591,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       u: u!,
       style: FriendProfileStyle.tidy,
       appBarActions: [
+        IconButton(tooltip: s.t('share'), icon: const Icon(Icons.ios_share_rounded),
+          onPressed: () => showShareSheet(context, kind: 'profile', id: widget.userId, name: '${u!['name'] ?? ''}')),
         if (s.isSuperAdmin) IconButton(
           tooltip: s.t('adm_user_actions'),
           icon: const Icon(Icons.admin_panel_settings_rounded),

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../share_sheet.dart';
 import '../glass_theme.dart';
 import '../ink_switch.dart';
 import 'chat.dart';
@@ -167,7 +168,10 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
     final desc = '${g!['description'] ?? ''}';
 
     return Scaffold(
-      appBar: AppBar(title: Text(T('group_details'))),
+      appBar: AppBar(title: Text(T('group_details')), actions: [
+        IconButton(tooltip: T('share'), icon: const Icon(Icons.ios_share_rounded),
+          onPressed: () => showShareSheet(context, kind: 'group', id: widget.convId, name: '${g!['name'] ?? ''}')),
+      ]),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
         Center(
           child: SizedBox(

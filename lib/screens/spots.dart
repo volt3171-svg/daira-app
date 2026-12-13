@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../maps_link.dart';
+import '../share_sheet.dart';
 import '../strings.dart';
 import '../venue_map_card.dart';
 
@@ -288,6 +289,8 @@ class _SpotScreenState extends State<SpotScreen> {
     final avg = (v['avg_stars'] is num) ? (v['avg_stars'] as num).toDouble() : 0.0;
     return Scaffold(
       appBar: AppBar(title: Text(LField(v, 'name'), maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
+        IconButton(tooltip: s.t('share'), icon: const Icon(Icons.ios_share_rounded),
+          onPressed: () => showShareSheet(context, kind: 'spot', id: widget.id, name: LField(v, 'name'))),
         IconButton(onPressed: busy ? null : _fav, icon: Icon(v['my_fav'] == true ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
           color: v['my_fav'] == true ? kPink : null), tooltip: s.t(v['my_fav'] == true ? 'remove_fav' : 'add_fav')),
       ]),
