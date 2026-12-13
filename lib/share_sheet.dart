@@ -24,7 +24,13 @@ Future<void> showShareSheet(BuildContext context, {required String kind, require
   try { final inv = await s.api.myInvite(); code = '${inv['code'] ?? ''}'; } catch (_) {}
   if (!context.mounted) return;
   final link = shareLink(kind: kind, id: id, code: code);
-  final msg = '${s.t('share_msg')} «$name»\n$link';
+  // الرسالة اللي بتتبعت: اسم المكان/الحساب، اللينك، وسطر إن التطبيق بيتنزّل من
+  // موقع التحميل، عشان اللي بيستقبلها يقدر يثبّت على طول حتى لو مش عنده التطبيق.
+  final msg = [
+    TP('share_name_line', {'name': name}),
+    link,
+    TP('share_download', {'url': kShareBase}),
+  ].join('\n');
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -59,6 +65,12 @@ class _ShareSheet extends StatelessWidget {
         Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(color: hint.withOpacity(0.10), borderRadius: BorderRadius.circular(12)),
           child: Text(link, style: const TextStyle(fontSize: 11.5), maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr)),
+        const SizedBox(height: 10),
+        // معاينة الرسالة زي ما هتتبعت بالظبط
+        Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: hint.withOpacity(0.06), borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: hint.withOpacity(0.18))),
+          child: Text(msg, style: const TextStyle(fontSize: 11.5, height: 1.5), maxLines: 5, overflow: TextOverflow.ellipsis)),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: FilledButton.icon(

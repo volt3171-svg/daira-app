@@ -1153,6 +1153,8 @@ const _ar = {
   'lp_getting_address': 'بجيب العنوان...',
   'lp_address_failed': 'مش قادر أجيب عنوان النقطة دي، اكتبه بإيدك',
   'lp_location_failed': 'مش قادر أجيب موقعك. اتأكد إن الـGPS شغال والسماح مفعّل',
+  'share_name_line': '«{name}» على دايرة',
+  'share_download': 'نزّل التطبيق من هنا: \u2066{url}\u2069',
 };
 
 const _en = {
@@ -2310,6 +2312,8 @@ const _en = {
   'lp_getting_address': 'Getting the address...',
   'lp_address_failed': 'Could not get an address for this spot, type it yourself',
   'lp_location_failed': 'Could not get your location. Check that GPS is on and permission is allowed',
+  'share_name_line': '{name} on Daira',
+  'share_download': 'Download the app here: {url}',
 };
 String tr(String lang, String k) => (lang == 'ar' ? _ar : _en)[k] ?? k;
 
