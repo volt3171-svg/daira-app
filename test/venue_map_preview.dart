@@ -34,7 +34,11 @@ class _FakeApi extends Api {
         'description': 'مكان هادي للمذاكرة، واي فاي وكهربا.',
         'description_en': 'A quiet place to study, with Wi-Fi and power sockets.',
         'avg_stars': 4.4,
-        'ratings_count': 18,
+        'ratings_count': 2,
+        'ratings': [
+          {'id': 1, 'stars': 5, 'comment': 'هادي جدًا والفاي واي سريع', 'name': 'مصطفى سيد', 'photo': null, 'created_at': '2026-12-10T18:00:00Z'},
+          {'id': 2, 'stars': 4, 'comment': 'مكان حلو بس زحمة بعد العصر', 'name': 'كريم فتحي', 'photo': null, 'created_at': '2026-12-11T20:00:00Z'},
+        ],
         'my_fav': false,
         'my_rating': null,
         'features': ['wifi', 'quiet'],

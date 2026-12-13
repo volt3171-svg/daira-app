@@ -23,11 +23,8 @@ Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s,
   final hint = Theme.of(context).hintColor;
   final c = _countOf(count);
   if (c == 0) return Text(s.t('no_ratings'), style: TextStyle(fontSize: size, color: hint));
-  final value = Row(mainAxisSize: MainAxisSize.min, children: [
-    Text(_avgOf(avg).toStringAsFixed(1), style: TextStyle(fontSize: size, color: hint)),
-    const SizedBox(width: 3),
-    const Icon(Icons.star_rounded, size: 14, color: Color(0xFFFFB020)),
-  ]);
+  // الرقم بس: النجوم فوقه في صف لوحدها، فنجمة تانية هنا مكررة.
+  final value = Text(_avgOf(avg).toStringAsFixed(1), style: TextStyle(fontSize: size, color: hint));
   // الرقم والكلمة كل واحد عنصر لوحده: في جملة واحدة الأرقام اللاتينية بتتقلب
   // لآخر السطر في العربي، فبتتقري «تقييم 18» بدل «18 تقييم».
   final counted = Row(mainAxisSize: MainAxisSize.min, children: [
@@ -41,7 +38,11 @@ Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s,
 
 /// سطر زي «المنطقة · المحافظة» بفاصل مرسوم.
 Widget _metaLine(BuildContext context, List<Object?> parts, {double size = 13}) {
-  final items = parts.map((e) => areaName('${e ?? ''}')).where((e) => e.isNotEmpty).toList();
+  final items = <String>[];
+  for (final e in parts) {
+    final v = areaName('${e ?? ''}');
+    if (v.isNotEmpty && !items.contains(v)) items.add(v);
+  }
   final hint = Theme.of(context).hintColor;
   return Row(mainAxisSize: MainAxisSize.min, children: [
     for (var i = 0; i < items.length; i++) ...[
@@ -321,7 +322,9 @@ class _SpotScreenState extends State<SpotScreen> {
             // الإنجليزي لوحده كفاية، والمنطقة والمحافظة ظاهرين فوقه في سطر البيانات.
             city: gLang == 'ar'
                 ? [areaName('${v['area'] ?? ''}'), areaName('${v['city'] ?? ''}')]
-                    .where((e) => e.trim().isNotEmpty).join(', ')
+                    .where((e) => e.trim().isNotEmpty)
+                    .where((e) => !placeAddress(v).contains(e))
+                    .join(', ')
                 : '',
             lat: double.tryParse('${v['lat'] ?? ''}'),
             lng: double.tryParse('${v['lng'] ?? ''}'),
@@ -372,7 +375,8 @@ class _SpotScreenState extends State<SpotScreen> {
           FilledButton.tonal(onPressed: busy ? null : _rate, child: Text(s.t('rate_now'))),
         ]))),
         const SizedBox(height: 16),
-        Text('${s.t('ratings_title')} (${v['ratings_count'] ?? 0})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(ratings.isEmpty ? s.t('ratings_title') : '${s.t('ratings_title')} (${ratings.length})',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         if (ratings.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text(s.t('no_ratings'), style: TextStyle(color: Theme.of(context).hintColor))),
         for (final r in ratings) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
