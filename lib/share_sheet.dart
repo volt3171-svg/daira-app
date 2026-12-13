@@ -66,12 +66,6 @@ class _ShareSheet extends StatelessWidget {
           decoration: BoxDecoration(color: hint.withOpacity(0.10), borderRadius: BorderRadius.circular(12)),
           child: Text(link, style: const TextStyle(fontSize: 11.5), maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr)),
         const SizedBox(height: 10),
-        // معاينة الرسالة زي ما هتتبعت بالظبط
-        Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(color: hint.withOpacity(0.06), borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: hint.withOpacity(0.18))),
-          child: Text(msg, style: const TextStyle(fontSize: 11.5, height: 1.5), maxLines: 5, overflow: TextOverflow.ellipsis)),
-        const SizedBox(height: 10),
         Row(children: [
           Expanded(child: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
