@@ -138,7 +138,7 @@ class FriendProfileView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: glassCardDecoration(context, 18),
           child: Row(children: [
-            if (points != null) Expanded(child: _tile(context, T('fp_points'), '${arNum(points)}')),
+            if (points != null) Expanded(child: _tile(context, T('fp_points'), '${qty(points)}')),
             if (points != null && memberSince.isNotEmpty)
               Container(width: 1, height: 30, color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
             if (memberSince.isNotEmpty) Expanded(child: _tile(context, T('member_since'), memberSince)),
@@ -181,7 +181,7 @@ class FriendProfileView extends StatelessWidget {
           const SizedBox(height: 6),
           if (city.isNotEmpty) _kv(context, Icons.location_on_rounded, T('fp_city'), city),
           if (school.isNotEmpty) _kv(context, Icons.school_rounded, T('fp_school'), school),
-          if (points != null) _kv(context, Icons.stars_rounded, T('fp_points'), '${arNum(points)}'),
+          if (points != null) _kv(context, Icons.stars_rounded, T('fp_points'), '${qty(points)}'),
           if (bio.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10, bottom: 6),
@@ -233,7 +233,7 @@ class FriendProfileView extends StatelessWidget {
           ]),
           const SizedBox(height: 14),
           Row(children: [
-            if (points != null) Expanded(child: _stat(context, '${arNum(points)}', T('fp_points'))),
+            if (points != null) Expanded(child: _stat(context, '${qty(points)}', T('fp_points'))),
             if (points != null) _vline(context),
             if (plan.isNotEmpty) Expanded(child: _stat(context, planLabel, T('fp_plan'))),
             if (memberSince.isNotEmpty) ...[

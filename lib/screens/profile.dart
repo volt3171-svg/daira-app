@@ -242,7 +242,7 @@ class _ProfileStatsState extends State<_ProfileStats> {
 
   String _hours(int m) {
     final h = m / 60;
-    return arNum(h == h.roundToDouble() ? '${h.round()}' : h.toStringAsFixed(1));
+    return h == h.roundToDouble() ? '${h.round()}' : h.toStringAsFixed(1);
   }
 
   @override
@@ -252,10 +252,10 @@ class _ProfileStatsState extends State<_ProfileStats> {
     final pts = (s.me?['points'] as num?)?.toInt() ?? 0;
     final m = mins ?? 0;
     final items = <_Stat>[
-      _Stat(m >= 60 ? _hours(m) : arNum(m), m >= 60 ? T('hour_of_study') : T('minute_of_study')),
-      _Stat(arNum(matches ?? 0), T('matches')),
-      _Stat(arNum(0), T('your_rating')),
-      _Stat(arNum(pts), T('point_word'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PointsLogScreen()))),
+      _Stat(m >= 60 ? qty(_hours(m)) : qty(m), m >= 60 ? T('hour_of_study') : T('minute_of_study')),
+      _Stat(qty(matches ?? 0), T('matches')),
+      _Stat(qty(0), T('your_rating')),
+      _Stat(qty(pts), T('point_word'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PointsLogScreen()))),
     ];
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 15),
@@ -385,7 +385,7 @@ class _PointsLogScreenState extends State<PointsLogScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('رصيدك الحالي', style: TextStyle(fontSize: 11.5, color: hint)),
             const SizedBox(height: 2),
-            Text('${arNum(_points)} نقطة',
+            Text('${qty(_points)} ${T('point_word')}',
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
           ]),
         ),

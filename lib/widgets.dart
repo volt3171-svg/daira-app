@@ -1031,6 +1031,26 @@ String arNum(Object? v) {
   }
   return b.toString();
 }
+/// رقم كمية بصيغة اللغة الحالية: 50,000 في الإنجليزي و٥٠٠٠٠ في العربي.
+/// بيتستخدم مع النقط والدقايق والماتشات، مش مع السنين ولا الأكواد.
+String qty(Object? v) {
+  final src = arNum(v);
+  if (gLang != 'en') return src;
+  final neg = src.startsWith('-');
+  final body = neg ? src.substring(1) : src;
+  final dot = body.indexOf('.');
+  final whole = dot < 0 ? body : body.substring(0, dot);
+  final rest = dot < 0 ? '' : body.substring(dot);
+  if (whole.isEmpty || !RegExp(r'^[0-9]+$').hasMatch(whole)) return src;
+  final b = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) b.write(',');
+    b.write(whole[i]);
+  }
+  return '${neg ? '-' : ''}$b$rest';
+}
+
+
 
 class AiMark extends StatelessWidget {
   final double size;

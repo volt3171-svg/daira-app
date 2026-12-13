@@ -1308,7 +1308,7 @@ const _en = {
   'your_rating': 'Your rating',
 
   'server_missing': 'Server not configured in this build',
-  'app': 'Lammetna',
+  'app': 'Daira',
   'tagline': 'Our private youth community',
   'login': 'Log in',
   'register': 'Create account',
@@ -1522,7 +1522,7 @@ const _en = {
   'fp_plan': 'Plan',
   'fp_city': 'City',
   'fp_school': 'School',
-  'football': 'Places',
+  'football': 'Football',
   'player': 'player',
   'my_bookings': 'My bookings',
   'search_pitch': 'Search by place or area',
@@ -1759,7 +1759,7 @@ const _en = {
   'change_password': 'Change password',
   'notif_sub': 'Alerts for posts and events',
   'contact_us': 'Contact us',
-  'try_7_days': 'Try 7 days',
+  'try_7_days': 'Free 7 days',
   'group_word': 'Group',
   'new_group': 'New group',
   'group_public': 'Public group',
@@ -1774,7 +1774,7 @@ const _en = {
   'daira_friends': 'Your Daira circle',
   'your_daira_now': 'Your Daira right now',
   'login_word': 'Log in',
-  'minute_of_study': 'minute of study',
+  'minute_of_study': 'Study minutes',
   'your_account': 'This is your own account.',
   'search_subject_hint': 'Search by subject or description...',
   'search_name_or_user': 'Search by name or @username',
@@ -1784,7 +1784,7 @@ const _en = {
   'booking_no': 'Booking number',
   'subjects_hint': 'Maths, physics (comma separated)',
   'quiet_hours': 'Quiet hours',
-  'hour_of_study': 'hour of study',
+  'hour_of_study': 'Study hours',
   'save_score': 'Save the score',
   'chat_word': 'Chat',
   'event_chat': 'Event chat',
@@ -1870,7 +1870,7 @@ const _en = {
   'missing_players': 'Missing players',
   'bio_word': 'Bio',
   'forgot_pw_q': 'Forgot your password?',
-  'point_word': 'point',
+  'point_word': 'Points',
   'group_desc': 'Group description',
   'group_assistant_help': 'Helps the whole group: summarises what was said, answers questions and makes a plan. Available on the paid plan.',
   'lets_start': 'Let\'s start',
@@ -2056,6 +2056,7 @@ bool hasKey(String lang, String k) => (lang == 'ar' ? _ar : _en).containsKey(k);
 String gLang = 'ar';
 
 /// Look up [k] in the language the app is showing now.
+
 String T(String k) => tr(gLang, k);
 
 /// Like [T] but fills {name} placeholders.
