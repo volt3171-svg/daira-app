@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets.dart';
+import '../strings.dart';
 
 /// ألوان غرفة الصوت نفسها، عشان الشيتات تطلع من نفس العيلة.
 const _bg = Color(0xFF0F131C);
@@ -73,10 +74,10 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SheetFrame(title: 'محادثة الغرفة', maxHeight: 560, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return SheetFrame(title: T('v_room_chat'), maxHeight: 560, child: Column(mainAxisSize: MainAxisSize.min, children: [
       Flexible(child: widget.notes.isEmpty
-        ? const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: Text('لسه مفيش كلام في الغرفة',
-            style: TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: _dim))))
+        ? Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: Center(child: Text(T('v_no_msgs'),
+            style: const TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: _dim))))
         : ListView.builder(controller: _scroll, shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             itemCount: widget.notes.length, itemBuilder: (c, i) {
               final n = widget.notes[i];
@@ -99,7 +100,7 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> {
         child: Row(children: [
           Expanded(child: TextField(controller: _c, maxLength: 500, textInputAction: TextInputAction.send, onSubmitted: (_) => _send(),
             style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, color: _ink),
-            decoration: InputDecoration(hintText: 'اكتب في الغرفة', counterText: '', isDense: true,
+            decoration: InputDecoration(hintText: T('v_type_room'), counterText: '', isDense: true,
               hintStyle: const TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: _dim),
               filled: true, fillColor: const Color(0x14FFFFFF),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -120,7 +121,7 @@ class VoiceReactionsSheet extends StatelessWidget {
   static const emojis = ['❤️', '😂', '👍', '🔥', '👏', '😮'];
   @override
   Widget build(BuildContext context) {
-    return SheetFrame(title: 'تفاعل', maxHeight: 220, child: Padding(
+    return SheetFrame(title: T('v_react'), maxHeight: 220, child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 26),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         for (final e in emojis) GestureDetector(onTap: () => onPick(e),
@@ -141,26 +142,26 @@ class VoiceInviteSheet extends StatelessWidget {
   final VoidCallback? onShare;
   @override
   Widget build(BuildContext context) {
-    return SheetFrame(title: 'إضافة حد للغرفة', maxHeight: 640, child: SingleChildScrollView(
+    return SheetFrame(title: T('v_add_member'), maxHeight: 640, child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
           decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1FFFFFFF))),
           child: Column(children: [
-            const Text('كود الغرفة', style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: _dim)),
+            Text(T('v_room_code'), style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: _dim)),
             const SizedBox(height: 8),
             Text(code.isEmpty ? '----' : code, style: const TextStyle(fontFamily: kHeadFont, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 6, color: _ink)),
             const SizedBox(height: 6),
-            const Text('أي حد يكتب الكود ده من غرف المذاكرة يدخل', textAlign: TextAlign.center,
+            Text(T('v_code_hint'), textAlign: TextAlign.center,
               style: TextStyle(fontFamily: kAppFont, fontSize: 12, height: 1.5, letterSpacing: 0, color: _dim)),
           ])),
         const SizedBox(height: 14),
         Row(children: [
-          Expanded(child: _Btn(label: 'انسخ الكود', icon: Icons.copy_rounded, onTap: onCopy, filled: true)),
-          if (onShare != null) ...[const SizedBox(width: 10), Expanded(child: _Btn(label: 'شارك', icon: Icons.ios_share_rounded, onTap: onShare!))],
+          Expanded(child: _Btn(label: T('v_copy_code'), icon: Icons.copy_rounded, onTap: onCopy, filled: true)),
+          if (onShare != null) ...[const SizedBox(width: 10), Expanded(child: _Btn(label: T('share'), icon: Icons.ios_share_rounded, onTap: onShare!))],
         ]),
         const SizedBox(height: 20),
-        Text('اللي في الغرفة · ${arNum(members.length)}', style: const TextStyle(fontFamily: kHeadFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: _dim)),
+        Text('${T('v_room_people')} · ${arNum(members.length)}', style: const TextStyle(fontFamily: kHeadFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: _dim)),
         const SizedBox(height: 10),
         for (final m in members) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
           Container(width: 34, height: 34, alignment: Alignment.center,
@@ -172,7 +173,7 @@ class VoiceInviteSheet extends StatelessWidget {
             style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, letterSpacing: 0, color: _ink))),
           if (m['host'] == true) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: const Color(0x29E9B04A), borderRadius: BorderRadius.circular(10)),
-            child: const Text('مضيف', style: TextStyle(fontFamily: kAppFont, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold))),
+            child: Text(T('v_host'), style: const TextStyle(fontFamily: kAppFont, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold))),
         ])),
       ]),
     ));
@@ -193,7 +194,7 @@ class VoiceMenuSheet extends StatelessWidget {
   final VoidCallback? onBubble;
   @override
   Widget build(BuildContext context) {
-    return SheetFrame(title: 'الغرفة', maxHeight: 460, child: SingleChildScrollView(
+    return SheetFrame(title: T('v_room'), maxHeight: 460, child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(padding: const EdgeInsets.all(16),
@@ -208,21 +209,21 @@ class VoiceMenuSheet extends StatelessWidget {
             Row(children: [
               const Icon(Icons.people_alt_outlined, size: 16, color: _dim, textDirection: TextDirection.ltr),
               const SizedBox(width: 6),
-              Text('${arNum(members)} شخص', style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim)),
+              Text('${arNum(members)} ${members == 1 ? T('v_person') : T('v_people')}', style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim)),
               const SizedBox(width: 14),
               const Icon(Icons.timer_outlined, size: 16, color: _dim, textDirection: TextDirection.ltr),
               const SizedBox(width: 6),
-              Text('${arNum(minutes)} دقيقة', style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim)),
+              Text('${arNum(minutes)} ${T('v_minutes')}', style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim)),
             ]),
           ])),
         const SizedBox(height: 14),
-        _Row(icon: Icons.key_rounded, label: 'كود الغرفة', value: code.isEmpty ? '----' : code, onTap: onCopy),
+        _Row(icon: Icons.key_rounded, label: T('v_room_code'), value: code.isEmpty ? '----' : code, onTap: onCopy),
         const SizedBox(height: 10),
         if (onBubble != null) ...[
-          _Row(icon: Icons.bubble_chart_outlined, label: 'أيقونة عايمة برّه التطبيق', value: 'افتح', onTap: onBubble),
+          _Row(icon: Icons.bubble_chart_outlined, label: T('v_bubble'), value: T('v_open'), onTap: onBubble),
           const SizedBox(height: 10),
         ],
-        _Row(icon: Icons.logout_rounded, label: 'الخروج من الغرفة', danger: true, onTap: onLeave),
+        _Row(icon: Icons.logout_rounded, label: T('v_leave'), danger: true, onTap: onLeave),
       ]),
     ));
   }

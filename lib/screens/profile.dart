@@ -347,24 +347,30 @@ class _PointsLogScreenState extends State<PointsLogScreen> {
   (String, IconData) _meta(String reason) {
     switch (reason) {
       case 'open':
-        return ('فتح التطبيق', Icons.bolt_rounded);
+        return (T('pr_open'), Icons.bolt_rounded);
       case 'active':
-        return ('وقت استخدام', Icons.timelapse_rounded);
+        return (T('pr_active'), Icons.timelapse_rounded);
       case 'interact':
-        return ('تفاعل', Icons.forum_rounded);
+        return (T('pr_interact'), Icons.forum_rounded);
+      case 'referral':
+        return (T('pr_referral'), Icons.card_giftcard_rounded);
+      case 'referral_reversed':
+        return (T('pr_referral_rev'), Icons.card_giftcard_rounded);
+      case 'study_hour':
+        return (T('pr_study_hour'), Icons.timer_outlined);
     }
     if (reason.startsWith('buy:')) {
       final k = reason.substring(4);
       return (
         k == 'plus'
-            ? 'شراء بلس بالنقط'
+            ? T('pr_buy_plus')
             : k == 'pro'
-                ? 'شراء برو بالنقط'
-                : 'شراء من المتجر',
+                ? T('pr_buy_pro')
+                : T('pr_buy_store'),
         Icons.shopping_bag_rounded
       );
     }
-    return (reason.isEmpty ? 'تعديل نقاط' : reason, Icons.tune_rounded);
+    return (reason.isEmpty ? T('pr_adjust') : reason, Icons.tune_rounded);
   }
 
   String _dayLabel(DateTime? d) {
@@ -373,13 +379,9 @@ class _PointsLogScreenState extends State<PointsLogScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(d.year, d.month, d.day);
     final diff = today.difference(day).inDays;
-    if (diff == 0) return 'النهاردة';
-    if (diff == 1) return 'امبارح';
-    const months = [
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-    ];
-    return '${arNum(d.day)} ${months[d.month - 1]}';
+    if (diff == 0) return T('pr_today');
+    if (diff == 1) return T('pr_yesterday');
+    return '${arNum(d.day)} ${monthName(d.month)}';
   }
 
   Widget _balanceCard(BuildContext c) {
@@ -396,7 +398,7 @@ class _PointsLogScreenState extends State<PointsLogScreen> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('رصيدك الحالي', style: TextStyle(fontSize: 11.5, color: hint)),
+            Text(T('pr_balance'), style: TextStyle(fontSize: 11.5, color: hint)),
             const SizedBox(height: 2),
             Text('${qty(_points)} ${T('point_word')}',
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
@@ -484,7 +486,7 @@ class _PointsLogScreenState extends State<PointsLogScreen> {
                   if (failed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: TextButton(onPressed: _load, child: const Text('جرّب تاني')),
+                      child: TextButton(onPressed: _load, child: Text(T('pr_retry'))),
                     ),
                   ...children,
                 ],

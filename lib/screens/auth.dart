@@ -124,7 +124,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
               child: ScaleTransition(
                 scale: Tween<double>(begin: 0.97, end: 1.0).animate(_formPop),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Center(child: Text('دايرة', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1))),
+          Center(child: Text(T('app_name'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1))),
           const SizedBox(height: 8),
           Center(child: Text(T('youth_invite_only'), style: TextStyle(fontSize: 13, color: t.hintColor, fontWeight: FontWeight.w400))),
           const SizedBox(height: 36),

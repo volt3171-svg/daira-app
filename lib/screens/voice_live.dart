@@ -12,6 +12,7 @@ import '../bubble.dart';
 import '../room_session.dart';
 import '../widgets.dart';
 import 'voice_sheets.dart';
+import '../strings.dart';
 
 /// شخص في المكالمة: الاسم والصورة وهل بيتكلم وهل المايك مقفول.
 class VoicePerson {
@@ -241,8 +242,8 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   void _openInvite() {
     final code = '${_detail['invite_code'] ?? ''}'.trim();
     _sheet(VoiceInviteSheet(code: code, members: _members,
-      onCopy: () { Clipboard.setData(ClipboardData(text: code)); toast(context, 'اتنسخ الكود'); },
-      onShare: () { Clipboard.setData(ClipboardData(text: code)); toast(context, 'الكود في الكليب بورد، ابعته لأي حد'); }));
+      onCopy: () { Clipboard.setData(ClipboardData(text: code)); toast(context, T('v_code_copied')); },
+      onShare: () { Clipboard.setData(ClipboardData(text: code)); toast(context, T('v_code_clip')); }));
   }
 
   void _openMenu() {
@@ -251,22 +252,22 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       name: widget.title, subject: widget.subject,
       members: _members.length, minutes: widget.studied.inMinutes,
       code: code,
-      onCopy: () { Clipboard.setData(ClipboardData(text: code)); toast(context, 'اتنسخ الكود'); },
+      onCopy: () { Clipboard.setData(ClipboardData(text: code)); toast(context, T('v_code_copied')); },
       onLeave: () { Navigator.maybePop(context); _leave(); },
       onBubble: () { Navigator.maybePop(context); _toggleBubble(); },
     ));
   }
 
   Future<void> _toggleBubble() async {
-    if (RoomBubble.showing) { await RoomBubble.hide(); if (mounted) toast(context, 'قفلت الأيقونة العايمة'); return; }
+    if (RoomBubble.showing) { await RoomBubble.hide(); if (mounted) toast(context, T('v_bubble_off')); return; }
     if (!await RoomBubble.canDraw()) {
       if (!mounted) return;
-      toast(context, 'لازم تسمح للتطبيق يرسم فوق التطبيقات التانية');
+      toast(context, T('v_bubble_perm'));
       await RoomBubble.requestPermission();
       return;
     }
     await RoomBubble.show(widget.roomId, widget.title);
-    if (mounted) toast(context, 'الأيقونة ظهرت. اضغط مطوّل عليها عشان تقفلها');
+    if (mounted) toast(context, T('v_bubble_on'));
   }
 
   Future<void> _toggleMute() async {
@@ -299,7 +300,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
         final mine = x['me'] == true || (me != null && id == me.identity);
         final p = live[id];
         out.add(VoicePerson(
-          name: '${x['name'] ?? ''}'.isEmpty ? 'عضو' : '${x['name']}',
+          name: '${x['name'] ?? ''}'.isEmpty ? T('v_member') : '${x['name']}',
           photo: '${x['photo'] ?? ''}'.isEmpty ? null : '${x['photo']}',
           me: mine,
           host: x['host'] == true,
@@ -310,10 +311,10 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       return out;
     }
     if (me != null) {
-      out.add(VoicePerson(name: '${me.name}'.isEmpty ? 'أنا' : '${me.name}', speaking: me.isSpeaking, muted: muted, me: true));
+      out.add(VoicePerson(name: '${me.name}'.isEmpty ? T('v_me') : '${me.name}', speaking: me.isSpeaking, muted: muted, me: true));
     }
     for (final p in r?.remoteParticipants.values ?? const <RemoteParticipant>[]) {
-      out.add(VoicePerson(name: p.name.isEmpty ? 'عضو' : p.name, speaking: p.isSpeaking,
+      out.add(VoicePerson(name: p.name.isEmpty ? T('v_member') : p.name, speaking: p.isSpeaking,
         muted: p.audioTrackPublications.every((t) => t.muted)));
     }
     return out;
@@ -520,7 +521,7 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
               Row(mainAxisAlignment: MainAxisAlignment.start, children: [
                 Container(width: 8, height: 8, decoration: const BoxDecoration(color: _vGreen, shape: BoxShape.circle)),
                 const SizedBox(width: 6),
-                Flexible(child: Text('مباشر · ${_num(widget.people.length)} شخص · ${_num(mins)} دقيقة',
+                Flexible(child: Text('${T('v_live')} · ${_num(widget.people.length)} ${widget.people.length == 1 ? T('v_person') : T('v_people')} · ${_num(mins)} ${T('v_minutes')}',
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: _vDim))),
               ]),
@@ -531,14 +532,14 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
           if (widget.connecting) const Padding(padding: EdgeInsets.symmetric(vertical: 80), child: Center(child: DairaLoader()))
           else ...[
             SizedBox(height: g1),
-            const _Label('على المنصة'),
+            _Label(T('v_on_stage')),
             const SizedBox(height: 8),
             if (onStage.isNotEmpty)
               _Glass(radius: 28, padding: EdgeInsets.symmetric(vertical: stagePad, horizontal: 20),
                 child: Row(spacing: 12, children: [for (var i = 0; i < onStage.length; i++) Expanded(child: _StageTile(p: onStage[i], pal: i == 0 ? 4 : 5))])),
             if (listeners.isNotEmpty) ...[
               SizedBox(height: g2),
-              _Label('المستمعين · ${_num(listeners.length)}'),
+              _Label('${T('v_listeners')} · ${_num(listeners.length)}'),
               const SizedBox(height: 12),
               _Listeners(list: listeners, runGap: gridGap, avSize: avSize),
             ],
@@ -614,17 +615,17 @@ class _StageTile extends StatelessWidget {
           child: Icon(p.muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 16, color: badgeFg, textDirection: TextDirection.ltr))),
       ])),
       const SizedBox(height: 8),
-      Text(p.me ? 'أنت' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+      Text(p.me ? T('v_you') : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
         style: const TextStyle(fontFamily: kAppFont, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0, color: _vInk)),
       const SizedBox(height: 8),
       Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
           color: p.host ? const Color(0x29E9B04A) : const Color(0x1AFFFFFF)),
-        child: Text(p.host ? 'مضيف' : 'متحدث', style: TextStyle(fontFamily: kAppFont, fontSize: 11, fontWeight: FontWeight.w600,
+        child: Text(p.host ? T('v_host') : T('v_speaker'), style: TextStyle(fontFamily: kAppFont, fontSize: 11, fontWeight: FontWeight.w600,
           letterSpacing: 0, color: p.host ? const Color(0xFFF0C36B) : const Color(0xFFE6E9EF)))),
       const SizedBox(height: 8),
       SizedBox(height: 18, child: Center(child: p.muted
-        ? const Text('مكتوم', style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFFF9A9A)))
+        ? Text(T('v_muted'), style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFFF9A9A)))
         : const _Wave())),
     ]);
   }
@@ -648,7 +649,7 @@ class _Listeners extends StatelessWidget {
           _Glass(radius: avSize / 2, width: avSize, height: avSize, child: Center(child: Text('+${_num(extra)}',
             style: TextStyle(fontFamily: kAppFont, fontSize: avSize < 60 ? 15 : 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _vInk)))),
           const SizedBox(height: 6),
-          const Text('آخرين', maxLines: 1, style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
+          Text(T('v_others'), maxLines: 1, style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
         ])),
       ]);
     });
@@ -676,7 +677,7 @@ class _ListenerItem extends StatelessWidget {
           child: const Icon(Icons.front_hand_rounded, size: 13, color: Color(0xFF2A1D05), textDirection: TextDirection.ltr))),
       ])),
       const SizedBox(height: 6),
-      Text(p.me ? 'أنت' : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+      Text(p.me ? T('v_you') : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
         style: const TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
     ]);
   }

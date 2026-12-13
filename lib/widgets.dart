@@ -647,13 +647,13 @@ class _PasswordFieldState extends State<PasswordField> {
             children: [
               if (v.text.isNotEmpty)
                 IconButton(
-                  tooltip: 'امسح',
+                  tooltip: T('w_clear'),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.close_rounded, size: 18, color: hint),
                   onPressed: widget.controller.clear,
                 ),
               IconButton(
-                tooltip: show ? 'إخفاء' : 'إظهار',
+                tooltip: show ? T('w_hide') : T('w_show'),
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
                   show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -1863,7 +1863,7 @@ class AttachDrawer extends StatelessWidget {
   final List<Map<String, dynamic>> items;
   final ValueChanged<int> onRemove;
   final String title;
-  const AttachDrawer({super.key, required this.items, required this.onRemove, this.title = 'المرفقات'});
+  const AttachDrawer({super.key, required this.items, required this.onRemove, this.title = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -1880,7 +1880,7 @@ class AttachDrawer extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+            Text(title.isEmpty ? T('w_attachments') : title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
@@ -2910,15 +2910,15 @@ class _LoadingScreenState extends State<LoadingScreen> {
 /// حجم الملف بشكل مقروء: ٨٤٠ كيلو، ٢.٣ ميجا.
 String fileSizeText(num? bytes) {
   final b = (bytes ?? 0).toDouble();
-  if (b < 1024) return '${b.toInt()} بايت';
-  if (b < 1024 * 1024) return '${(b / 1024).round()} كيلو';
-  return '${(b / (1024 * 1024)).toStringAsFixed(1)} ميجا';
+  if (b < 1024) return '${b.toInt()} ${T('w_bytes')}';
+  if (b < 1024 * 1024) return '${(b / 1024).round()} ${T('w_kb')}';
+  return '${(b / (1024 * 1024)).toStringAsFixed(1)} ${T('w_mb')}';
 }
 
 /// زرار تنزيل الملف زي الريفيرنس بالظبط: بيل «تنزيل» بيتحوّل لدايرة صغيرة
 /// فيها رينج بروجرس بيمتلي، ولما يخلص بيبقى أخضر وعلامة صح، وبعد ١٧٠٠ms يرجع.
 class DownloadPill extends StatefulWidget {
-  const DownloadPill({super.key, required this.onDownload, this.label = 'تنزيل'});
+  const DownloadPill({super.key, required this.onDownload, this.label = ''});
   final Future<void> Function() onDownload;
   final String label;
   @override
@@ -2926,6 +2926,7 @@ class DownloadPill extends StatefulWidget {
 }
 
 class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMixin {
+  String get _label => widget.label.isEmpty ? T('w_download') : widget.label;
   static const _spring = Cubic(.3, 1.45, .5, 1);
   static const _ease = Cubic(.16, 1, .3, 1);
   static const _idleW = 78.0, _busyW = 30.0, _h = 30.0;
@@ -3011,7 +3012,7 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
     final line = done ? kMint : (dark ? Colors.white.withValues(alpha: .10) : Colors.black.withValues(alpha: .08));
     return Semantics(
       button: true,
-      label: done ? 'الملف اتنزّل' : widget.label,
+      label: done ? T('w_file_saved') : _label,
       child: GestureDetector(
         onTap: _tap,
         behavior: HitTestBehavior.opaque,
@@ -3033,7 +3034,7 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.download_rounded, size: 13, color: fg),
                   const SizedBox(width: 5),
-                  Text(widget.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+                  Text(_label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
                 ]),
               ),
             ),
@@ -3111,7 +3112,7 @@ class _CheckPainter extends CustomPainter {
 
 /// كارت الملف جوه فقاعة الرسالة: مربع الامتداد، اسم الملف، الحجم، وزرار التنزيل.
 class FileBlock extends StatelessWidget {
-  const FileBlock({super.key, required this.name, required this.bytes, required this.onDownload, this.mine = false, this.label = 'تنزيل'});
+  const FileBlock({super.key, required this.name, required this.bytes, required this.onDownload, this.mine = false, this.label = ''});
   final String name;
   final num? bytes;
   final Future<void> Function() onDownload;

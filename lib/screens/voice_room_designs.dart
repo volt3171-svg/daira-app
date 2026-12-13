@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets.dart';
 import 'voice_live.dart';
+import '../strings.dart';
 
 /// تلات اتجاهات مختلفة لشكل غرفة الصوت، عشان يتختار واحد منهم.
 /// كلهم بنفس الستايل الغامق وأزرار الزجاج، والمؤقت والمكتم بالأحمر.
@@ -77,9 +78,9 @@ class VoiceOrbitView extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(_clock(studied), style: const TextStyle(fontFamily: kHeadFont, fontSize: 30, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
               const SizedBox(height: 2),
-              Text('وقت المذاكرة', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+              Text(T('v_study_time'), style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
               const SizedBox(height: 6),
-              Text('${people.length} في الغرفة', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+              Text('${people.length} ${T('v_in_room')}', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
             ])),
           for (var i = 0; i < people.length; i++)
             Align(
@@ -141,7 +142,7 @@ class _VoiceFocusViewState extends State<VoiceFocusView> with SingleTickerProvid
       if (speaker != null) ...[
         _avatar(speaker, 128),
         const SizedBox(height: 14),
-        Text(speaker.me ? '${speaker.name} (إنت)' : speaker.name,
+        Text(speaker.me ? '${speaker.name} (${T('v_you')})' : speaker.name,
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         AnimatedBuilder(
@@ -174,7 +175,7 @@ class _VoiceFocusViewState extends State<VoiceFocusView> with SingleTickerProvid
           GlassCircleButton(icon: widget.muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 52, iconSize: 23,
             active: !widget.muted, inactiveColor: kDanger, glassTint: widget.muted ? kDanger : null, onTap: widget.onMute),
           const SizedBox(width: 14),
-          Text('${widget.people.length} في الغرفة', style: TextStyle(fontSize: 12, color: hint)),
+          Text('${widget.people.length} ${T('v_in_room')}', style: TextStyle(fontSize: 12, color: hint)),
           const SizedBox(width: 14),
           GlassCircleButton(icon: Icons.call_end_rounded, size: 52, iconSize: 23,
             active: false, inactiveColor: kDanger, glassTint: kDanger, onTap: widget.onLeave),
@@ -223,7 +224,7 @@ class VoiceFloatView extends StatelessWidget {
           GlassCircleButton(icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 52, iconSize: 23,
             active: !muted, inactiveColor: kDanger, glassTint: muted ? kDanger : null, onTap: onMute),
           const SizedBox(width: 12),
-          Text('${people.length} في الغرفة', style: TextStyle(fontSize: 12, color: hint)),
+          Text('${people.length} ${T('v_in_room')}', style: TextStyle(fontSize: 12, color: hint)),
           const SizedBox(width: 12),
           GlassCircleButton(icon: Icons.call_end_rounded, size: 52, iconSize: 23,
             active: false, inactiveColor: kDanger, glassTint: kDanger, onTap: onLeave),

@@ -497,7 +497,9 @@ class _StudyRankScreenState extends State<StudyRankScreen> {
                 Text(s.t('lb_your_rank'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Card(clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: rankRow(context, s, myRank, {'name': '${s.me?['name'] ?? ''}', 'photo': s.me?['photo'], 'minutes': myMin, 'mine': true}))),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    rankRow(context, s, myRank, {'name': '${s.me?['name'] ?? ''}', 'photo': s.me?['photo'], 'minutes': myMin, 'mine': true}),
+                  ]))),
               ])),
             ])),
       ]),

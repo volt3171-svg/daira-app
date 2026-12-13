@@ -8,6 +8,7 @@ import '../widgets.dart';
 import '../ai_memory.dart';
 import 'ai_persona.dart';
 import 'chat.dart' show ChatWallpaper;
+import '../strings.dart';
 
 
 /// Minimal markdown: bold, italic, code, bullets and numbered lines. Nothing renders as raw asterisks.
@@ -281,7 +282,7 @@ class _AiScreenState extends State<AiScreen> {
   Future<void> _attach() async {
     final s = context.read<AppState>();
     if (_pending.length >= 4) {
-      showToast(context, 'الحد الأقصى ٤ مرفقات في الرسالة');
+      showToast(context, T('ai_max_att'));
       return;
     }
     final pick = await showModalBottomSheet<String>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -539,8 +540,8 @@ class _AiScreenState extends State<AiScreen> {
                   controller: _input, minLines: 1, maxLines: 4,
                   textInputAction: TextInputAction.newline,
                   style: const TextStyle(fontSize: 15, height: 1.4),
-                  decoration: const InputDecoration(
-                    hintText: 'اكتب رسالة...',
+                  decoration: InputDecoration(
+                    hintText: T('ai_msg_hint'),
                     filled: false,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
