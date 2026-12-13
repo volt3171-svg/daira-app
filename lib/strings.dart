@@ -1759,7 +1759,7 @@ const _en = {
   'change_password': 'Change password',
   'notif_sub': 'Alerts for posts and events',
   'contact_us': 'Contact us',
-  'try_7_days': 'Free 7 days',
+  'try_7_days': '7 days free',
   'group_word': 'Group',
   'new_group': 'New group',
   'group_public': 'Public group',
