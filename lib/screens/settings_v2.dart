@@ -160,14 +160,14 @@ class ContactScreen extends StatelessWidget {
         Text(T('contact_intro'), style: TextStyle(fontSize: 14, color: t.hintColor)),
         const SizedBox(height: 16),
         const _ContactCard(
-            icon: Icons.mail_outline_rounded,
+            icon: Icon(Icons.mail_outline_rounded, color: kMint, size: 20),
             value: kContactEmail,
             url: kContactMailto,
           ),
         if (kContactInstagram.isNotEmpty) ...[
           const SizedBox(height: 10),
           const _ContactCard(
-            icon: Icons.camera_alt_outlined,
+            icon: _InstagramGlyph(color: kMint),
             // LRM قبل @ عشان علامة اليوزرنيم تفضل ملزوقة في أول الاسم جوه سطر عربي.
             value: '\u200E@$kContactInstagram',
             url: kContactInstagramUrl,
@@ -181,7 +181,7 @@ class ContactScreen extends StatelessWidget {
 /// كارت وسيلة تواصل: أيقونة والقيمة، والدوس عليه بيفتح الوسيلة نفسها.
 class _ContactCard extends StatelessWidget {
   const _ContactCard({required this.icon, required this.value, required this.url});
-  final IconData icon;
+  final Widget? icon;
   final String value;
   final String url;
 
@@ -204,8 +204,10 @@ class _ContactCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: glassCardDecoration(context, 18),
           child: Row(children: [
-            Icon(icon, color: kMint, size: 20),
-            const SizedBox(width: 12),
+            if (icon != null) ...[
+              icon!,
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Text(value,
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -217,6 +219,43 @@ class _ContactCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// علامة الإنستجرام (المربع المدور والدايرة والنقطة) مرسومة بنفس مقاس ولون أيقونة الإيميل.
+class _InstagramGlyph extends StatelessWidget {
+  const _InstagramGlyph({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+      size: const Size.square(20), painter: _InstagramGlyphPainter(color));
+}
+
+class _InstagramGlyphPainter extends CustomPainter {
+  _InstagramGlyphPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final stroke = s * 0.095;
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final inset = stroke / 2 + s * 0.015;
+    final frame = Rect.fromLTWH(inset, inset, s - inset * 2, s - inset * 2);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(frame, Radius.circular(s * 0.29)), line);
+    canvas.drawCircle(Offset(s / 2, s / 2), s * 0.205, line);
+    canvas.drawCircle(Offset(s * 0.71, s * 0.29), s * 0.055,
+        Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_InstagramGlyphPainter old) => old.color != color;
 }
 
 /// شكل التطبيق: اختيارين — فاتح وداكن. المعاينة الحقيقية هي الشاشة نفسها لأن الثيم بيتغير فوراً.
