@@ -30,7 +30,7 @@ class SheetFrame extends StatelessWidget {
         const SizedBox(height: 10),
         Container(width: 44, height: 4, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(2))),
         Padding(padding: const EdgeInsets.fromLTRB(20, 12, 12, 8), child: Row(children: [
-          Expanded(child: Text(title, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
+          Expanded(child: Text(title, textAlign: TextAlign.start, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontFamily: kHeadFont, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _ink))),
           if (action != null) ...[const SizedBox(width: 8), action!],
           const SizedBox(width: 4),
