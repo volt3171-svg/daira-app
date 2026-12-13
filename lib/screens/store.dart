@@ -4,11 +4,12 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../glass_theme.dart';
 import '../widgets.dart';
+import '../strings.dart';
 
 const _gold = kPaidGold;
 const _ink = kInk;
 
-String _n(Object? v) => arNum(v ?? '');
+String _n(Object? v) => qty(v ?? '');
 
 /// عدّاد دائري لتقدم الرصيد ناحية سعر منتج.
 class _Gauge extends CustomPainter {
@@ -127,7 +128,7 @@ class _StoreScreenState extends State<StoreScreen> {
     try {
       final r = await s.api.storeBuy((product['id'] as num).toInt());
       if (!mounted) return;
-      toast(context, 'تم الشراء · رصيدك ${_n(r['points'])} نقطة', kind: ToastKind.done);
+      toast(context, TP('store_buy_done', {'n': _n(r['points'])}), kind: ToastKind.done);
       await _load();
       await s.loadEntitlements();
     } catch (e) {
@@ -135,7 +136,7 @@ class _StoreScreenState extends State<StoreScreen> {
       final code = e is ApiError ? e.code : '';
       toast(
         context,
-        code == 'not_enough_points' ? 'نقاطك مش كفاية' : s.err(e),
+        code == 'not_enough_points' ? T('store_no_points') : s.err(e),
         kind: ToastKind.error,
       );
     } finally {
@@ -182,12 +183,12 @@ class _StoreScreenState extends State<StoreScreen> {
             const Icon(Icons.card_giftcard_rounded, size: 18, color: _gold),
             const SizedBox(width: 8),
             Expanded(
-              child: const Text('بلس ٧ أيام ببلاش',
+              child: Text(T('store_trial_title'),
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
             ),
           ]),
           const SizedBox(height: 6),
-          Text('مرة واحدة، من غير دفع. بترجع للمجاني بعد ٧ أيام لو مش مشترك.',
+          Text(T('store_trial_sub'),
               style: TextStyle(fontSize: 12, color: hint, height: 1.45)),
           const SizedBox(height: 10),
           SizedBox(
@@ -199,7 +200,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 foregroundColor: const Color(0xFF20160A),
                 minimumSize: const Size.fromHeight(42),
               ),
-              child: const Text('ابدأ التجربة'),
+              child: Text(T('store_trial_start')),
             ),
           ),
         ],
@@ -229,8 +230,8 @@ class _StoreScreenState extends State<StoreScreen> {
                       onPressed: () => Navigator.maybePop(context),
                       icon: Icon(Icons.arrow_forward_rounded, size: 22, color: hint),
                     ),
-                    const Expanded(
-                      child: Text('المتجر',
+                    Expanded(
+                      child: Text(T('store_title'),
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                     ),
                     if (loading)
@@ -256,7 +257,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: TextButton(
                                   onPressed: _load,
-                                  child: const Text('جرّب تاني'),
+                                  child: Text(T('store_retry')),
                                 ),
                               ),
                             _balanceCard(nextPrice, mult),
@@ -272,7 +273,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             const SizedBox(height: 4),
                             Padding(
                               padding: const EdgeInsets.only(right: 4, bottom: 7),
-                              child: Text('النقاط بتيجي منين',
+                              child: Text(T('store_points_from'),
                                   style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
@@ -310,7 +311,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   children: [
                     Text(_n(_points),
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                    Text('نقطة', style: TextStyle(fontSize: 9.5, color: hint)),
+                    Text(T('store_point_unit'), style: TextStyle(fontSize: 9.5, color: hint)),
                   ],
                 ),
               ),
@@ -321,14 +322,14 @@ class _StoreScreenState extends State<StoreScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('رصيدك', style: TextStyle(fontSize: 11.5, color: hint)),
+                Text(T('store_balance'), style: TextStyle(fontSize: 11.5, color: hint)),
                 const SizedBox(height: 3),
                 Text(
                   nextPrice == 0
-                      ? 'مفيش منتجات متاحة دلوقتي'
+                      ? T('store_no_products')
                       : (_points >= nextPrice
-                          ? 'تقدر تشتري بـ${_n(nextPrice)} نقطة'
-                          : 'فاضل ${_n(nextPrice - _points)} نقطة على أرخص منتج'),
+                          ? TP('store_can_buy', {'n': _n(nextPrice)})
+                          : TP('store_need_more', {'n': _n(nextPrice - _points)})),
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 7),
@@ -353,7 +354,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            mult ? '×٢ شغال دلوقتي · المذاكرة' : '×٢ في غرفة المذاكرة',
+                            mult ? TP('store_mult_on', {'n': _n(2)}) : TP('store_mult_off', {'n': _n(2)}),
                             style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
@@ -421,25 +422,20 @@ class _StoreScreenState extends State<StoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text('${p['name'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 14.5, fontWeight: FontWeight.w700)),
-                        ),
-                        if (isSub) ...[
-                          const SizedBox(width: 6),
-                          _tag('${_n(p['days'] ?? 30)} يوم', _gold),
-                        ],
-                        if (isPro) ...[
-                          const SizedBox(width: 5),
-                          _tag('الأقوى', kMintText),
-                        ],
-                      ],
-                    ),
+                    Text('${p['name'] ?? ''}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 14.5, fontWeight: FontWeight.w700)),
+                    // الشرايين تحت الاسم مش جنبه، عشان الاسم الإنجليزي الطويل ما يتقصّش.
+                    if (isSub || isPro)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(spacing: 5, runSpacing: 4, children: [
+                          if (isSub) _tag(TP('store_tag_days', {'n': _n(p['days'] ?? 30)}), _gold),
+                          if (isPro) _tag(T('store_tag_top'), kMintText),
+                        ]),
+                      ),
                     if (('${p['description'] ?? ''}').isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text('${p['description']}',
@@ -455,7 +451,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.w800, color: _gold)),
               const SizedBox(width: 3),
-              Text('نقطة', style: TextStyle(fontSize: 10, color: hint)),
+              Text(T('store_point_unit'), style: TextStyle(fontSize: 10, color: hint)),
             ],
           ),
           const SizedBox(height: 10),
@@ -470,7 +466,7 @@ class _StoreScreenState extends State<StoreScreen> {
           ),
           const SizedBox(height: 5),
           Text(
-            '${_n(_points)} من ${_n(price)} نقطة · فاضل ${_n(math.max(0, price - _points))}',
+            TP('store_progress', {'a': _n(_points), 'b': _n(price), 'c': _n(math.max(0, price - _points))}),
             style: TextStyle(fontSize: 10.5, color: hint),
           ),
           const SizedBox(height: 10),
@@ -485,7 +481,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
               ),
               child: Text(
-                canBuy ? 'اشتري بـ${_n(price)} نقطة' : 'ناقص ${_n(math.max(0, price - _points))} نقطة',
+                canBuy ? TP('store_buy_n', {'n': _n(price)}) : TP('store_short_n', {'n': _n(math.max(0, price - _points))}),
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
               ),
             ),
@@ -504,10 +500,10 @@ class _StoreScreenState extends State<StoreScreen> {
       );
 
   Widget _earnChips() {
-    const items = [
-      (Icons.wb_sunny_outlined, '+١٠', 'أول فتحة'),
-      (Icons.timer_outlined, '+٥', 'كل ١٠ دقايق'),
-      (Icons.forum_outlined, '+٢', 'كل تفاعل'),
+    final items = [
+      (Icons.wb_sunny_outlined, '+${_n(10)}', T('store_earn_open')),
+      (Icons.timer_outlined, '+${_n(5)}', T('store_earn_timer')),
+      (Icons.forum_outlined, '+${_n(2)}', T('store_earn_action')),
     ];
     return Row(
       children: [
@@ -547,7 +543,7 @@ class _StoreScreenState extends State<StoreScreen> {
             const SizedBox(width: 9),
             Expanded(
               child: Text(
-                'وقت المذاكرة في الغرفة كل نقطة بتتضاعف',
+                T('store_double'),
                 style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor),
               ),
             ),
@@ -556,7 +552,7 @@ class _StoreScreenState extends State<StoreScreen> {
               decoration: BoxDecoration(
                   color: mult ? kMint : kMint.withValues(alpha: .25),
                   borderRadius: BorderRadius.circular(99)),
-              child: Text('×٢',
+              child: Text('×${_n(2)}',
                   style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
@@ -601,7 +597,7 @@ class _ConfirmSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99)),
               ),
             ),
-            const Text('تأكيد الشراء',
+            Text(T('store_confirm_title'),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             Container(
@@ -629,21 +625,21 @@ class _ConfirmSheet extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 13.5, fontWeight: FontWeight.w700)),
                         if (kind == 'plus' || kind == 'pro')
-                          Text('${_n(product['days'] ?? 30)} يوم',
+                          Text(TP('store_tag_days', {'n': _n(product['days'] ?? 30)}),
                               style: TextStyle(fontSize: 10.5, color: hint)),
                       ],
                     ),
                   ),
-                  Text('${_n(price)} نقطة',
+                  Text(TP('store_price_n', {'n': _n(price)}),
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w700, color: _gold)),
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            _kv('رصيدك دلوقتي', '${_n(points)} نقطة', hint),
+            _kv(T('store_balance_now'), TP('store_price_n', {'n': _n(points)}), hint),
             const SizedBox(height: 6),
-            _kv('بعد الشراء', enough ? '${_n(after)} نقطة' : 'مش كفاية', hint,
+            _kv(T('store_after'), enough ? TP('store_price_n', {'n': _n(after)}) : T('store_not_enough'), hint,
                 danger: !enough),
             if (!enough) ...[
               const SizedBox(height: 12),
@@ -659,7 +655,7 @@ class _ConfirmSheet extends StatelessWidget {
                     const Icon(Icons.info_outline_rounded, size: 16, color: kDanger),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text('ناقصك ${_n(price - points)} نقطة. كمّل استخدامك وارجع.',
+                      child: Text(TP('store_short_hint', {'n': _n(price - points)}),
                           style: const TextStyle(fontSize: 11)),
                     ),
                   ],
@@ -669,7 +665,7 @@ class _ConfirmSheet extends StatelessWidget {
             if (kind == 'plus' || kind == 'pro') ...[
               const SizedBox(height: 10),
               Text(
-                'الاشتراك مش بيتجدد لوحده، وبينتهي بعد ${_n(product['days'] ?? 30)} يوم.',
+                TP('store_no_renew', {'n': _n(product['days'] ?? 30)}),
                 style: TextStyle(fontSize: 10.5, color: hint),
               ),
             ],
@@ -686,7 +682,7 @@ class _ConfirmSheet extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
                 ),
                 child: Text(
-                  enough ? 'اشتري بـ${_n(price)} نقطة' : 'مش كفاية',
+                  enough ? TP('store_buy_n', {'n': _n(price)}) : T('store_not_enough'),
                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -701,7 +697,7 @@ class _ConfirmSheet extends StatelessWidget {
                   side: BorderSide(color: Colors.white.withValues(alpha: .14)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
                 ),
-                child: const Text('إلغاء',
+                child: Text(T('cancel'),
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
               ),
             ),
