@@ -98,7 +98,14 @@ class FriendProfileView extends StatelessWidget {
     return [
       Center(child: DairaAvatar(photo: u['photo'], name: name, size: 84)),
       const SizedBox(height: 12),
-      Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Flexible(
+          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(width: 8),
+        _planBadge(),
+      ]),
       if (username.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -116,7 +123,6 @@ class FriendProfileView extends StatelessWidget {
           children: [
             if (city.isNotEmpty) _chip(Icons.location_on_rounded, city),
             if (school.isNotEmpty) _chip(Icons.school_rounded, school),
-            _planBadge(),
           ],
         ),
       ),
