@@ -30,6 +30,7 @@ class _FakeApi extends Api {
         {'id': 'u5', 'name': 'عبدالله أحمد', 'username': 'abdullah', 'photo': null, 'friend_state': 'none'},
         {'id': 'u6', 'name': 'عبد الرحمن سيد', 'username': 'abdo.sayed', 'photo': null, 'friend_state': 'pending_out'},
         {'id': 'u7', 'name': 'عبد العزيز حسن', 'username': 'abdulaziz', 'photo': null, 'friend_state': 'pending_in'},
+        {'id': 'u8', 'name': 'عبد الستار فؤاد', 'username': 'abdelsattar', 'photo': null, 'friend_state': 'accepted'},
       ];
 }
 

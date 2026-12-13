@@ -90,8 +90,9 @@ const _ar = {
   'noise_lively': 'دوشة',
   'not_set': 'مش محدد',
 
-  'accept': 'قبلت الطلب',
-  'add_friend': 'أضف صاحب',
+  'accept': 'قبول',
+  'accepted': 'مقبول',
+  'add_friend': 'أضف صديق',
   'attended': 'حضر',
   'cancelled': 'اتلغى',
   'ch_board': 'لوحة المتصدرين',
@@ -1249,7 +1250,8 @@ const _en = {
   'noise_lively': 'Lively',
   'not_set': 'Not specified',
 
-  'accept': 'Accepted',
+  'accept': 'Accept',
+  'accepted': 'Accepted',
   'add_friend': 'Add friend',
   'attended': 'Attended',
   'cancelled': 'Cancelled',
