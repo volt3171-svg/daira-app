@@ -52,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: IndexedStack(index: tab, children: tabs),
         ),
         if (tab == 0)
-          Positioned(right: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),
+          Positioned(left: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),
       ]),
       bottomNavigationBar: floatingTabBar(context),
     );
