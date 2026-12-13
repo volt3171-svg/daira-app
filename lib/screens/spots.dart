@@ -5,14 +5,75 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../maps_link.dart';
+import '../strings.dart';
 import '../venue_map_card.dart';
 
-String _starsText(dynamic avg, dynamic count, AppState s) {
-  final a = (avg is num) ? avg.toDouble() : double.tryParse('${avg ?? 0}') ?? 0;
-  final c = (count is num) ? count.toInt() : int.tryParse('${count ?? 0}') ?? 0;
-  if (c == 0) return s.t('no_ratings');
-  final txt = a.toStringAsFixed(1);
-  return '$txt ★ · $c ${s.t('ratings_n')}';
+/// نقطة فاصلة مرسومة. النقطة الوسطى (·) والنجمة (★) مش موجودين في خط النص
+/// العربي اللي التطبيق بيستخدمه، فبيطلعوا مربع فاضي، فبنرسمهم ويدجت.
+Widget _dot(Color c) => Container(width: 3, height: 3, margin: const EdgeInsets.symmetric(horizontal: 6),
+  decoration: BoxDecoration(color: c, shape: BoxShape.circle));
+
+double _avgOf(dynamic v) => (v is num) ? v.toDouble() : double.tryParse('${v ?? 0}') ?? 0;
+int _countOf(dynamic v) => (v is num) ? v.toInt() : int.tryParse('${v ?? 0}') ?? 0;
+
+/// سطر التقييم: 4.4 ★ · 18 تقييم
+Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s, {double size = 13}) {
+  final hint = Theme.of(context).hintColor;
+  final c = _countOf(count);
+  if (c == 0) return Text(s.t('no_ratings'), style: TextStyle(fontSize: size, color: hint));
+  return Row(mainAxisSize: MainAxisSize.min, children: [
+    Text(_avgOf(avg).toStringAsFixed(1), style: TextStyle(fontSize: size, color: hint)),
+    const SizedBox(width: 3),
+    const Icon(Icons.star_rounded, size: 14, color: Color(0xFFFFB020)),
+    _dot(hint),
+    Text('$c ${s.t('ratings_n')}', style: TextStyle(fontSize: size, color: hint)),
+  ]);
+}
+
+/// سطر زي «المنطقة · المحافظة» بفاصل مرسوم.
+Widget _metaLine(BuildContext context, List<Object?> parts, {double size = 13}) {
+  final items = parts.map((e) => '${e ?? ''}'.trim()).where((e) => e.isNotEmpty).toList();
+  final hint = Theme.of(context).hintColor;
+  return Row(mainAxisSize: MainAxisSize.min, children: [
+    for (var i = 0; i < items.length; i++) ...[
+      if (i > 0) _dot(hint),
+      Flexible(child: Text(items[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: size, color: hint))),
+    ],
+  ]);
+}
+
+List<int>? _clockOf(Object? v) {
+  final parts = '${v ?? ''}'.trim().split(':');
+  if (parts.length < 2) return null;
+  final h = int.tryParse(parts[0]), m = int.tryParse(parts[1]);
+  if (h == null || m == null) return null;
+  return [h, m];
+}
+
+String _clockText(int h, int m, bool ar) {
+  final pm = h >= 12;
+  var hh = h % 12;
+  if (hh == 0) hh = 12;
+  final suffix = ar ? (pm ? 'م' : 'ص') : (pm ? 'PM' : 'AM');
+  return m == 0 ? '$hh $suffix' : '$hh:${m.toString().padLeft(2, '0')} $suffix';
+}
+
+/// المواعيد من وقت الفتح والقفل المخزنين، وكل لغة بتصيغها لنفسها.
+/// النص القديم (hours) مكتوب عربي، فمابنعرضهوش في الإنجليزي.
+String _hoursText(Map v, AppState s) {
+  final ar = s.lang == 'ar';
+  final o = _clockOf(v['opens_at']), c = _clockOf(v['closes_at']);
+  if (o != null && c != null) return '${_clockText(o[0], o[1], ar)} - ${_clockText(c[0], c[1], ar)}';
+  final legacy = '${v['hours'] ?? ''}'.trim();
+  return ar ? legacy : '';
+}
+
+/// شريحة ميزة (واي فاي/كهربا/الصوت). القيمة الخام عمرها ما بتوصل للشاشة.
+Widget _noiseTag(Map v, AppState s) {
+  final n = '${v['noise'] ?? ''}'.trim();
+  if (n.isEmpty) return const SizedBox.shrink();
+  final icon = n == 'quiet' ? Icons.volume_off_rounded : n == 'moderate' ? Icons.volume_down_rounded : Icons.volume_up_rounded;
+  return _tag(enumLabel('noise', n), icon, on: n != 'lively');
 }
 
 Widget _starRow(double v, {double size = 16}) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -105,23 +166,22 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
                     child: const Icon(Icons.menu_book_rounded, color: kPrimary, size: 20)),
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${p['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text('${p['area'] ?? ''}${(p['city'] ?? '') != '' ? ' · ${p['city']}' : ''}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                    Text(LField(p, 'name'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    _metaLine(context, [p['area'], p['city']], size: 12.5),
                   ])),
                   if (p['my_fav'] == true) const Icon(Icons.bookmark_rounded, size: 18, color: kPink),
                 ]),
                 const SizedBox(height: 8),
                 Row(children: [
-                  Text(_starsText(p['avg_stars'], p['ratings'], s), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                  _ratingLine(context, p['avg_stars'], p['ratings'], s, size: 12.5),
                   const Spacer(),
-                  Text(s.t('price_${p['price_range']}'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  Text(enumLabel('price', p['price_range']), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ]),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   if (p['wifi'] == true) _tag(s.t('f_wifi'), Icons.wifi_rounded),
                   if (p['power'] == true) _tag(s.t('f_power'), Icons.power_rounded),
-                  _tag(s.t('noise_${p['noise']}'), p['noise'] == 'quiet' ? Icons.volume_off_rounded : p['noise'] == 'moderate' ? Icons.volume_down_rounded : Icons.volume_up_rounded,
-                    on: p['noise'] != 'lively'),
+                  _noiseTag(p, s),
                 ]),
                 if (offer != null) Padding(padding: const EdgeInsets.only(top: 8), child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -220,21 +280,21 @@ class _SpotScreenState extends State<SpotScreen> {
     final ratings = (v['ratings'] as List?)?.cast<Map>() ?? const [];
     final avg = (v['avg_stars'] is num) ? (v['avg_stars'] as num).toDouble() : 0.0;
     return Scaffold(
-      appBar: AppBar(title: Text('${v['name']}', maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
+      appBar: AppBar(title: Text(LField(v, 'name'), maxLines: 1, overflow: TextOverflow.ellipsis), actions: [
         IconButton(onPressed: busy ? null : _fav, icon: Icon(v['my_fav'] == true ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
           color: v['my_fav'] == true ? kPink : null), tooltip: s.t(v['my_fav'] == true ? 'remove_fav' : 'add_fav')),
       ]),
       body: RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('${v['area'] ?? ''}${(v['city'] ?? '') != '' ? ' · ${v['city']}' : ''}', style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor))),
-            Text(s.t('price_${v['price_range']}'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Expanded(child: _metaLine(context, [v['area'], v['city']])),
+            Text(enumLabel('price', v['price_range']), style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 8),
           Row(children: [
             _starRow(avg, size: 18),
             const SizedBox(width: 6),
-            Text(_starsText(v['avg_stars'], v['ratings_count'], s), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+            _ratingLine(context, v['avg_stars'], v['ratings_count'], s),
           ]),
           VenueMapCard(
             address: '${v['address'] ?? ''}',
@@ -248,8 +308,8 @@ class _SpotScreenState extends State<SpotScreen> {
             lat: double.tryParse('${v['lat'] ?? ''}'),
             lng: double.tryParse('${v['lng'] ?? ''}'),
           )),
-          if (('${v['hours'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
-            const Icon(Icons.schedule_rounded, size: 16), const SizedBox(width: 6), Text('${v['hours']}', style: const TextStyle(fontSize: 13))])),
+          if (_hoursText(v, s).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
+            const Icon(Icons.schedule_rounded, size: 16), const SizedBox(width: 6), Text(_hoursText(v, s), style: const TextStyle(fontSize: 13))])),
           if (('${v['map_url'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
             TextButton.icon(onPressed: () async {
               final u = '${v['map_url']}'.trim();
@@ -268,13 +328,12 @@ class _SpotScreenState extends State<SpotScreen> {
               }
             }, icon: const Icon(Icons.map_outlined, size: 18), label: Text(s.t('map'))),
           ])),
-          if (('${v['description'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${v['description']}', style: const TextStyle(height: 1.45))),
+          if (LField(v, 'description').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(LField(v, 'description'), style: const TextStyle(height: 1.45))),
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 6, children: [
             _tag(s.t('f_wifi'), Icons.wifi_rounded, on: v['wifi'] == true),
             _tag(s.t('f_power'), Icons.power_rounded, on: v['power'] == true),
-            _tag(s.t('noise_${v['noise']}'), v['noise'] == 'quiet' ? Icons.volume_off_rounded : v['noise'] == 'moderate' ? Icons.volume_down_rounded : Icons.volume_up_rounded,
-              on: v['noise'] != 'lively'),
+            _noiseTag(v, s),
           ]),
           if (v['offer'] != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(
             padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: kMint.withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
@@ -295,7 +354,7 @@ class _SpotScreenState extends State<SpotScreen> {
           FilledButton.tonal(onPressed: busy ? null : _rate, child: Text(s.t('rate_now'))),
         ]))),
         const SizedBox(height: 16),
-        Text('${s.t('ratings_n')} (${v['ratings_count'] ?? 0})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text('${s.t('ratings_title')} (${v['ratings_count'] ?? 0})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         if (ratings.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text(s.t('no_ratings'), style: TextStyle(color: Theme.of(context).hintColor))),
         for (final r in ratings) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -345,8 +404,7 @@ class _MyFavoriteSpotsScreenState extends State<MyFavoriteSpotsScreen> {
           ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.bookmark_border_rounded, s.t('no_favs')))])
           : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
             final p = list![i];
-            final av = (p['avg_stars'] is num) ? (p['avg_stars'] as num).toDouble() : 0.0;
-            final sub = ['${p['area'] ?? ''}', if (av > 0) '${av.toStringAsFixed(1)} ★'].where((x) => x.isNotEmpty).join(' · ');
+            final av = _avgOf(p['avg_stars']);
             return Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => SpotScreen(id: (p['id'] as num).toInt())));
               load();
@@ -355,9 +413,18 @@ class _MyFavoriteSpotsScreenState extends State<MyFavoriteSpotsScreen> {
                 child: const Icon(Icons.menu_book_rounded, color: kPrimary, size: 20)),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(LField(p, 'name'), style: const TextStyle(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
-                Text(sub, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(child: Text('${p['area'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))),
+                  if (av > 0) ...[
+                    _dot(Theme.of(context).hintColor),
+                    Text(av.toStringAsFixed(1), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+                    const SizedBox(width: 3),
+                    const Icon(Icons.star_rounded, size: 13, color: Color(0xFFFFB020)),
+                  ],
+                ]),
               ])),
               const Icon(Icons.chevron_left_rounded, size: 18),
             ]))));

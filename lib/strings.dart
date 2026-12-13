@@ -69,6 +69,7 @@ const _ar = {
   'noise_quiet': 'هادي',
   'noise_moderate': 'متوسط',
   'noise_lively': 'دوشة',
+  'not_set': 'مش محدد',
 
   'accept': 'قبلت الطلب',
   'add_friend': 'أضف صاحب',
@@ -227,6 +228,7 @@ const _ar = {
   'rate_spot': 'اختار عدد النجوم',
   'rating_saved': 'التقييم اتحفظ',
   'ratings_n': 'تقييم',
+  'ratings_title': 'التقييمات',
   'register_ev': 'سجّل',
   'registered_n': 'مسجّل',
   'registered_ok': 'اتسجلت في الفعالية',
@@ -495,7 +497,7 @@ const _ar = {
   'error': 'حصل خطأ',
   'member_since': 'عضو من',
   'store_points_from': 'النقاط بتيجي منين',
-  'store_mult_on': '{n}× شغال دلوقتي · المذاكرة',
+  'store_mult_on': '{n}× شغال دلوقتي، المذاكرة',
   'store_mult_off': '{n}× في غرفة المذاكرة',
   'map_pick_title': 'اختار المكان على الخريطة',
   'map_search_hint': 'اكتب اسم المكان أو العنوان',
@@ -511,7 +513,7 @@ const _ar = {
   'store_title': 'المتجر',
   'store_retry': 'جرّب تاني',
   'store_no_points': 'نقاطك مش كفاية',
-  'store_buy_done': 'تم الشراء · رصيدك {n} نقطة',
+  'store_buy_done': 'تم الشراء، رصيدك {n} نقطة',
   'store_trial_title': 'بلس ٧ أيام ببلاش',
   'store_trial_sub': 'مرة واحدة، من غير دفع. بترجع للمجاني بعد ٧ أيام لو مش مشترك.',
   'store_trial_start': 'ابدأ التجربة',
@@ -522,7 +524,7 @@ const _ar = {
   'store_need_more': 'فاضل {n} نقطة على أرخص منتج',
   'store_tag_days': '{n} يوم',
   'store_tag_top': 'الأقوى',
-  'store_progress': '{a} من {b} نقطة · فاضل {c}',
+  'store_progress': '{a} من {b} نقطة، فاضل {c}',
   'store_buy_n': 'اشتري بـ{n} نقطة',
   'store_short_n': 'ناقص {n} نقطة',
   'store_confirm_title': 'تأكيد الشراء',
@@ -827,7 +829,7 @@ const _ar = {
   'partner_offers': 'عروض من المنشآت والأماكن المتعاونة',
   'per_player_2': 'على كل لاعب',
   'contact_intro': 'عندك سؤال أو مشكلة؟ اكتب لنا على الإيميل وهنرد عليك.',
-  'have_account_login': 'عندي حساب · دخول',
+  'have_account_login': 'عندي حساب، دخول',
   'dark_word': 'غامق',
   'dark_strong': 'داكن',
   'study_rooms_shared_timer': 'غرف مذاكرة ومؤقت مشترك',
@@ -852,7 +854,7 @@ const _ar = {
   'example_third_sec': 'مثال: ثالثة ثانوي',
   'example_teacher': 'مثال: مستر رياضيات للثانوية',
   'free_word': 'مجاناً',
-  'youth_invite_only': 'مجتمع الشباب · بالدعوة بس',
+  'youth_invite_only': 'مجتمع الشباب، بالدعوة بس',
   'private_invite_only': 'مجتمع خاص بدعوة فقط',
   'group_plural': 'مجموعات',
   'chats_word': 'محادثات',
@@ -923,8 +925,8 @@ const _ar = {
   'cancel_by': 'لو عايز تلغي، آخر ميعاد {d}. بعد كده الإلغاء مش متاح.',
   'share_group_msg': 'انضم لجروب {name} على دايرة:\n{link}',
   'n_members': '{n} عضو',
-  'media_n': 'الوسائط · {n}',
-  'members_n': 'الأعضاء · {n}',
+  'media_n': 'الوسائط، {n}',
+  'members_n': 'الأعضاء، {n}',
   'remove_user_q': 'تشيل {name} من الجروب؟',
   'add_n': 'إضافة ({n})',
   'colon_q': '{a}: {b}؟',
@@ -1135,6 +1137,7 @@ const _en = {
   'noise_quiet': 'Quiet',
   'noise_moderate': 'Moderate',
   'noise_lively': 'Lively',
+  'not_set': 'Not specified',
 
   'accept': 'Accepted',
   'add_friend': 'Add friend',
@@ -1293,6 +1296,7 @@ const _en = {
   'rate_spot': 'Pick a star rating',
   'rating_saved': 'Rating saved',
   'ratings_n': 'ratings',
+  'ratings_title': 'Ratings',
   'register_ev': 'Register',
   'registered_n': 'registered',
   'registered_ok': 'You are registered',
@@ -2130,6 +2134,24 @@ const _en = {
   'copy_place_link_short': 'Copy the place link',
 };
 String tr(String lang, String k) => (lang == 'ar' ? _ar : _en)[k] ?? k;
+
+/// حقل من صف السيرفر باللغة الحالية: الحقل الإنجليزي لو التطبيق إنجليزي ومكتوب،
+/// وإلا بنرجع للعربي.
+String LField(Map m, String k) {
+  final ar = '${m[k] ?? ''}'.trim();
+  if (gLang != 'en') return ar;
+  final en = '${m['${k}_en'] ?? ''}'.trim();
+  return en.isEmpty ? ar : en;
+}
+
+/// اسم قيمة (noise، price_range…) من القاموس. القيمة الخام عمرها ما بتوصل
+/// للشاشة: أي قيمة مش معروفة بترجع للحقل البديل.
+String enumLabel(String prefix, Object? value, {String fallback = 'not_set'}) {
+  final v = '${value ?? ''}'.trim();
+  if (v.isEmpty) return T(fallback);
+  final k = '${prefix}_$v';
+  return hasKey(gLang, k) ? T(k) : T(fallback);
+}
 
 /// True when [k] exists in the map for [lang]. Used by the key test so an
 /// English value that equals its own key is not mistaken for a missing key.

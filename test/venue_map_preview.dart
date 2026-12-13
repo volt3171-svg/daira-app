@@ -25,9 +25,13 @@ class _FakeApi extends Api {
         'address': 'شارع البحر، أمام مسجد النور، المحلة الكبرى',
         'lat': 30.9706,
         'lng': 31.1669,
-        'hours': '9 ص - 12 م',
+        'hours': '٩ ص - ١٢ م',
+        'opens_at': '09:00:00',
+        'closes_at': '00:00:00',
         'price_range': 'cheap',
+        'noise': 'quiet',
         'description': 'مكان هادي للمذاكرة، واي فاي وكهربا.',
+        'description_en': 'A quiet place to study, with Wi-Fi and power sockets.',
         'avg_stars': 4.4,
         'ratings_count': 18,
         'my_fav': false,
@@ -39,10 +43,10 @@ class _FakeApi extends Api {
 
 class _P extends AppState {
   final _f = _FakeApi();
-  _P(String lang) {
+  _P(String l) {
     me = {'id': 'me', 'name': 'ABDO', 'username': 'abdo', 'role': 'user'};
-    lang = lang;
-    gLang = lang;
+    lang = l;
+    gLang = l;
     ready = true;
   }
   @override
