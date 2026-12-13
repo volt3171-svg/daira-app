@@ -383,7 +383,11 @@ class Api {
 
 
   Future<void> registerDevice(String token, [String platform = 'android']) async {
-    await rpc('register_device', {'p_token': token, 'p_platform': platform});
+    await rpc('register_device', {'p_token': token, 'p_platform': platform}).timeout(const Duration(seconds: 5));
+  }
+
+  Future<void> unregisterDevice(String token) async {
+    await rpc('unregister_device', {'p_token': token});
   }
 
 
@@ -1146,6 +1150,7 @@ class AppState extends ChangeNotifier {
   void sendTyping(int cid) => api.sendTyping(cid);
 
   final api = Api();
+  Future<void> Function()? beforeLogout;
   late SharedPreferences prefs;
   Map<String, dynamic>? me;
   String lang = 'ar';
@@ -1307,6 +1312,7 @@ class AppState extends ChangeNotifier {
   Future<void> logout({bool notify = true}) async {
     await _ch?.unsubscribe();
     _ch = null;
+    try { await beforeLogout?.call(); } catch (_) {}
     try { await api.sb.auth.signOut(); } catch (_) {}
     me = null;
     convs = [];

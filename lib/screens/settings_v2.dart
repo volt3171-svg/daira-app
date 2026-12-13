@@ -1,3 +1,6 @@
+import 'package:permission_handler/permission_handler.dart' as ph;
+import '../push.dart';
+import 'push_permission.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -13,13 +16,36 @@ import '../ink_switch.dart';
 
 /// الإعدادات: الإشعارات، ساعات الهدوء، الظهور في الترتيب، اللغة، المحظورين، تواصل معنا.
 class SettingsV2 extends StatelessWidget {
-  SettingsV2({super.key});
+  SettingsV2({super.key, this.push});
+  final PushService? push;
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     bool on(String k) => s.me?[k] != false;
+
+    Future<void> askForDevicePermission() async {
+      final service = push;
+      if (service == null || !PushService.supported || !context.mounted) return;
+      final permission = await ph.Permission.notification.status;
+      if (permission.isGranted || !context.mounted) return;
+      final uid = s.api.uid;
+      await s.prefs.setBool('daira_push_prompt_seen_$uid', true);
+      if (!context.mounted || await showPushPermission(context, s) != true || !context.mounted) return;
+      if (permission.isPermanentlyDenied) {
+        await ph.openAppSettings();
+      } else {
+        await service.request();
+      }
+    }
+
+    Future<void> setToggle(String key, bool enabled) async {
+      if (key == 'notif_enabled' && enabled) {
+        await askForDevicePermission();
+      }
+      await s.setSetting(key, enabled);
+    }
 
     Widget toggle(String key, String title, String sub) => Column(children: [
           Padding(
@@ -32,7 +58,7 @@ class SettingsV2 extends StatelessWidget {
                   Text(sub, style: TextStyle(fontSize: 12.5, color: t.hintColor)),
                 ]),
               ),
-              InkSwitch(scale: kInkSwitchRowScale, value: on(key), onChanged: (v) => s.setSetting(key, v)),
+              InkSwitch(scale: kInkSwitchRowScale, value: on(key), onChanged: (v) => setToggle(key, v)),
             ]),
           ),
           Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.5)),
@@ -89,6 +115,13 @@ class SettingsV2 extends StatelessWidget {
         // في وضع الزجاج: مجموعتين كروت. في العادي: صفوف عادية زي الأول.
         GlassGroup(child: Column(children: [
           toggle('notif_enabled', T('notif_title'), T('notif_sub')),
+          if (push != null && PushService.supported && on('notif_enabled'))
+            FutureBuilder<ph.PermissionStatus>(
+              future: ph.Permission.notification.status,
+              builder: (context, snapshot) => snapshot.hasData && snapshot.data != ph.PermissionStatus.granted
+                ? ListTile(title: Text(s.t('push_phone_settings')), onTap: askForDevicePermission, leading: const Icon(Icons.notifications_outlined))
+                : const SizedBox.shrink(),
+            ),
           toggle('quiet_hours', T('quiet_hours'), T('no_notif_night')),
           toggle('show_in_ranking', T('show_in_ranking'), T('ch_board')),
         ])),

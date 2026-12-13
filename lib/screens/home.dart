@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
+import '../push.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
 import 'ai.dart';
@@ -12,7 +13,8 @@ import 'profile.dart';
 import '../strings.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.push});
+  final PushService? push;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -39,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final tabs = [HomeTab(), ChatsTab2(), StudyTab(), FootballTab(), ProfileTab()];
+    final tabs = [HomeTab(), ChatsTab2(), StudyTab(), FootballTab(), ProfileTab(push: widget.push)];
     return Scaffold(
       // المحتوى بيمشي تحت الشريط الزجاجي العايم، والشريط نفسه شفاف حواليه
       extendBody: true,

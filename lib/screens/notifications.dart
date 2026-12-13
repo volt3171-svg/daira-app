@@ -3,6 +3,38 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import 'chat.dart';
+import 'people.dart';
+import 'profile.dart';
+
+const _chatNotificationKinds = {'message', 'group_message', 'group_mention'};
+
+/// Use the signed-in API to resolve the chat; the payload alone never grants access.
+Future<bool> openNotification(NavigatorState navigator, AppState state, Map<String, dynamic> notification,
+    {required bool Function() stillActive}) async {
+  final kind = notification['kind'];
+  final ref = '${notification['ref'] ?? ''}';
+  final notifId = int.tryParse('${notification['id'] ?? ''}');
+  if (notifId != null) {
+    try { await state.api.notifRead(notifId).timeout(const Duration(seconds: 3)); } catch (_) {}
+  }
+  Widget? page;
+  if (_chatNotificationKinds.contains(kind)) {
+    final id = int.tryParse(ref);
+    Map<String, dynamic>? conv;
+    if (id != null && id > 0 && stillActive()) {
+      try { conv = await state.api.conv(id).timeout(const Duration(seconds: 5)); } catch (_) {}
+    }
+    if (conv != null) page = ChatScreen(conv: conv);
+  } else if (kind == 'friend_request') {
+    page = const PeopleScreen();
+  } else if (kind == 'friend_accepted' && RegExp(r'^[0-9a-f-]{36}$').hasMatch(ref)) {
+    page = UserProfileScreen(userId: ref);
+  }
+  if (page == null || !navigator.mounted || !stillActive()) return false;
+  navigator.push(MaterialPageRoute(builder: (_) => page!));
+  return true;
+}
+
 
 /// Bell with an unread count. Opens the notifications list.
 class NotifBell extends StatefulWidget {
@@ -63,21 +95,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _open(Map<String, dynamic> n) async {
     final s = context.read<AppState>();
-    if (n['read'] != true) {
-      try { await s.api.notifRead((n['id'] as num).toInt()); } catch (_) {}
-      if (mounted) setState(() => n['read'] = true);
-    }
-    if (n['kind'] == 'message') {
-      final ref = '${n['ref'] ?? ''}';
-      Map<String, dynamic>? conv;
-      for (final c in s.convs) {
-        if ('${c['id']}' == ref) { conv = Map<String, dynamic>.from(c); break; }
-      }
-      if (conv != null && mounted) {
-        await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conv: conv!)));
-        s.refreshConvs();
-      }
-    }
+    final uid = s.api.uid;
+    await openNotification(Navigator.of(context), s, n, stillActive: () => mounted && s.api.uid == uid);
+    if (mounted) await load();
   }
 
   Future<void> _readAll() async {
@@ -147,7 +167,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   itemBuilder: (_, i) {
                     final n = items[i];
                     final unread = n['read'] != true;
-                    final msg = n['kind'] == 'message';
+                    final msg = _chatNotificationKinds.contains(n['kind']);
                     return Card(
                       child: ListTile(
                         onTap: () => _open(n),

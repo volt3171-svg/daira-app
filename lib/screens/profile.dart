@@ -1,3 +1,4 @@
+import '../push.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -12,7 +13,6 @@ import '../glass_theme.dart';
 import 'image_viewer.dart';
 import 'plus.dart';
 import 'admin_plus.dart';
-import 'notif_tile.dart';
 import 'store.dart';
 import 'people.dart';
 import 'settings_v2.dart';
@@ -30,7 +30,8 @@ import 'friend_profile.dart';
 import '../ink_switch.dart';
 
 class ProfileTab extends StatelessWidget {
-  const ProfileTab({super.key});
+  final PushService? push;
+  const ProfileTab({super.key, this.push});
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +50,7 @@ class ProfileTab extends StatelessWidget {
             Row(children: [
               Text(T('profile'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               Spacer(),
-              InkWell(borderRadius: BorderRadius.circular(99), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsV2())),
+              InkWell(borderRadius: BorderRadius.circular(99), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsV2(push: push))),
                   child: Container(width: 42, height: 42, decoration: BoxDecoration(color: cardColorOf(context), shape: BoxShape.circle),
                       child: const Icon(Icons.settings_rounded, size: 20))),
             ]),

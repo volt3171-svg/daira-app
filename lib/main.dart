@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -5,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'api.dart';
 import 'push.dart';
 import 'screens/auth.dart';
+import 'screens/push_permission.dart';
 import 'screens/home.dart';
 import 'screens/ai.dart';
 import 'screens/people.dart';
@@ -54,6 +57,92 @@ void main() {
       builder: (_) => VoiceLiveScreen(roomId: room, title: title)));
   };
   final st = AppState();
+  final push = PushService(st.api);
+  String? pushUser;
+  RemoteMessage? pendingPush;
+  bool routingPush = false;
+  bool checkingPermission = false;
+  bool signingOut = false;
+  st.beforeLogout = () async {
+    signingOut = true;
+    pushUser = null;
+    pendingPush = null;
+    await push.detach();
+  };
+
+  bool forActiveAccount(RemoteMessage event) => event.data['recipient'] == pushUser;
+
+  Future<void> processPush() async {
+    final nav = navKey.currentState;
+    final event = pendingPush;
+    final uid = pushUser;
+    if (routingPush || event == null || uid == null || nav == null || st.needsWelcome) return;
+    pendingPush = null;
+    if (!forActiveAccount(event)) return;
+    routingPush = true;
+    try {
+      final opened = await openNotification(nav, st, event.data, stillActive: () => pushUser == uid);
+      if (!opened && pushUser == uid && nav.mounted) {
+        nav.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+      }
+    } finally {
+      routingPush = false;
+      if (pendingPush != null) unawaited(processPush());
+    }
+  }
+
+  push.onOpen = (event) {
+    pendingPush = event;
+    unawaited(processPush());
+  };
+  push.onForeground = (event) {
+    final nav = navKey.currentState;
+    final context = nav?.overlay?.context;
+    final note = event.notification;
+    if (context == null || note == null || pushUser == null || !forActiveAccount(event)) return;
+    showToast(context, [note.title, note.body].whereType<String>().where((v) => v.isNotEmpty).join(': '),
+      actionLabel: st.t('push_open'), onAction: () => push.onOpen?.call(event));
+  };
+
+  Future<void> maybeAskForPush() async {
+    final uid = pushUser;
+    final nav = navKey.currentState;
+    if (uid == null || nav == null || st.needsWelcome || checkingPermission ||
+        st.me?['notif_enabled'] == false || !PushService.supported) return;
+    final key = 'daira_push_prompt_seen_$uid';
+    if (st.prefs.getBool(key) == true) return;
+    checkingPermission = true;
+    try {
+      final status = await push.status();
+      if (status == null || status == AuthorizationStatus.authorized || pushUser != uid || pendingPush != null || routingPush || st.prefs.getBool(key) == true) return;
+      if (!nav.mounted) return;
+      await st.prefs.setBool(key, true);
+      if (pushUser != uid || !nav.mounted) return;
+      final context = nav.overlay?.context;
+      if (context != null && await showPushPermission(context, st) == true && pushUser == uid) {
+        await push.request();
+      }
+    } finally {
+      checkingPermission = false;
+    }
+  }
+
+  st.addListener(() {
+    if (!st.ready) return;
+    if (signingOut && st.loggedIn) return;
+    signingOut = false;
+    final uid = st.loggedIn && kConfigured ? st.api.uid : null;
+    if (uid != pushUser) {
+      if (pushUser != null) pendingPush = null;
+      pushUser = uid;
+      if (uid != null) push.attach(uid);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(processPush());
+      unawaited(maybeAskForPush());
+    });
+  });
+  AppLifecycleListener(onResume: push.resume);
   // Push registration never blocks the first frame.
   // أول ما الحساب يجهز: مكافأة أول فتحة في اليوم، وتثبيت الإحالة لو الحساب جاي بكود عضو.
   Future<void> startupRewards() async {
@@ -68,7 +157,6 @@ void main() {
     try { await st.api.referralSettle(); } catch (_) {}
   }
   st.init().then((_) async {
-    await initPush(st.api).catchError((_) {});
     await startupRewards();
   }).catchError((_) {});
   // رابط تأكيد تغيير الإيميل: بيكمّل الجلسة وبيرجّع المستخدم للإعدادات.
@@ -93,7 +181,7 @@ void main() {
         };
         toast(ctx, msg, kind: res == 'ok' ? ToastKind.done : ToastKind.error);
       }
-      navKey.currentState?.push(MaterialPageRoute(builder: (_) => SettingsV2()));
+      navKey.currentState?.push(MaterialPageRoute(builder: (_) => SettingsV2(push: push)));
     } catch (_) {}
   }
 
@@ -119,13 +207,14 @@ void main() {
     nav.push(MaterialPageRoute(builder: (_) => JoinGroupScreen(code: code)));
   });
 
-  runApp(ChangeNotifierProvider<AppState>.value(value: st, child: const LammetnaApp()));
+  runApp(ChangeNotifierProvider<AppState>.value(value: st, child: LammetnaApp(push: push)));
 }
 
 class LammetnaApp extends StatelessWidget {
-  const LammetnaApp({super.key});
+  const LammetnaApp({super.key, this.push});
+  final PushService? push;
 
-  Widget _debugScreen() => kOpenAi
+  Widget _debugScreen(PushService? push) => kOpenAi
       ? AiScreen(conversationId: kOpenAiConv > 0 ? kOpenAiConv : null)
       : kOpenPeople
           ? const PeopleScreen()
@@ -136,14 +225,14 @@ class LammetnaApp extends StatelessWidget {
                   : kOpenInvite
                       ? InviteScreen()
                       : kOpenProfile
-                          ? ProfileTab()
+                          ? ProfileTab(push: push)
                           : kOpenNotif
                               ? NotificationsScreen()
                               : kOpenPlaces
                                   ? PlacesScreen()
                                   : kOpenMyPlaces
                                       ? MyPlacesScreen()
-                                      : const HomeScreen();
+                                      : HomeScreen(push: push);
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +254,7 @@ class LammetnaApp extends StatelessWidget {
               ? const AuthScreen()
               : s.needsWelcome
                   ? const WelcomeScreen()
-                  : _debugScreen(),
+                  : _debugScreen(push),
     );
   }
 }
