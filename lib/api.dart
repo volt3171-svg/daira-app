@@ -1083,6 +1083,10 @@ class Api {
     return Map<String, dynamic>.from(row);
   }
 
+  /// سجل النقاط: الرصيد الحالي + كل حركة (المقدار والسبب والوقت).
+  Future<Map<String, dynamic>> myPointsLog({int limit = 200}) async =>
+      Map<String, dynamic>.from((await rpc('my_points_log', {'p_limit': limit})) as Map);
+
   Future<List<Map<String, dynamic>>> pointsHistory() async {
     final r = await sb.from('points_log').select().eq('user_id', uid!).order('created_at', ascending: false).limit(100);
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();

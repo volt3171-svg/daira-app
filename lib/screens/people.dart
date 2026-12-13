@@ -67,6 +67,7 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
   List<Map<String, dynamic>> requests = [];
   bool loading = true;
   bool searching = false;
+  bool searchOpen = false;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -159,6 +160,19 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
   Widget _row(AppState s, Map<String, dynamic> u) =>
       PersonRow(user: u, action: _friendButton(s, u));
 
+  /// البحث بيفتح من الهيدر نفسه، مش خانه فوق المحتوى، عشان ميزحمش الشاشة.
+  void _toggleSearch() {
+    setState(() {
+      searchOpen = !searchOpen;
+      if (searchOpen) {
+        tabs.animateTo(1);
+      } else {
+        _q.clear();
+        results = [];
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -166,7 +180,30 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
       extendBody: true,
       bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(
-        title: Text(s.t('people')),
+        title: searchOpen
+            ? TextField(
+                controller: _q,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: s.t('people_hint'),
+                  border: InputBorder.none,
+                  isDense: true,
+                ),
+                onChanged: (v) {
+                  _t?.cancel();
+                  _t = Timer(const Duration(milliseconds: 350), () => _search(v));
+                },
+              )
+            : Text(s.t('people')),
+        actions: [
+          IconButton(
+            tooltip: searchOpen ? s.t('cancel') : s.t('search'),
+            icon: Icon(searchOpen ? Icons.close_rounded : Icons.search_rounded),
+            onPressed: _toggleSearch,
+          ),
+          const SizedBox(width: 4),
+        ],
         bottom: TabBar(controller: tabs, tabs: [
           Tab(text: '${s.t('friends')} (${friends.length})'),
           Tab(text: s.t('search_people')),
@@ -194,9 +231,6 @@ class _PeopleScreenState extends State<PeopleScreen> with SingleTickerProviderSt
               for (final f in friends) _row(s, {...f, 'friend_state': 'friends'}),
             ])),
         ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
-          TextField(controller: _q, decoration: InputDecoration(hintText: s.t('people_hint'), prefixIcon: const Icon(Icons.search)),
-            onChanged: (v) { _t?.cancel(); _t = Timer(const Duration(milliseconds: 350), () => _search(v)); }),
-          const SizedBox(height: 10),
           if (searching) const Padding(padding: EdgeInsets.all(20), child: Center(child: DairaLoader(size: 44))),
           if (!searching && results.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: Text(_q.text.trim().isEmpty ? s.t('search_people') : s.t('no_results'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor))),
           for (final u in results) _row(s, u),

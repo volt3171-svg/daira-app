@@ -276,19 +276,207 @@ class _ProfileStatsState extends State<_ProfileStats> {
   }
 }
 
-class PointsLogScreen extends StatelessWidget {
-  const PointsLogScreen({super.key});
+/// سجل النقاط: الرصيد فوق، وتحته كل حركة على النقط بالتاريخ والسبب.
+class PointsLogScreen extends StatefulWidget {
+  const PointsLogScreen({super.key, this.debugData});
+
+  /// بيانات جاهزة للرندر في الاختبارات بس.
+  final Map<String, dynamic>? debugData;
+
+  @override
+  State<PointsLogScreen> createState() => _PointsLogScreenState();
+}
+
+class _PointsLogScreenState extends State<PointsLogScreen> {
+  Map<String, dynamic>? data;
+  bool loading = true;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final d = widget.debugData;
+    if (d != null) {
+      data = d;
+      loading = false;
+      return;
+    }
+    _load();
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>();
+    try {
+      final r = await s.api.myPointsLog();
+      if (!mounted) return;
+      setState(() {
+        data = r;
+        loading = false;
+        failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        failed = data == null;
+      });
+    }
+  }
+
+  int get _points => ((data?['points'] as num?) ?? 0).toInt();
+
+  List<Map<String, dynamic>> get _rows => ((data?['log'] as List?) ?? const [])
+      .map((e) => Map<String, dynamic>.from(e as Map))
+      .toList();
+
+  /// سبب الحركة بالعربي + الأيقونة بتاعتها.
+  (String, IconData) _meta(String reason) {
+    switch (reason) {
+      case 'open':
+        return ('فتح التطبيق', Icons.bolt_rounded);
+      case 'active':
+        return ('وقت استخدام', Icons.timelapse_rounded);
+      case 'interact':
+        return ('تفاعل', Icons.forum_rounded);
+    }
+    if (reason.startsWith('buy:')) {
+      final k = reason.substring(4);
+      return (
+        k == 'plus'
+            ? 'شراء بلس بالنقط'
+            : k == 'pro'
+                ? 'شراء برو بالنقط'
+                : 'شراء من المتجر',
+        Icons.shopping_bag_rounded
+      );
+    }
+    return (reason.isEmpty ? 'تعديل نقاط' : reason, Icons.tune_rounded);
+  }
+
+  String _dayLabel(DateTime? d) {
+    if (d == null) return '';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return 'النهاردة';
+    if (diff == 1) return 'امبارح';
+    const months = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    return '${arNum(d.day)} ${months[d.month - 1]}';
+  }
+
+  Widget _balanceCard(BuildContext c) {
+    final hint = Theme.of(c).hintColor;
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: kPaidGold.withValues(alpha: .16)),
+          child: const Icon(Icons.stars_rounded, color: kPaidGold, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('رصيدك الحالي', style: TextStyle(fontSize: 11.5, color: hint)),
+            const SizedBox(height: 2),
+            Text('${arNum(_points)} نقطة',
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _row(Map<String, dynamic> r) {
+    final delta = ((r['delta'] as num?) ?? 0).toInt();
+    final (label, icon) = _meta('${r['reason'] ?? ''}');
+    final up = delta > 0;
+    final color = up ? kMint : kPink;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: .14)),
+          child: Icon(icon, size: 18, color: color),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(fmtTime('${r['created_at'] ?? ''}'),
+                style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('${up ? '+' : '-'}${arNum(delta.abs())}',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: color)),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
-    return Scaffold(appBar: AppBar(title: Text(s.t('points_history'))), body: FutureBuilder(future: s.api.pointsHistory(), builder: (_, snap) {
-      if (!snap.hasData) return const Center(child: DairaLoader());
-      final log = (snap.data as Map)['log'] as List;
-      if (log.isEmpty) return const EmptyState(Icons.history_rounded, '—');
-      return ListView(children: log.map((l) => ListTile(
-        leading: Icon(l['delta'] > 0 ? Icons.add_circle_rounded : Icons.remove_circle_rounded, color: l['delta'] > 0 ? kMint : kPink),
-        title: Text('${l['delta'] > 0 ? '+' : ''}${l['delta']}', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(l['reason']), trailing: Text(fmtTime(l['created_at'], full: true), style: const TextStyle(fontSize: 12)))).toList());
-    }));
+    final s = context.watch<AppState>();
+    final rows = _rows;
+    final children = <Widget>[_balanceCard(context), const SizedBox(height: 12)];
+    if (rows.isEmpty) {
+      children.add(const SizedBox(height: 30));
+      children.add(EmptyState(Icons.receipt_long_rounded,
+          'لسه مفيش حركة على نقاطك.\nافتح التطبيق كل يوم، ذاكر، واتفاعل — والنقط هتتجمع هنا.'));
+    } else {
+      String? last;
+      for (final r in rows) {
+        final d = DateTime.tryParse('${r['created_at']}'.replaceFirst(' ', 'T'))?.toLocal();
+        final key = d == null ? '' : '${d.year}-${d.month}-${d.day}';
+        if (key != last) {
+          last = key;
+          children.add(Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+            child: Text(_dayLabel(d),
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: Theme.of(context).hintColor)),
+          ));
+        }
+        children.add(_row(r));
+      }
+    }
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: Text(s.t('points_history'))),
+      body: loading
+          ? const Center(child: DairaLoader())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 26),
+                children: [
+                  if (failed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: TextButton(onPressed: _load, child: const Text('جرّب تاني')),
+                    ),
+                  ...children,
+                ],
+              ),
+            ),
+    );
   }
 }
 
