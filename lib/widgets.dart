@@ -2623,8 +2623,21 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                         painter: _OuterShadowPainter(radius: r, dark: dark),
                       ),
                     );
-                    // تعبئة واحدة فاتحة، ومعاها لمعة بسيطة فوق بس
-                    final glass = ClipRRect(
+                    // في الوضع العادي: كبسولة مصمتة من غير ضباب. في الزجاج: زي ما هي.
+                    final Widget glass = ValueListenableBuilder<bool>(
+                      valueListenable: gGlass,
+                      builder: (c, on, _) {
+                        if (!on) {
+                          return DecoratedBox(
+                            key: const ValueKey('barCapsule'),
+                            decoration: BoxDecoration(
+                              color: dark ? kCardDark : const Color(0xFFFDFBF5),
+                              borderRadius: BorderRadius.circular(r),
+                              border: Border.all(color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.08)),
+                            ),
+                          );
+                        }
+                        return ClipRRect(
                       borderRadius: BorderRadius.circular(r),
                       child: BackdropFilter(
                         filter: _glassFilter(context, barW, r),
@@ -2652,6 +2665,8 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                           ]),
                         ),
                       ),
+                        );
+                      },
                     );
                     return Stack(clipBehavior: Clip.none, children: [
                       shadow,
