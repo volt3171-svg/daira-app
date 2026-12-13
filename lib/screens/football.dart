@@ -6,6 +6,7 @@ import '../widgets.dart';
 import 'need.dart';
 import 'need.dart';
 import '../strings.dart';
+import '../maps_link.dart';
 import 'chat.dart';
 import 'notifications.dart';
 import 'booking_done.dart';
@@ -424,7 +425,23 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   child: Text(s.t('b_$st'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _statusColor(st)))),
               ]),
               const SizedBox(height: 6),
-              Text('${b['area'] ?? ''} · ${shortDate(b['play_date'])} · ${startText(b['starts_at'])} · ${b['minutes']} ${s.lang == 'ar' ? T('minutes') : 'min'}', style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () {
+                  final where = [b['area'], b['city'], b['pitch_name']]
+                      .where((e) => '${e ?? ''}'.trim().isNotEmpty).join(', ');
+                  openInMaps(context, address: where);
+                },
+                child: Row(children: [
+                  Icon(Icons.place_outlined, size: 14, color: Theme.of(context).hintColor),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text('${b['area'] ?? ''} · ${shortDate(b['play_date'])} · ${startText(b['starts_at'])} · ${b['minutes']} ${s.lang == 'ar' ? T('minutes') : 'min'}',
+                        style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
+                  ),
+                  Icon(Icons.north_east_rounded, size: 12, color: Theme.of(context).hintColor),
+                ]),
+              ),
               const SizedBox(height: 4),
               Text('${b['players']} ${s.t('player')} · ${s.t('vis_${b['visibility']}')} · ${b['cost_per_player']} ${s.t('per_player')}', style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
               if ((b['note'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${b['note']}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))),

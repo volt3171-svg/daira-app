@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../maps_link.dart';
+import '../venue_map_card.dart';
 
 String _starsText(dynamic avg, dynamic count, AppState s) {
   final a = (avg is num) ? avg.toDouble() : double.tryParse('${avg ?? 0}') ?? 0;
@@ -134,8 +137,10 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
 }
 
 class SpotScreen extends StatefulWidget {
+  /// للاختبارات والمعاينات بس: صورة خريطة محفوظة بدل الشبكة.
+  final ImageProvider? mapPreviewImage;
   final int id;
-  const SpotScreen({super.key, required this.id});
+  const SpotScreen({super.key, required this.id, this.mapPreviewImage});
   @override
   State<SpotScreen> createState() => _SpotScreenState();
 }
@@ -231,14 +236,36 @@ class _SpotScreenState extends State<SpotScreen> {
             const SizedBox(width: 6),
             Text(_starsText(v['avg_stars'], v['ratings_count'], s), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
           ]),
-          if (('${v['address'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
-            const Icon(Icons.place_outlined, size: 16), const SizedBox(width: 6), Expanded(child: Text('${v['address']}', style: const TextStyle(fontSize: 13)))])),
+          VenueMapCard(
+            address: '${v['address'] ?? ''}',
+            lat: double.tryParse('${v['lat'] ?? ''}'),
+            lng: double.tryParse('${v['lng'] ?? ''}'),
+            previewImage: widget.mapPreviewImage,
+          ),
+          if (('${v['address'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: AddressRow(
+            address: '${v['address']}',
+            city: [v['area'], v['city']].where((e) => '${e ?? ''}'.trim().isNotEmpty).join(', '),
+            lat: double.tryParse('${v['lat'] ?? ''}'),
+            lng: double.tryParse('${v['lng'] ?? ''}'),
+          )),
           if (('${v['hours'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
             const Icon(Icons.schedule_rounded, size: 16), const SizedBox(width: 6), Text('${v['hours']}', style: const TextStyle(fontSize: 13))])),
           if (('${v['map_url'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
             TextButton.icon(onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: '${v['map_url']}'));
-              if (mounted) toast(context, s.t('copied'), kind: ToastKind.done);
+              final u = '${v['map_url']}'.trim();
+              if (u.isEmpty) {
+                await openInMaps(context,
+                    address: [v['address'], v['area'], v['city']].where((e) => '${e ?? ''}'.trim().isNotEmpty).join(', '),
+                    lat: double.tryParse('${v['lat'] ?? ''}'),
+                    lng: double.tryParse('${v['lng'] ?? ''}'));
+                return;
+              }
+              try {
+                final ok = await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+                if (!ok && mounted) toast(context, s.t('cant_open_link'), kind: ToastKind.error);
+              } catch (_) {
+                if (mounted) toast(context, s.t('cant_open_link'), kind: ToastKind.error);
+              }
             }, icon: const Icon(Icons.map_outlined, size: 18), label: Text(s.t('map'))),
           ])),
           if (('${v['description'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${v['description']}', style: const TextStyle(height: 1.45))),

@@ -90,7 +90,54 @@ Future<void> _render(WidgetTester tester, Widget screen, String path) async {
   await _shoot(tester, path);
 }
 
+Future<void> _renderAr(WidgetTester tester, String path) async {
+  await loadPreviewFonts();
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final st = AppState()
+    ..me = {
+      'id': 'me', 'name': 'ABDO', 'username': 'abdo', 'points': 50000,
+      'city': 'المحلة الكبرى', 'school': 'ثانوية المحلة', 'bio': '',
+    }
+    ..prefs = prefs
+    ..ready = true;
+  st.lang = 'ar';
+  gLang = 'ar';
+  gGlass.value = true;
+  tester.view.physicalSize = const Size(360, 780);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(RepaintBoundary(
+    key: const ValueKey('shot'),
+    child: ChangeNotifierProvider<AppState>.value(
+      value: st,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: harnessTheme(),
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: GlassBackground(child: ProfileTab()),
+        ),
+      ),
+    ),
+  ));
+  for (var i = 0; i < 40; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await _shoot(tester, path);
+}
+
 void main() {
+  testWidgets('AR my account with tappable address', (t) async {
+    await _renderAr(t, '/tmp/ar-account-addr.png');
+  });
   testWidgets('EN home', (t) async {
     await _render(t, const HomeScreen(), '/tmp/en-home.png');
   });

@@ -24,6 +24,7 @@ import 'challenges.dart';
 import 'football.dart';
 import 'spots.dart';
 import '../strings.dart';
+import '../maps_link.dart';
 import 'friend_profile.dart';
 import '../ink_switch.dart';
 
@@ -59,7 +60,18 @@ class ProfileTab extends StatelessWidget {
             Text('${me['name'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
             if (where.isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 4),
-                  child: Text(where, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: t.hintColor))),
+                  child: Center(child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => openInMaps(context, address: where),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(where, style: TextStyle(fontSize: 13, color: t.hintColor)),
+                        const SizedBox(width: 4),
+                        Icon(Icons.north_east_rounded, size: 12, color: t.hintColor),
+                      ]),
+                    ),
+                  ))),
             const SizedBox(height: 2),
             _usernameLine(context, s, me),
             if (bio.isNotEmpty)

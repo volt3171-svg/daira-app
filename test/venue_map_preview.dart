@@ -1,0 +1,107 @@
+// صفحة المكان على 360dp بالعربي والإنجليزي: خريطة صغيرة + عنوان بيتداس.
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:app/api.dart';
+import 'package:app/screens/spots.dart';
+import 'package:app/glass_theme.dart';
+import 'package:app/strings.dart';
+import '_harness.dart';
+
+class _FakeApi extends Api {
+  @override
+  Future<Map<String, dynamic>> spotDetail(int id) async => {
+        'id': id,
+        'name': 'كافيه النور',
+        'name_en': 'Cafe El Noor',
+        'kind': 'cafe',
+        'area': 'شارع البحر',
+        'city': 'المحلة الكبرى',
+        'address': 'شارع البحر، أمام مسجد النور، المحلة الكبرى',
+        'lat': 30.9706,
+        'lng': 31.1669,
+        'hours': '9 ص - 12 م',
+        'price_range': 'cheap',
+        'description': 'مكان هادي للمذاكرة، واي فاي وكهربا.',
+        'avg_stars': 4.4,
+        'ratings_count': 18,
+        'my_fav': false,
+        'my_rating': null,
+        'features': ['wifi', 'quiet'],
+        'map_url': '',
+      };
+}
+
+class _P extends AppState {
+  final _f = _FakeApi();
+  _P(String lang) {
+    me = {'id': 'me', 'name': 'ABDO', 'username': 'abdo', 'role': 'user'};
+    lang = lang;
+    gLang = lang;
+    ready = true;
+  }
+  @override
+  Api get api => _f;
+}
+
+Future<void> _shoot(WidgetTester t, String path) => t.runAsync(() async {
+      final b = t.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
+      final img = await b.toImage(pixelRatio: 2);
+      final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+      File(path).writeAsBytesSync(bytes!.buffer.asUint8List());
+      img.dispose();
+    });
+
+void main() {
+  for (final lang in ['ar', 'en']) {
+    testWidgets('venue screen $lang', (t) async {
+      await loadPreviewFonts();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final st = _P(lang)..prefs = prefs;
+      gGlass.value = true;
+      t.view.physicalSize = const Size(360, 780);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final shot = FileImage(File('/tmp/venue-map.png'));
+      await t.runAsync(() async {
+        await t.pumpWidget(RepaintBoundary(
+        key: const ValueKey('shot'),
+        child: ChangeNotifierProvider<AppState>.value(
+          value: st,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: harnessTheme(),
+            locale: Locale(lang),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Directionality(
+              textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+              child: GlassBackground(child: SpotScreen(id: 1, mapPreviewImage: shot)),
+            ),
+          ),
+        ),
+        ));
+        await Future.delayed(const Duration(milliseconds: 300));
+      });
+      // نفك تشفير صورة الخريطة في الكاش بنفس المفتاح اللي الويدجت بيستخدمه
+      await t.runAsync(() async {
+        await precacheImage(shot, t.element(find.byType(SpotScreen)));
+      });
+      await t.pump();
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await _shoot(t, '/tmp/venue-$lang.png');
+    });
+  }
+}
