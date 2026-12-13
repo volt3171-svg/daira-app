@@ -139,28 +139,65 @@ class SettingsV2 extends StatelessWidget {
 }
 
 
+/// بيانات التواصل في مكان واحد: أي تغيير في الإيميل أو الإنستجرام بيتم من هنا.
+const kContactEmail = 'abdoahmed.vex@gmail.com';
+/// يوزرنيم الإنستجرام من غير @. لو فاضي، صف الإنستجرام مش بيظهر.
+const kContactInstagram = '';
+
 class ContactScreen extends StatelessWidget {
-  ContactScreen({super.key});
+  const ContactScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(T('contact_us'))),
-      body: ListView(padding: EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(T('contact_intro'), style: TextStyle(fontSize: 14, color: t.hintColor)),
-        SizedBox(height: 16),
-        Container(
-          padding: EdgeInsets.all(16),
-          decoration: glassCardDecoration(context, 18),
-          child: Row(children: [
-            Icon(Icons.mail_outline_rounded, color: kMint, size: 20),
-            SizedBox(width: 10),
-            Expanded(child: SelectableText('ajaj58000@gmail.com', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-            IconButton(
-              icon: Icon(Icons.copy_rounded, size: 18),
-              onPressed: () { Clipboard.setData(ClipboardData(text: 'ajaj58000@gmail.com')); toast(context, T('copied'), kind: ToastKind.done); },
-            ),
-          ]),
+        const SizedBox(height: 16),
+        _ContactCard(
+          icon: Icons.mail_outline_rounded,
+          value: kContactEmail,
+          copy: kContactEmail,
+        ),
+        if (kContactInstagram.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _ContactCard(
+            icon: Icons.camera_alt_outlined,
+            value: '@$kContactInstagram',
+            copy: '@$kContactInstagram',
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+/// كارت وسيلة تواصل: أيقونة، القيمة، وزرار نسخ.
+class _ContactCard extends StatelessWidget {
+  const _ContactCard({required this.icon, required this.value, required this.copy});
+  final IconData icon;
+  final String value;
+  final String copy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: glassCardDecoration(context, 18),
+      child: Row(children: [
+        Icon(icon, color: kMint, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SelectableText(value,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        ),
+        IconButton(
+          icon: const Icon(Icons.copy_rounded, size: 18),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: copy));
+            toast(context, T('copied'), kind: ToastKind.done);
+          },
         ),
       ]),
     );
