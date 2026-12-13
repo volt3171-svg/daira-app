@@ -21,13 +21,20 @@ Widget _ratingLine(BuildContext context, dynamic avg, dynamic count, AppState s,
   final hint = Theme.of(context).hintColor;
   final c = _countOf(count);
   if (c == 0) return Text(s.t('no_ratings'), style: TextStyle(fontSize: size, color: hint));
-  return Row(mainAxisSize: MainAxisSize.min, children: [
+  final value = Row(mainAxisSize: MainAxisSize.min, children: [
     Text(_avgOf(avg).toStringAsFixed(1), style: TextStyle(fontSize: size, color: hint)),
     const SizedBox(width: 3),
     const Icon(Icons.star_rounded, size: 14, color: Color(0xFFFFB020)),
-    _dot(hint),
-    Text('$c ${s.t('ratings_n')}', style: TextStyle(fontSize: size, color: hint)),
   ]);
+  // الرقم والكلمة كل واحد عنصر لوحده: في جملة واحدة الأرقام اللاتينية بتتقلب
+  // لآخر السطر في العربي، فبتتقري «تقييم 18» بدل «18 تقييم».
+  final counted = Row(mainAxisSize: MainAxisSize.min, children: [
+    Text('$c', style: TextStyle(fontSize: size, color: hint)),
+    const SizedBox(width: 4),
+    Text(s.t('ratings_n'), style: TextStyle(fontSize: size, color: hint)),
+  ]);
+  final rtl = Directionality.of(context) == TextDirection.rtl;
+  return Row(mainAxisSize: MainAxisSize.min, children: rtl ? [counted, _dot(hint), value] : [value, _dot(hint), counted]);
 }
 
 /// سطر زي «المنطقة · المحافظة» بفاصل مرسوم.

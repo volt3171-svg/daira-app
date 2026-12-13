@@ -447,27 +447,34 @@ views.events = async (m, su) => {
   m.querySelectorAll('[data-e]').forEach(b => b.onclick = () => evForm(es.find(x => x.id == b.dataset.e)));
   m.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { if (confirm(t('confirm'))) { await api('POST', '/events/' + b.dataset.x + '/cancel'); toast(t('done')); render(); } });
 };
-Object.assign(T.ar, { spots: 'أماكن المذاكرة', newspot: 'مكان جديد', spname: 'اسم المكان', sparea: 'المنطقة', spcity: 'المحافظة', spaddr: 'العنوان', sphours: 'المواعيد', spmap: 'لينك الخريطة', spdesc: 'الوصف', spwifi: 'واي فاي', sppower: 'كهرباء', spnoise: 'الصوت', sp_noise_quiet: 'هادي', sp_noise_moderate: 'متوسط', sp_noise_lively: 'فيه حركة', spprice: 'السعر', sp_free: 'مجاني', sp_cheap: 'رخيص', sp_mid: 'متوسط', sp_high: 'غالي', spratings: 'التقييمات', sprating: 'تقييم', spoffer: 'العرض', spoffertext: 'نص العرض', spcode: 'الكود', sethide: 'إخفاء المكان', setshow: 'إظهار المكان', hidden_spot: 'مخفي', seed: 'بيانات تجريبية', hide_rating: 'إخفاء التقييم', show_rating: 'إظهار التقييم', no_ratings: 'مفيش تقييمات', clear_offer: 'شيل العرض', nooffer: 'مفيش عرض', star: 'نجوم' });
-Object.assign(T.en, { spots: 'Study spots', newspot: 'New spot', spname: 'Place name', sparea: 'Area', spcity: 'Governorate', spaddr: 'Address', sphours: 'Hours', spmap: 'Map link', spdesc: 'Description', spwifi: 'Wi-Fi', sppower: 'Power sockets', spnoise: 'Noise', sp_noise_quiet: 'Quiet', sp_noise_moderate: 'Moderate', sp_noise_lively: 'Lively', spprice: 'Price', sp_free: 'Free', sp_cheap: 'Cheap', sp_mid: 'Mid', sp_high: 'Expensive', spratings: 'Ratings', sprating: 'ratings', spoffer: 'Offer', spoffertext: 'Offer text', spcode: 'Code', sethide: 'Hide spot', setshow: 'Show spot', hidden_spot: 'hidden', seed: 'demo data', hide_rating: 'Hide rating', show_rating: 'Show rating', no_ratings: 'No ratings', clear_offer: 'Clear offer', nooffer: 'No offer', star: 'stars' });
+Object.assign(T.ar, { spots: 'أماكن المذاكرة', newspot: 'مكان جديد', spname: 'اسم المكان', sparea: 'المنطقة', spcity: 'المحافظة', spaddr: 'العنوان', sphours: 'المواعيد', spopen: 'يفتح', spclose: 'يقفل', splat: 'خط العرض', splng: 'خط الطول', spname_en: 'الاسم بالإنجليزي', spdesc_en: 'الوصف بالإنجليزي', spmap: 'لينك الخريطة', spdesc: 'الوصف', spwifi: 'واي فاي', sppower: 'كهرباء', spnoise: 'الصوت', sp_noise_quiet: 'هادي', sp_noise_moderate: 'متوسط', sp_noise_lively: 'فيه حركة', spprice: 'السعر', sp_free: 'مجاني', sp_cheap: 'رخيص', sp_mid: 'متوسط', sp_high: 'غالي', spratings: 'التقييمات', sprating: 'تقييم', spoffer: 'العرض', spoffertext: 'نص العرض', spcode: 'الكود', sethide: 'إخفاء المكان', setshow: 'إظهار المكان', hidden_spot: 'مخفي', seed: 'بيانات تجريبية', hide_rating: 'إخفاء التقييم', show_rating: 'إظهار التقييم', no_ratings: 'مفيش تقييمات', clear_offer: 'شيل العرض', nooffer: 'مفيش عرض', star: 'نجوم' });
+Object.assign(T.en, { spots: 'Study spots', newspot: 'New spot', spname: 'Place name', sparea: 'Area', spcity: 'Governorate', spaddr: 'Address', sphours: 'Hours', spopen: 'Opens', spclose: 'Closes', splat: 'Latitude', splng: 'Longitude', spname_en: 'English name', spdesc_en: 'English description', spmap: 'Map link', spdesc: 'Description', spwifi: 'Wi-Fi', sppower: 'Power sockets', spnoise: 'Noise', sp_noise_quiet: 'Quiet', sp_noise_moderate: 'Moderate', sp_noise_lively: 'Lively', spprice: 'Price', sp_free: 'Free', sp_cheap: 'Cheap', sp_mid: 'Mid', sp_high: 'Expensive', spratings: 'Ratings', sprating: 'ratings', spoffer: 'Offer', spoffertext: 'Offer text', spcode: 'Code', sethide: 'Hide spot', setshow: 'Show spot', hidden_spot: 'hidden', seed: 'demo data', hide_rating: 'Hide rating', show_rating: 'Show rating', no_ratings: 'No ratings', clear_offer: 'Clear offer', nooffer: 'No offer', star: 'stars' });
 function spotForm(sp) {
   const md = modal(`<h2>${sp ? t('edit') : t('newspot')}</h2>
     <label>${t('spname')}<input id="sn" maxlength="80" value="${esc(sp?.name)}"></label>
+    <label>${t('spname_en')}<input id="snen" dir="ltr" maxlength="80" value="${esc(sp?.name_en)}"></label>
     <label>${t('sparea')}<input id="sa" maxlength="60" value="${esc(sp?.area)}"></label>
     <label>${t('spcity')}<input id="sc" maxlength="60" value="${esc(sp?.city)}"></label>
     <label>${t('spaddr')}<input id="sd" maxlength="200" value="${esc(sp?.address)}"></label>
-    <label>${t('sphours')}<input id="sh" maxlength="80" value="${esc(sp?.hours)}"></label>
+    <div class="row"><label>${t('spopen')}<input id="sopen" type="time" dir="ltr" value="${esc((sp?.opens_at || '').slice(0, 5))}"></label>
+    <label>${t('spclose')}<input id="sclose" type="time" dir="ltr" value="${esc((sp?.closes_at || '').slice(0, 5))}"></label></div>
+    <div class="row"><label>${t('splat')}<input id="slat" dir="ltr" inputmode="decimal" maxlength="20" value="${esc(sp?.lat)}"></label>
+    <label>${t('splng')}<input id="slng" dir="ltr" inputmode="decimal" maxlength="20" value="${esc(sp?.lng)}"></label></div>
     <label>${t('spmap')}<input id="sm" dir="ltr" maxlength="300" value="${esc(sp?.map_url)}"></label>
     <label>${t('spnoise')}<select id="snz">${['quiet', 'moderate', 'lively'].map(x => `<option value="${x}" ${sp?.noise === x ? 'selected' : ''}>${t('sp_noise_' + x)}</option>`).join('')}</select></label>
     <label>${t('spprice')}<select id="spr">${['free', 'cheap', 'mid', 'high'].map(x => `<option value="${x}" ${sp?.price_range === x ? 'selected' : ''}>${t('sp_' + x)}</option>`).join('')}</select></label>
     <label><input id="sw" type="checkbox" ${!sp || sp.wifi ? 'checked' : ''}> ${t('spwifi')}</label>
     <label><input id="sp2" type="checkbox" ${!sp || sp.power ? 'checked' : ''}> ${t('sppower')}</label>
     <label>${t('spdesc')}<textarea id="sdesc" rows="3" maxlength="500">${esc(sp?.description)}</textarea></label>
+    <label>${t('spdesc_en')}<textarea id="sdescen" dir="ltr" rows="3" maxlength="500">${esc(sp?.description_en)}</textarea></label>
     <div class="row"><button id="sc2" class="sec">${t('cancel')}</button><button id="ssave">${t('save')}</button></div>`);
   md.querySelector('#sc2').onclick = () => md.remove();
   md.querySelector('#ssave').onclick = async () => {
     const v = id => md.querySelector('#' + id).value.trim();
-    const body = { name: v('sn'), area: v('sa'), city: v('sc'), address: v('sd'), hours: v('sh'), map_url: v('sm'), noise: v('snz'), price_range: v('spr'),
-      wifi: md.querySelector('#sw').checked, power: md.querySelector('#sp2').checked, description: v('sdesc') };
+    const body = { name: v('sn'), name_en: v('snen'), area: v('sa'), city: v('sc'), address: v('sd'), map_url: v('sm'), noise: v('snz'), price_range: v('spr'),
+      opens_at: v('sopen'), closes_at: v('sclose'), lat: v('slat'), lng: v('slng'),
+      wifi: md.querySelector('#sw').checked, power: md.querySelector('#sp2').checked,
+      description: v('sdesc'), description_en: v('sdescen') };
     try { await api('POST', '/spots' + (sp ? '/' + sp.id : ''), body); md.remove(); toast(t('save_ok')); render(); }
     catch (x) { toast(t('error')); }
   };
