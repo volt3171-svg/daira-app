@@ -1,0 +1,355 @@
+import 'package:flutter/material.dart';
+import '../widgets.dart';
+import '../glass_theme.dart';
+import '../strings.dart';
+
+/// شكل بروفايل الصديق. نفس البيانات في التلاتة، والفرق في الترتيب والتأكيد.
+enum FriendProfileStyle {
+  /// مرتب: الصورة في النص والاسم تحتها، والتفاصيل شرايط صغيرة، والأزرار تحت.
+  tidy,
+
+  /// كارت معلومات: كل حاجة جوه كارت واحد بعنوان وقيمة.
+  card,
+
+  /// أغنى: هيدر ملوّن وفيه الصورة والاسم، وتحته أرقام على شكل مربعات.
+  rich,
+}
+
+const _arMonths = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
+/// بروفايل أي حد غيرك: بياخد بياناته من get_user، والشكل بيتحدد من برّه.
+class FriendProfileView extends StatelessWidget {
+  const FriendProfileView({
+    super.key,
+    required this.u,
+    this.style = FriendProfileStyle.tidy,
+    this.onMessage,
+    this.onBlock,
+    this.onReport,
+  });
+
+  final Map<String, dynamic> u;
+  final FriendProfileStyle style;
+  final VoidCallback? onMessage;
+  final VoidCallback? onBlock;
+  final VoidCallback? onReport;
+
+  bool get blocked => u['blocked'] == true;
+  String get name => '${u['name'] ?? ''}'.trim();
+  String get username => '${u['username'] ?? ''}'.trim();
+  String get bio => '${u['bio'] ?? ''}'.trim();
+  String get city => '${u['city'] ?? ''}'.trim();
+  String get school => '${u['school'] ?? ''}'.trim();
+  int get points => (u['points'] as num?)?.toInt() ?? 0;
+  String get plan => '${u['plan'] ?? 'free'}'.trim();
+
+  /// «عضو من مارس ٢٠٢٦» من تاريخ إنشاء الحساب.
+  String get memberSince {
+    final d = DateTime.tryParse('${u['created_at'] ?? ''}');
+    if (d == null) return '';
+    return '${_arMonths[d.month - 1]} ${arNum(d.year)}';
+  }
+
+  String get planLabel => T(switch (plan) {
+        'plus' => 'adm_plan_plus',
+        'pro' => 'adm_plan_pro',
+        _ => 'adm_plan_free',
+      });
+
+  Color get planColor => switch (plan) {
+        'plus' => kMint,
+        'pro' => kAmber,
+        _ => kInk.withValues(alpha: 0.55),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: LayoutBuilder(builder: (c, box) {
+        final children = switch (style) {
+          FriendProfileStyle.tidy => _tidy(c),
+          FriendProfileStyle.card => _card(c),
+          FriendProfileStyle.rich => _rich(c),
+        };
+        // المحتوى بيتوسّط رأسياً عشان الشاشة ما تبقاش نصها فراغ.
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight - 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  // ---------------------------------------------------------------- شكل ١
+
+  List<Widget> _tidy(BuildContext context) {
+    final t = Theme.of(context);
+    return [
+      Center(child: DairaAvatar(photo: u['photo'], name: name, size: 84)),
+      const SizedBox(height: 12),
+      Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+      if (username.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text('\u200E@$username',
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.hintColor)),
+        ),
+      const SizedBox(height: 12),
+      Center(
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            if (city.isNotEmpty) _chip(Icons.location_on_rounded, city),
+            if (school.isNotEmpty) _chip(Icons.school_rounded, school),
+            _planBadge(),
+          ],
+        ),
+      ),
+      if (bio.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(bio, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor)),
+        ),
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: glassCardDecoration(context, 18),
+        child: Row(children: [
+          Expanded(child: _tile(context, T('fp_points'), '${arNum(points)}')),
+          Container(width: 1, height: 30, color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
+          if (memberSince.isNotEmpty) Expanded(child: _tile(context, T('member_since'), memberSince)),
+        ]),
+      ),
+      const SizedBox(height: 18),
+      ..._actions(context),
+    ];
+  }
+
+  // ---------------------------------------------------------------- شكل ٢
+
+  List<Widget> _card(BuildContext context) {
+    final t = Theme.of(context);
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        decoration: glassCardDecoration(context, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            DairaAvatar(photo: u['photo'], name: name, size: 64),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                if (username.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('\u200E@$username',
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.hintColor)),
+                  ),
+                const SizedBox(height: 6),
+                _planBadge(),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          if (city.isNotEmpty) _kv(context, Icons.location_on_rounded, T('fp_city'), city),
+          if (school.isNotEmpty) _kv(context, Icons.school_rounded, T('fp_school'), school),
+          _kv(context, Icons.stars_rounded, T('fp_points'), '${arNum(points)}'),
+          if (bio.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 6),
+              child: Text(bio, maxLines: 3, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, height: 1.55, color: t.hintColor)),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 18),
+      ..._actions(context),
+    ];
+  }
+
+  // ---------------------------------------------------------------- شكل ٣
+
+  List<Widget> _rich(BuildContext context) {
+    final t = Theme.of(context);
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [kMint.withValues(alpha: 0.22), kMint.withValues(alpha: 0.02)],
+          ),
+          border: Border.all(color: kMint.withValues(alpha: 0.28)),
+        ),
+        child: Column(children: [
+          Row(children: [
+            DairaAvatar(photo: u['photo'], name: name, size: 72),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                if (username.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('\u200E@$username',
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: t.hintColor)),
+                  ),
+                const SizedBox(height: 6),
+                _planBadge(),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: _stat(context, '${arNum(points)}', T('fp_points'))),
+            _vline(context),
+            Expanded(child: _stat(context, planLabel, T('fp_plan'))),
+            if (memberSince.isNotEmpty) ...[
+              _vline(context),
+              Expanded(child: _stat(context, memberSince, T('member_since'))),
+            ],
+          ]),
+          const SizedBox(height: 10),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (city.isNotEmpty) _chip(Icons.location_on_rounded, city),
+        if (school.isNotEmpty) _chip(Icons.school_rounded, school),
+      ]),
+      if (bio.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(bio, maxLines: 3, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor)),
+        ),
+      const SizedBox(height: 18),
+      ..._actions(context),
+    ];
+  }
+
+  // ---------------------------------------------------------------- قطع مشتركة
+
+  List<Widget> _actions(BuildContext context) {
+    final s = Theme.of(context);
+    return [
+      FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+        icon: const Icon(Icons.chat_rounded, size: 20),
+        label: Text(T('message'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        onPressed: blocked ? null : onMessage,
+      ),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(46),
+              foregroundColor: kPink,
+              side: BorderSide(color: kPink.withValues(alpha: 0.5)),
+            ),
+            icon: const Icon(Icons.block_rounded, size: 18),
+            label: Text(T(blocked ? 'unblock' : 'block'), maxLines: 1, overflow: TextOverflow.ellipsis),
+            onPressed: onBlock,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(46),
+              foregroundColor: s.hintColor,
+              side: BorderSide(color: s.hintColor.withValues(alpha: 0.35)),
+            ),
+            icon: const Icon(Icons.flag_rounded, size: 18),
+            label: Text(T('report'), maxLines: 1, overflow: TextOverflow.ellipsis),
+            onPressed: onReport,
+          ),
+        ),
+      ]),
+    ];
+  }
+
+  Widget _chip(IconData i, String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: kMint.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: kMint.withValues(alpha: 0.25)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(i, size: 15, color: kMint),
+          const SizedBox(width: 5),
+          Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  Widget _planBadge() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: planColor.withValues(alpha: plan == 'free' ? 0.10 : 0.16),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: planColor.withValues(alpha: 0.45)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.workspace_premium_rounded, size: 14, color: planColor),
+          const SizedBox(width: 4),
+          Text(planLabel,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: planColor)),
+        ]),
+      );
+
+  Widget _kv(BuildContext context, IconData i, String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(children: [
+          Icon(i, size: 17, color: kMint),
+          const SizedBox(width: 10),
+          Text(label, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
+          const Spacer(),
+          Flexible(
+            child: Text(value, textAlign: TextAlign.left, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+      );
+
+  Widget _tile(BuildContext context, String label, String value) => Column(children: [
+        Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
+      ]);
+
+  Widget _stat(BuildContext context, String value, String label) => Column(children: [
+        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+      ]);
+
+  Widget _vline(BuildContext context) =>
+      Container(width: 1, height: 26, color: Theme.of(context).dividerColor.withValues(alpha: 0.4));
+}
