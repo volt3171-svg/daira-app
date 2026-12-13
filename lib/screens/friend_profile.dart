@@ -45,8 +45,11 @@ class FriendProfileView extends StatelessWidget {
   String get bio => '${u['bio'] ?? ''}'.trim();
   String get city => '${u['city'] ?? ''}'.trim();
   String get school => '${u['school'] ?? ''}'.trim();
-  int get points => (u['points'] as num?)?.toInt() ?? 0;
-  String get plan => '${u['plan'] ?? 'free'}'.trim();
+  /// النقط والخطة وتاريخ العضوية بتيجي من السيرفر للأصدقاء أو لصاحب الحساب بس،
+  /// وغير كده بتبقى فاضية، فالشاشة بتخفي المربعات والبادج.
+  int? get points => (u['points'] as num?)?.toInt();
+  String get plan => '${u['plan'] ?? ''}'.trim();
+  bool get showStats => points != null || memberSince.isNotEmpty;
 
   /// «عضو من مارس ٢٠٢٦» من تاريخ إنشاء الحساب.
   String get memberSince {
@@ -129,16 +132,19 @@ class FriendProfileView extends StatelessWidget {
           child: Text(bio, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor)),
         ),
-      const SizedBox(height: 18),
-      Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: glassCardDecoration(context, 18),
-        child: Row(children: [
-          Expanded(child: _tile(context, T('fp_points'), '${arNum(points)}')),
-          Container(width: 1, height: 30, color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
-          if (memberSince.isNotEmpty) Expanded(child: _tile(context, T('member_since'), memberSince)),
-        ]),
-      ),
+      if (showStats) ...[
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: glassCardDecoration(context, 18),
+          child: Row(children: [
+            if (points != null) Expanded(child: _tile(context, T('fp_points'), '${arNum(points)}')),
+            if (points != null && memberSince.isNotEmpty)
+              Container(width: 1, height: 30, color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
+            if (memberSince.isNotEmpty) Expanded(child: _tile(context, T('member_since'), memberSince)),
+          ]),
+        ),
+      ],
       const SizedBox(height: 18),
       ..._actions(context),
     ];
@@ -175,7 +181,7 @@ class FriendProfileView extends StatelessWidget {
           const SizedBox(height: 6),
           if (city.isNotEmpty) _kv(context, Icons.location_on_rounded, T('fp_city'), city),
           if (school.isNotEmpty) _kv(context, Icons.school_rounded, T('fp_school'), school),
-          _kv(context, Icons.stars_rounded, T('fp_points'), '${arNum(points)}'),
+          if (points != null) _kv(context, Icons.stars_rounded, T('fp_points'), '${arNum(points)}'),
           if (bio.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 10, bottom: 6),
@@ -227,9 +233,9 @@ class FriendProfileView extends StatelessWidget {
           ]),
           const SizedBox(height: 14),
           Row(children: [
-            Expanded(child: _stat(context, '${arNum(points)}', T('fp_points'))),
-            _vline(context),
-            Expanded(child: _stat(context, planLabel, T('fp_plan'))),
+            if (points != null) Expanded(child: _stat(context, '${arNum(points)}', T('fp_points'))),
+            if (points != null) _vline(context),
+            if (plan.isNotEmpty) Expanded(child: _stat(context, planLabel, T('fp_plan'))),
             if (memberSince.isNotEmpty) ...[
               _vline(context),
               Expanded(child: _stat(context, memberSince, T('member_since'))),
@@ -312,7 +318,7 @@ class FriendProfileView extends StatelessWidget {
 
   Widget _planBadge({bool small = false}) {
     // الخطة المجانية مابتظهرش كبادج خالص، بلس وبرو بس.
-    if (plan == 'free') return const SizedBox.shrink();
+    if (plan.isEmpty || plan == 'free') return const SizedBox.shrink();
     return Container(
         padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 3 : 5),
         decoration: BoxDecoration(
