@@ -128,7 +128,7 @@ async function boot() {
     // لينك دعوة فيه كود بس (اللي جوه الـ QR): دعوة شغالة، مش رسالة خطأ.
     if (code) {
       card.innerHTML = `<p>${esc(T[lang].invited)}</p>`;
-      document.title = `${T[lang].invitedTitle} · دايرة`;
+      document.title = T[lang].invitedTitle;
     } else {
       card.innerHTML = `<p class="err">${esc(T[lang].notFound)}</p>`;
     }
