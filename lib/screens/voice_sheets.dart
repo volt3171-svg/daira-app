@@ -139,13 +139,23 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
     if (id == null || uploading.contains(note.id)) return;
     final s = context.read<AppState>();
     setState(() => uploading.add(note.id));
-    try {
-      await s.api.sendRoomVoice(id, note).timeout(const Duration(seconds: 40));
-      await removeVoiceDraft(note);
-      if (mounted) { setState(() => drafts.remove(note)); widget.onVoiceSent?.call(); }
-    } catch (_) {
-      // Keep the same draft so retries cannot duplicate it.
-    } finally { if (mounted) setState(() => uploading.remove(note.id)); }
+    Object? lastError;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        await s.api.sendRoomVoice(id, note).timeout(const Duration(seconds: 40));
+        await removeVoiceDraft(note);
+        if (mounted) { setState(() => drafts.remove(note)); widget.onVoiceSent?.call(); }
+        if (mounted) setState(() => uploading.remove(note.id));
+        return;
+      } catch (e) {
+        lastError = e;
+        if (attempt == 0) await Future<void>.delayed(const Duration(milliseconds: 700));
+      }
+    }
+    if (mounted) {
+      toast(context, '${T('voice_note_send_failed')}: ${s.err(lastError ?? '')}', kind: ToastKind.error);
+      setState(() => uploading.remove(note.id));
+    }
   }
 
   Widget _audio(Map<String, dynamic> note) {

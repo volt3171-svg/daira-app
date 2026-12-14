@@ -152,17 +152,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_readOnly || _uploading.contains(draft.id)) return;
     final st = context.read<AppState>();
     setState(() => _uploading.add(draft.id));
+    Object? lastError;
     try {
-      if (isGroup) await st.api.checkGroupSend(cid);
-      final row = await st.api.sendVoiceNote(cid, draft).timeout(const Duration(seconds: 40));
-      await removeVoiceDraft(draft);
-      if (!mounted) return;
-      setState(() {
-        if (!msgs.any((x) => x['id'] == row['id'])) msgs.add(row);
-        _drafts.removeWhere((d) => d.id == draft.id);
-      });
-    } catch (_) {
-      // The clip stays on this device and retry uses the original id.
+      // محاولتين: لو النت قطع لحظة الرفع، المحاولة التانية بتنقذ الرسالة.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          if (isGroup) await st.api.checkGroupSend(cid);
+          final row = await st.api.sendVoiceNote(cid, draft).timeout(const Duration(seconds: 40));
+          await removeVoiceDraft(draft);
+          if (!mounted) return;
+          setState(() {
+            if (!msgs.any((x) => x['id'] == row['id'])) msgs.add(row);
+            _drafts.removeWhere((d) => d.id == draft.id);
+          });
+          return;
+        } catch (e) {
+          lastError = e;
+          if (attempt == 0) await Future<void>.delayed(const Duration(milliseconds: 700));
+        }
+      }
+      // فشلت مرتين: نقول السبب الحقيقي بدل «جرّب تاني» من غير تفسير.
+      if (mounted) {
+        toast(context, '${T('voice_note_send_failed')}: ${st.err(lastError ?? '')}', kind: ToastKind.error);
+      }
     } finally {
       if (mounted) setState(() => _uploading.remove(draft.id));
     }
