@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../voice_notes.dart';
@@ -99,6 +100,7 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
   }
 
   Future<void> _start() async {
+    if (draftFolder == null) await _setupVoice();
     final folder = draftFolder;
     if (folder == null || capture.busy) return;
     if (widget.canRecord?.call() != true) {
@@ -108,6 +110,16 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
     holding = true;
     try {
       final recorded = await capture.start(folder, () => unawaited(_finish()));
+      if (!mounted) return;
+      if (capture.permissionDenied) {
+        final m = ScaffoldMessenger.maybeOf(context);
+        m?.showSnackBar(SnackBar(
+          content: Text(T('voice_note_mic_denied')),
+          action: SnackBarAction(label: T('settings'), onPressed: () => unawaited(openAppSettings())),
+        ));
+      } else if (capture.permissionGrantedNow && !holding) {
+        toast(context, T('voice_note_mic_ready'));
+      }
       if (recorded && (!holding || !mounted)) await _finish(cancel: true);
     } catch (_) { if (mounted) toast(context, T('voice_note_record_failed'), kind: ToastKind.error); }
   }
@@ -222,9 +234,11 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
           const SizedBox(width: 8),
           ValueListenableBuilder<TextEditingValue>(valueListenable: _c, builder: (_, input, __) => (draftFolder != null || widget.previewRecorder != null) && input.text.trim().isEmpty
             ? GestureDetector(onLongPressStart: (_) => unawaited(_start()),
+              behavior: HitTestBehavior.opaque,
               onLongPressMoveUpdate: (v) => capture.armCancel(v.offsetFromOrigin.distance > 55),
               onLongPressEnd: (_) => unawaited(_finish()), onLongPressCancel: () => unawaited(_finish(cancel: true)),
-              child: Tooltip(message: T('voice_note_hold'), child: Container(width: 44, height: 44, alignment: Alignment.center,
+              // من غير Tooltip: مستشعره للضغط المطوّل بيكسب الإيماءة والمايك ما بيسجّلش.
+              child: Semantics(label: T('voice_note_hold'), button: true, child: Container(width: 44, height: 44, alignment: Alignment.center,
                 decoration: const BoxDecoration(shape: BoxShape.circle, color: _green), child: const Icon(Icons.mic_rounded, color: Color(0xFF04241B)))))
             : GestureDetector(onTap: _send, child: Container(width: 44, height: 44, alignment: Alignment.center,
             decoration: const BoxDecoration(shape: BoxShape.circle, color: _green),

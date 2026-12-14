@@ -86,7 +86,9 @@ class VoiceCapture extends ChangeNotifier {
   bool recording = false,
       starting = false,
       stopping = false,
-      cancelArmed = false;
+      cancelArmed = false,
+      permissionDenied = false,
+      permissionGrantedNow = false;
   bool _disposed = false;
   bool get busy => recording || starting || stopping;
   Duration get elapsed => _clock.elapsed;
@@ -99,12 +101,18 @@ class VoiceCapture extends ChangeNotifier {
     if (_disposed || busy) return false;
     starting = true;
     cancelArmed = false;
+    permissionDenied = false;
+    permissionGrantedNow = false;
     try {
       final r = _recorder ??= AudioRecorder();
       if (!await r.hasPermission(request: false)) {
-        await r
-            .hasPermission(); // Permission is action-based; hold again after granting.
-        return false;
+        // First hold asks for the mic. If he grants it while his finger is
+        // still down, this same hold records instead of needing a second one.
+        if (!await r.hasPermission()) {
+          permissionDenied = true;
+          return false;
+        }
+        permissionGrantedNow = true;
       }
       if (_disposed || !starting) return false;
       _samples.clear();

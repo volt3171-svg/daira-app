@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
@@ -101,6 +102,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startVoice() async {
+    if (_readOnly || _voice.busy) return;
+    if (_voiceDir == null) await _loadVoiceDrafts(context.read<AppState>());
     final dir = _voiceDir;
     if (dir == null || !_holdingVoice || _readOnly || _voice.busy) return;
     if (RoomSession.active && !RoomSession.muted) {
@@ -110,10 +113,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     inputFocus.unfocus();
     try {
       final ok = await _voice.start(dir, () => unawaited(_finishVoice()));
+      if (!mounted) return;
+      if (_voice.permissionDenied) {
+        _micDeniedHint();
+      } else if (_voice.permissionGrantedNow && !_holdingVoice) {
+        toast(context, T('voice_note_mic_ready'));
+      }
       if (ok && (!_holdingVoice || !mounted)) await _finishVoice(cancel: true);
     } catch (_) {
       if (mounted) toast(context, T('voice_note_record_failed'), kind: ToastKind.error);
     }
+  }
+
+  /// المايك مرفوض: رسالة واضحة وزرار يفتح إعدادات التطبيق بدل ما الزرار يبقى ميّت.
+  void _micDeniedHint() {
+    final m = ScaffoldMessenger.maybeOf(context);
+    if (m == null) return;
+    m.showSnackBar(SnackBar(
+      content: Text(T('voice_note_mic_denied')),
+      action: SnackBarAction(label: T('settings'), onPressed: () => unawaited(openAppSettings())),
+    ));
   }
 
   Future<void> _finishVoice({bool cancel = false}) async {
@@ -570,7 +589,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         )) else ListenableBuilder(listenable: _voice, builder: (_, __) => ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
               onStickers: (context.read<AppState>().ent?['sticker'] == true) ? () => stickerSheet(context, sendSticker) : null,
               replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null),
-              voiceCapture: _voiceDir != null ? _voice : null,
+              voiceCapture: _voice,
               startVoice: () { _holdingVoice = true; unawaited(_startVoice()); },
               endVoice: () => unawaited(_finishVoice()),
               cancelVoice: () => unawaited(_finishVoice(cancel: true)),
@@ -797,14 +816,17 @@ class ChatComposer extends StatelessWidget {
             builder: (_, v, __) {
               final has = v.text.trim().isNotEmpty;
               if (!has && startVoice != null) return GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onLongPressStart: sending ? null : (_) => startVoice!(),
                 onLongPressMoveUpdate: (d) => voiceCapture?.armCancel(d.offsetFromOrigin.distance > 55),
                 onLongPressEnd: (_) => endVoice?.call(),
                 onLongPressCancel: cancelVoice,
-                child: Semantics(label: T('voice_note_hold'), button: true, child: Tooltip(message: T('voice_note_hold'), child: Container(
+                // من غير Tooltip: هو بيحطّ مستشعر ضغط مطوّل جواه وبيكسب الإيماءة
+                // فالمايك ما بيسجّلش خالص. الاسم للقارئ الشاشي في Semantics.
+                child: Semantics(label: T('voice_note_hold'), button: true, child: Container(
                   width: 44, height: 44, decoration: const BoxDecoration(color: kPrimary, shape: BoxShape.circle),
                   child: const Icon(Icons.mic_rounded, color: Colors.white),
-                ))),
+                )),
               );
               return PlaneSendButton(
                 size: 44, iconSize: 20,
