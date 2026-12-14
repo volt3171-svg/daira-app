@@ -57,9 +57,9 @@ class ProfileTab extends StatelessWidget {
             const SizedBox(height: 14),
             Center(child: GestureDetector(
                 onTap: () { final ph = '${me['photo'] ?? ''}'; if (ph.isNotEmpty) openImageViewer(context, ph, bucket: 'avatars'); },
-                child: DairaAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 95))),
+                child: DairaAvatar(photo: me['photo'], name: displayName(me), size: 95))),
             const SizedBox(height: 14),
-            Text('${me['name'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+            Text(displayName(me), textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
             if (where.isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 4),
                   child: Center(child: InkWell(
@@ -505,6 +505,7 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final name = TextEditingController(text: context.read<AppState>().me!['name']);
+  late final nameEn = TextEditingController(text: '${context.read<AppState>().me!['name_en'] ?? ''}');
   late final bio = TextEditingController(text: context.read<AppState>().me!['bio']);
   late final city = TextEditingController(text: context.read<AppState>().me!['city']);
   late final school = TextEditingController(text: context.read<AppState>().me!['school']);
@@ -526,7 +527,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final s = context.read<AppState>();
     setState(() => busy = true);
     try {
-      s.setMe(await s.api.updateProfile(name: name.text, bio: bio.text, city: city.text, school: school.text));
+      s.setMe(await s.api.updateProfile(name: name.text, nameEn: nameEn.text, bio: bio.text, city: city.text, school: school.text));
       if (mounted) { toast(context, s.t('saved'), kind: ToastKind.done); Navigator.pop(context); }
     } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
     if (mounted) setState(() => busy = false);
@@ -540,6 +541,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 18, backgroundColor: kPrimary, child: IconButton(padding: EdgeInsets.zero, onPressed: photo, icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white))))])),
       TextButton(onPressed: photo, child: Text(s.t('change_photo'))), const SizedBox(height: 8),
       TextField(controller: name, maxLength: 60, decoration: InputDecoration(labelText: s.t('name'), counterText: '')), const SizedBox(height: 12),
+      TextField(controller: nameEn, maxLength: 60, decoration: InputDecoration(labelText: s.t('name_en'), hintText: s.t('name_en_hint'), counterText: '')), const SizedBox(height: 12),
       TextField(controller: bio, maxLength: 200, maxLines: 3, decoration: InputDecoration(labelText: s.t('bio'))), const SizedBox(height: 12),
       TextField(controller: city, maxLength: 60, decoration: InputDecoration(labelText: s.t('city'), hintText: s.t('city_hint'), counterText: '', prefixIcon: const Icon(Icons.location_on_rounded))), const SizedBox(height: 12),
       TextField(controller: school, maxLength: 80, decoration: InputDecoration(labelText: s.t('school'), hintText: s.t('school_hint'), counterText: '', prefixIcon: const Icon(Icons.school_rounded))), const SizedBox(height: 20),

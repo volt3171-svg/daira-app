@@ -180,7 +180,7 @@ class Api {
   }
 
   Future<Map<String, dynamic>> me() async {
-    final p = await _run(() => sb.from('profiles').select('id,name,bio,city,school,photo,points,role,phone,email,username').eq('id', uid!).single());
+    final p = await _run(() => sb.from('profiles').select('id,name,name_en,bio,city,school,photo,points,role,phone,email,username').eq('id', uid!).single());
     return Map<String, dynamic>.from(p);
   }
 
@@ -1135,9 +1135,10 @@ class Api {
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<Map<String, dynamic>> updateProfile({String? name, String? bio, String? city, String? school}) async {
+  Future<Map<String, dynamic>> updateProfile({String? name, String? nameEn, String? bio, String? city, String? school}) async {
     final row = await sb.from('profiles').update({
       if (name != null) 'name': name,
+      if (nameEn != null) 'name_en': nameEn.trim().isEmpty ? null : nameEn.trim(),
       if (bio != null) 'bio': bio,
       if (city != null) 'city': city,
       if (school != null) 'school': school,

@@ -833,6 +833,8 @@ const _ar = {
   'voice_note_slide_cancel': 'حرّك صباعك عشان تلغي',
   'voice_note_release_cancel': 'سيب الزرار عشان تلغي',
   'ann_visible_now': 'إعلان مهم',
+  'name_en': 'الاسم بالإنجليزي (اختياري)',
+  'name_en_hint': 'مثال: Abdelrahman',
   'voice_note_mic_ready': 'المايك اتفعّل. اضغط مطوّل تاني عشان تسجّل.',
   'voice_note_mic_denied': 'التسجيل محتاج إذن المايك. افتح إعدادات التطبيق وفعّله.',
   'push_phone_settings': 'اسمح بالإشعارات على الموبايل',
@@ -2028,6 +2030,8 @@ const _en = {
   'voice_note_slide_cancel': 'Slide to cancel',
   'voice_note_release_cancel': 'Release to cancel',
   'ann_visible_now': 'Announcement',
+  'name_en': 'English name (optional)',
+  'name_en_hint': 'e.g. Abdelrahman',
   'voice_note_mic_ready': 'Microphone is on. Hold again to record.',
   'voice_note_mic_denied': 'Recording needs the microphone. Turn it on in app settings.',
   'push_phone_settings': 'Allow notifications on this phone',
@@ -2427,6 +2431,16 @@ String gLang = 'ar';
 /// Look up [k] in the language the app is showing now.
 
 String T(String k) => tr(gLang, k);
+
+/// الاسم اللي بيتعرض حسب لغة التطبيق: الإنجليزي لو متسجل، وإلا العربي، والعكس.
+/// أي مكان مش عنده الاسم الإنجليزي بيرجع للعربي عادي من غير ما يتكسر.
+String displayName(Map? m) {
+  if (m == null) return '';
+  final ar = '${m['name'] ?? ''}'.trim();
+  final en = '${m['name_en'] ?? ''}'.trim();
+  if (gLang == 'en') return en.isNotEmpty ? en : ar;
+  return ar.isNotEmpty ? ar : en;
+}
 
 /// Like [T] but fills {name} placeholders.
 String TP(String k, Map<String, Object?> args) {

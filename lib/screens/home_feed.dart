@@ -110,6 +110,7 @@ class _HomeTabState extends State<HomeTab> {
     final event = sum?['next_event'] as Map?;
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? T('good_morning') : T('good_evening');
+    final myName = displayName(s.me);
 
     final chal = (chals ?? []).cast<Map<String, dynamic>?>().firstWhere(
         (c) => ((c?['target_minutes'] as num?)?.toInt() ?? 0) > 0 && c?['my_done'] != true,
@@ -164,7 +165,8 @@ class _HomeTabState extends State<HomeTab> {
         // هيدر
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(greeting, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            Text(myName.isEmpty ? greeting : (gLang == 'en' ? '$greeting, $myName' : '$greeting، $myName'),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
             const DailyVerseLine(),
           ])),
