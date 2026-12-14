@@ -13,7 +13,7 @@ class AdminPlusScreen extends StatefulWidget {
 }
 
 class _AdminPlusScreenState extends State<AdminPlusScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs = TabController(length: 3, vsync: this);
   List<Map<String, dynamic>>? reqs;
   bool loading = true;
   String filter = 'pending';
@@ -175,6 +175,7 @@ class _AdminPlusScreenState extends State<AdminPlusScreen> with SingleTickerProv
         bottom: TabBar(controller: _tabs, tabs: [
           Tab(text: s.t('adm_tab_requests')),
           Tab(text: s.t('adm_tab_points')),
+          Tab(text: s.t('ann_tab')),
         ]),
       ),
       body: TabBarView(controller: _tabs, children: [
@@ -206,6 +207,7 @@ class _AdminPlusScreenState extends State<AdminPlusScreen> with SingleTickerProv
                     ))),
         ]),
         const _PointsTab(),
+        const _AnnouncementTab(),
       ]),
     );
   }
@@ -314,6 +316,138 @@ class _PointsTabState extends State<_PointsTab> {
                     ));
                   }),
         ),
+    ]);
+  }
+}
+
+/// تبويب الإعلان: السوبر أدمن بيكتب عنوان ونص، فيظهروا في الرئيسية لكل المستخدمين.
+/// الإيقاف بيرجّع الإعلان من غير ما يتمسح، والمسح بشريط تأكيد.
+class _AnnouncementTab extends StatefulWidget {
+  const _AnnouncementTab();
+  @override
+  State<_AnnouncementTab> createState() => _AnnouncementTabState();
+}
+
+class _AnnouncementTabState extends State<_AnnouncementTab> {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  List<Map<String, dynamic>>? items;
+  bool loading = true, publishing = false;
+  final Set<int> busy = {};
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  @override
+  void dispose() { _title.dispose(); _body.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>();
+    setState(() => loading = true);
+    try {
+      final r = await s.api.adminAnnouncements();
+      if (mounted) setState(() { items = r; loading = false; });
+    } catch (e) {
+      if (mounted) { setState(() => loading = false); toast(context, s.err(e), kind: ToastKind.error); }
+    }
+  }
+
+  Future<void> _publish() async {
+    final s = context.read<AppState>();
+    final title = _title.text.trim(), body = _body.text.trim();
+    if (title.isEmpty || body.isEmpty) {
+      toast(context, s.t('ann_required'), kind: ToastKind.error);
+      return;
+    }
+    setState(() => publishing = true);
+    try {
+      await s.api.publishAnnouncement(title, body);
+      if (!mounted) return;
+      _title.clear();
+      _body.clear();
+      FocusScope.of(context).unfocus();
+      toast(context, s.t('ann_published'), kind: ToastKind.done);
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => publishing = false);
+    }
+  }
+
+  Future<void> _toggle(Map<String, dynamic> a, bool v) async {
+    final s = context.read<AppState>();
+    final id = (a['id'] as num?)?.toInt();
+    if (id == null) return;
+    setState(() => busy.add(id));
+    try {
+      await s.api.setAnnouncementActive(id, v);
+      if (mounted) setState(() => a['active'] = v);
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => busy.remove(id));
+    }
+  }
+
+  Future<void> _delete(Map<String, dynamic> a) async {
+    final s = context.read<AppState>();
+    final id = (a['id'] as num?)?.toInt();
+    if (id == null) return;
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      content: Text('${a['title'] ?? ''}'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('delete'))),
+      ],
+    ));
+    if (ok != true) return;
+    setState(() => busy.add(id));
+    try {
+      await s.api.deleteAnnouncement(id);
+      if (!mounted) return;
+      toast(context, s.t('ann_deleted'), kind: ToastKind.done);
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => busy.remove(id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final list = items ?? const <Map<String, dynamic>>[];
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 24), children: [
+      TextField(controller: _title, maxLength: 120,
+        decoration: InputDecoration(labelText: s.t('ann_title_field'), counterText: '', border: const OutlineInputBorder())),
+      const SizedBox(height: 10),
+      TextField(controller: _body, minLines: 3, maxLines: 6, maxLength: 1000,
+        decoration: InputDecoration(labelText: s.t('ann_body_field'), counterText: '', alignLabelWithHint: true, border: const OutlineInputBorder())),
+      const SizedBox(height: 10),
+      FilledButton.icon(onPressed: publishing ? null : _publish,
+        icon: const Icon(Icons.campaign_rounded), label: Text(s.t('ann_publish'))),
+      const SizedBox(height: 18),
+      Text(s.t('ann_list'), style: const TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      if (loading) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: DairaLoader()))
+      else if (list.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: EmptyState(Icons.campaign_outlined, s.t('ann_empty')))
+      else for (final a in list) Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: Column(children: [
+        ListTile(
+          title: Text('${a['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('${a['body'] ?? ''}', maxLines: 3, overflow: TextOverflow.ellipsis),
+          trailing: busy.contains((a['id'] as num?)?.toInt())
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : IconButton(onPressed: () => _delete(a), icon: const Icon(Icons.delete_outline)),
+        ),
+        SwitchListTile(
+          dense: true,
+          title: Text(a['active'] == true ? s.t('ann_on') : s.t('ann_off'), style: const TextStyle(fontSize: 13)),
+          value: a['active'] == true,
+          onChanged: busy.contains((a['id'] as num?)?.toInt()) ? null : (v) => _toggle(a, v),
+        ),
+      ])))),
     ]);
   }
 }

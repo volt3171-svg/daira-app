@@ -568,6 +568,25 @@ class Api {
   Future<Map<String, dynamic>> adminUserDetail(String userId) async =>
       Map<String, dynamic>.from((await rpc('admin_user_detail', {'p_id': userId})) as Map);
 
+  // ---- إعلان مهم في الرئيسية: السوبر أدمن بينشر، وكل المستخدمين بيقروا
+  Future<Map<String, dynamic>?> activeAnnouncement() async {
+    final r = await rpc('active_announcement');
+    return r is Map ? Map<String, dynamic>.from(r) : null;
+  }
+
+  Future<Map<String, dynamic>> publishAnnouncement(String title, String body) async =>
+      Map<String, dynamic>.from((await rpc('publish_announcement', {'p_title': title, 'p_body': body})) as Map);
+
+  Future<List<Map<String, dynamic>>> adminAnnouncements() async {
+    final r = await rpc('list_announcements');
+    return (r as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> setAnnouncementActive(int id, bool active) =>
+      rpc('set_announcement_active', {'p_id': id, 'p_active': active});
+
+  Future<void> deleteAnnouncement(int id) => rpc('delete_announcement', {'p_id': id});
+
   // ---- المتجر بالنقاط
   /// المتجر بلغة التطبيق: أسماء ووصف المنتجات بتختار العربي أو الإنجليزي على السيرفر.
   Future<Map<String, dynamic>> storeList({String? lang}) async =>
