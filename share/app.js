@@ -21,6 +21,8 @@ const T = {
     free: 'مجاني', cheap: 'رخيص', mid: 'متوسط', high: 'غالي',
     school: 'المدرسة', live: 'شوف التفاصيل كاملة جوه التطبيق',
     notFound: 'اللينك ده مش شغال أو المحتوى اتشال.',
+    invited: 'انت متدعو على دايرة. نزّل التطبيق من الزرار اللي تحت، واكتب الكود وقت التسجيل.',
+    invitedTitle: 'دعوة على دايرة',
     tournament: 'بطولة', study: 'مذاكرة', meetup: 'تجمع', match: 'ماتش', event: 'فعالية', group: 'جروب', spot: 'مكان', profile: 'حساب'
   },
   en: {
@@ -33,6 +35,8 @@ const T = {
     free: 'Free', cheap: 'Cheap', mid: 'Mid', high: 'Expensive',
     school: 'School', live: 'See the full thing inside the app',
     notFound: 'This link is not working, or the content was removed.',
+    invited: "You're invited to Daira. Download the app below, then enter the code when you sign up.",
+    invitedTitle: 'Invite to Daira',
     tournament: 'Tournament', study: 'Study', meetup: 'Meetup', match: 'Match', event: 'Event', group: 'Group', spot: 'Place', profile: 'Profile'
   }
 };
@@ -121,7 +125,13 @@ function render(d) {
 async function boot() {
   const card = document.getElementById('card');
   if (!kind || !id) {
-    card.innerHTML = `<p class="err">${esc(T[lang].notFound)}</p>`;
+    // لينك دعوة فيه كود بس (اللي جوه الـ QR): دعوة شغالة، مش رسالة خطأ.
+    if (code) {
+      card.innerHTML = `<p>${esc(T[lang].invited)}</p>`;
+      document.title = `${T[lang].invitedTitle} · دايرة`;
+    } else {
+      card.innerHTML = `<p class="err">${esc(T[lang].notFound)}</p>`;
+    }
     return;
   }
   try {

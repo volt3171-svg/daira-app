@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../share_sheet.dart';
 import '../api.dart';
 import '../widgets.dart';
 
@@ -84,7 +85,7 @@ class _InviteScreenState extends State<InviteScreen> {
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
                 if (code.isNotEmpty)
                   Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                    child: QrImageView(data: code, version: QrVersions.auto, size: qrSize, backgroundColor: Colors.white,
+                    child: QrImageView(data: '$kShareBase?c=$code', version: QrVersions.auto, size: qrSize, backgroundColor: Colors.white,
                       eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
                       dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black))),
                 const SizedBox(height: 10),
