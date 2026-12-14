@@ -90,7 +90,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadVoiceDrafts(AppState st) async {
-    if (!voiceNotesSupported) return;
+    if (!voiceNotesEnabled) return;
     final user = st.me?['id'];
     if (user is! String || user.isEmpty) return;
     try {
@@ -601,10 +601,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         )) else ListenableBuilder(listenable: _voice, builder: (_, __) => ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
               onStickers: (context.read<AppState>().ent?['sticker'] == true) ? () => stickerSheet(context, sendSticker) : null,
               replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null),
-              voiceCapture: _voice,
-              startVoice: () { _holdingVoice = true; unawaited(_startVoice()); },
-              endVoice: () => unawaited(_finishVoice()),
-              cancelVoice: () => unawaited(_finishVoice(cancel: true)),
+              voiceCapture: voiceNotesEnabled ? _voice : null,
+              startVoice: voiceNotesEnabled ? () { _holdingVoice = true; unawaited(_startVoice()); } : null,
+              endVoice: voiceNotesEnabled ? () => unawaited(_finishVoice()) : null,
+              cancelVoice: voiceNotesEnabled ? () => unawaited(_finishVoice(cancel: true)) : null,
         )),
       ])),
     );

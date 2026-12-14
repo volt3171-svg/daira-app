@@ -14,6 +14,13 @@ const voiceNoteMaxBytes = 1048576;
 bool get voiceNotesSupported =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+/// مفتاح الرسايل الصوتية في نسخة النشر: التسجيل كله لسه في الكود، بس الزر
+/// والكارت مقفولين هنا. رجّعها true والتسجيل يرجع زي ما هو.
+const voiceNotesInBuild = false;
+
+/// الزر بيظهر لما الشرط ده يبقى true بس.
+bool get voiceNotesEnabled => voiceNotesInBuild && voiceNotesSupported;
+
 class VoiceDraft {
   VoiceDraft(this.id, this.path, this.durationMs, this.levels, this.replyTo);
   final String id, path;
