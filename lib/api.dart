@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
+import 'voice_notes.dart';
 import 'glass_theme.dart';
 
 /// Set at build time:
@@ -431,6 +432,25 @@ class Api {
 
   Future<Map<String, dynamic>> studyRoomNoteAdd(int room, String body) async =>
       Map<String, dynamic>.from((await rpc('study_room_note_add', {'p_room': room, 'p_body': body})) as Map);
+
+  Future<List<Map<String, dynamic>>> studyRoomVoiceList(int room) async {
+    final r = await rpc('study_room_voice_list', {'p_room': room}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> sendRoomVoice(int room, VoiceDraft draft) async {
+    final path = '$room/${uid!}_voice_${draft.id}.m4a';
+    final bytes = await File(draft.path).readAsBytes();
+    if (bytes.isEmpty || bytes.length > voiceNoteMaxBytes || draft.durationMs < 300 || draft.durationMs > voiceNoteMaxMs) {
+      throw ApiError('voice_note_too_large');
+    }
+    try {
+      await sb.storage.from('room-voice').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'audio/mp4'));
+    } on StorageException catch (e) {
+      if (e.statusCode != '409' && !e.message.toLowerCase().contains('already exists')) rethrow;
+    }
+    await rpc('study_room_voice_add', {'p_room': room, 'p_id': draft.id, 'p_ms': draft.durationMs, 'p_levels': draft.levels});
+  }
 
   Future<Map<String, dynamic>> studyRoomJoin(int room) async =>
       Map<String, dynamic>.from((await rpc('study_room_join', {'p_room': room})) as Map);
@@ -998,6 +1018,30 @@ class Api {
     return Map<String, dynamic>.from(row);
   }
 
+  Future<Map<String, dynamic>> sendVoiceNote(int cid, VoiceDraft draft) async {
+    final sender = uid!;
+    final file = File(draft.path);
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty || bytes.length > voiceNoteMaxBytes || draft.durationMs < 300 || draft.durationMs > voiceNoteMaxMs) {
+      throw ApiError('voice_note_too_large');
+    }
+    final path = '$cid/${sender}_voice_${draft.id}.m4a';
+    final existing = await sb.from('messages').select().eq('sender_id', sender).eq('voice_id', draft.id).maybeSingle();
+    if (existing != null) return Map<String, dynamic>.from(existing);
+    try {
+      await sb.storage.from('chat').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'audio/mp4'));
+    } on StorageException catch (e) {
+      if (e.statusCode != '409' && !e.message.toLowerCase().contains('already exists')) rethrow;
+    }
+    final row = await sb.from('messages').insert({
+      'conv_id': cid, 'sender_id': sender, 'text': '', 'file_path': path,
+      'file_size': bytes.length, 'file_name': 'voice-note.m4a', 'voice_id': draft.id,
+      'voice_ms': draft.durationMs, 'voice_levels': draft.levels,
+      if (draft.replyTo != null) 'reply_to': draft.replyTo,
+    }).select().single();
+    return Map<String, dynamic>.from(row);
+  }
+
   /// ستيكر: الرسالة بتشيل كود الستيكر بس، والسيرفر بيتشيك على الخطة قبل ما يقبلها.
   Future<Map<String, dynamic>> sendSticker(int convId, String code) async {
     final row = await sb.from('messages').insert({
@@ -1077,6 +1121,10 @@ class Api {
     final r = await rpc('list_groups', {'p_q': q, 'p_kind': kind}) as List;
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
+
+  Future<Map<String, dynamic>> signupSuggestions() async => Map<String, dynamic>.from(await rpc('signup_suggestions') as Map);
+
+  Future<void> joinSuggestedGroup(int id) async { await rpc('join_suggested_group', {'p_id': id}); }
 
   Future<dynamic> joinGroup(int cid) => rpc('join_group', {'p_cid': cid});
 
@@ -1165,6 +1213,13 @@ class AppState extends ChangeNotifier {
   final events = StreamController<Map<String, dynamic>>.broadcast();
 
   bool get loggedIn => me != null;
+
+  bool get needsSignupSuggestions => loggedIn && prefs.getBool('signup_suggestions_${_accountKey()}') == true;
+
+  Future<void> finishSignupSuggestions() async {
+    await prefs.remove('signup_suggestions_${_accountKey()}');
+    notifyListeners();
+  }
 
   /// شاشة الترحيب بتظهر مرة واحدة لكل مستخدم (العلامة محفوظة على السيرفر وعلى الجهاز).
   bool get needsWelcome {
@@ -1306,6 +1361,8 @@ class AppState extends ChangeNotifier {
         await api.sb.auth.signInWithPassword(email: _loginEmail(contact), password: b['password']);
       }
     } catch (e) { throw _wrap(e); }
+    final uid = api.uid;
+    if (uid != null) await prefs.setBool('signup_suggestions_$uid', true);
     await _enter();
   }
 

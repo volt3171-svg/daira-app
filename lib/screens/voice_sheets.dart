@@ -1,3 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:just_audio/just_audio.dart' show ProcessingState;
+import 'package:provider/provider.dart';
+import '../api.dart';
+import '../voice_notes.dart';
+import 'voice_note_controls.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets.dart';
@@ -46,20 +53,111 @@ class SheetFrame extends StatelessWidget {
 
 /// شيت المحادثة: رسايل الغرفة + خانة كتابة.
 class VoiceChatSheet extends StatefulWidget {
-  const VoiceChatSheet({super.key, required this.notes, required this.onSend, this.me = 'أنت'});
+  const VoiceChatSheet({super.key, required this.notes, required this.onSend, this.me = 'أنت', this.roomId, this.canRecord, this.onVoiceSent, this.previewAudio, this.previewRecorder});
   final List<Map<String, dynamic>> notes;
   final ValueChanged<String> onSend;
   final String me;
+  final int? roomId;
+  final bool Function()? canRecord;
+  final VoidCallback? onVoiceSent;
+  final Widget Function(Map<String, dynamic>)? previewAudio;
+  final Widget? previewRecorder;
   @override
   State<VoiceChatSheet> createState() => _VoiceChatSheetState();
 }
 
-class _VoiceChatSheetState extends State<VoiceChatSheet> {
+class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObserver {
+  final capture = VoiceCapture();
+  final playback = VoicePlayback();
+  Directory? draftFolder;
+  final drafts = <VoiceDraft>[];
+  final uploading = <String>{};
+  bool holding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_setupVoice());
+  }
+
+  Future<void> _setupVoice() async {
+    final id = widget.roomId;
+    if (id == null || !voiceNotesSupported) return;
+    final uid = context.read<AppState>().me?['id'];
+    if (uid is! String || uid.isEmpty) return;
+    try {
+      final folder = await voiceDraftFolder(uid, id, room: true);
+      final stored = await loadVoiceDrafts(folder);
+      if (mounted) setState(() { draftFolder = folder; drafts.addAll(stored); });
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && capture.busy) unawaited(_finish(cancel: true));
+  }
+
+  Future<void> _start() async {
+    final folder = draftFolder;
+    if (folder == null || capture.busy) return;
+    if (widget.canRecord?.call() != true) {
+      toast(context, T('room_voice_mute_first'));
+      return;
+    }
+    holding = true;
+    try {
+      final recorded = await capture.start(folder, () => unawaited(_finish()));
+      if (recorded && (!holding || !mounted)) await _finish(cancel: true);
+    } catch (_) { if (mounted) toast(context, T('voice_note_record_failed'), kind: ToastKind.error); }
+  }
+
+  Future<void> _finish({bool cancel = false}) async {
+    holding = false;
+    try {
+      final draft = await capture.finish(cancel: cancel || widget.canRecord?.call() != true);
+      if (draft == null || !mounted) return;
+      setState(() => drafts.add(draft));
+      await _upload(draft);
+    } catch (_) { if (mounted) toast(context, T('voice_note_record_failed'), kind: ToastKind.error); }
+  }
+
+  Future<void> _upload(VoiceDraft note) async {
+    final id = widget.roomId;
+    if (id == null || uploading.contains(note.id)) return;
+    final s = context.read<AppState>();
+    setState(() => uploading.add(note.id));
+    try {
+      await s.api.sendRoomVoice(id, note).timeout(const Duration(seconds: 40));
+      await removeVoiceDraft(note);
+      if (mounted) { setState(() => drafts.remove(note)); widget.onVoiceSent?.call(); }
+    } catch (_) {
+      // Keep the same draft so retries cannot duplicate it.
+    } finally { if (mounted) setState(() => uploading.remove(note.id)); }
+  }
+
+  Widget _audio(Map<String, dynamic> note) {
+    final path = '${note['voice_path']}';
+    final ms = (note['voice_ms'] as num).toInt();
+    final levels = (note['voice_levels'] as List? ?? const []).whereType<num>().map((v) => v.toDouble()).toList();
+    final s = context.read<AppState>();
+    return StreamBuilder<Duration>(stream: playback.player.positionStream, builder: (_, pos) => StreamBuilder(
+      stream: playback.player.playerStateStream, builder: (_, state) {
+        final active = playback.key == path;
+        return VoiceNotePlayer(duration: Duration(milliseconds: ms), position: active ? (pos.data ?? Duration.zero) : Duration.zero,
+          levels: levels, playing: active && state.data?.playing == true && state.data?.processingState != ProcessingState.completed,
+          onToggle: () async {
+            try { await playback.toggle(path, () => s.api.signedUrl('room-voice', path)); }
+            catch (_) { if (mounted) toast(context, T('voice_note_play_failed'), kind: ToastKind.error); }
+          });
+      }));
+  }
+
   final _c = TextEditingController();
   final _scroll = ScrollController();
 
   @override
-  void dispose() { _c.dispose(); _scroll.dispose(); super.dispose(); }
+  void dispose() { WidgetsBinding.instance.removeObserver(this); capture.dispose(); playback.dispose(); _c.dispose(); _scroll.dispose(); super.dispose(); }
 
   void _send() {
     final t = _c.text.trim();
@@ -81,7 +179,7 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> {
         : ListView.builder(controller: _scroll, shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             itemCount: widget.notes.length, itemBuilder: (c, i) {
               final n = widget.notes[i];
-              final mine = '${n['user_id'] ?? ''}' == 'me';
+              final mine = n['me'] == true || '${n['user_id'] ?? ''}' == 'me';
               return Padding(padding: const EdgeInsets.only(top: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Text('${n['name'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold)),
@@ -92,9 +190,25 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> {
                 Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(color: mine ? const Color(0x2E1FB386) : const Color(0x14FFFFFF),
                     borderRadius: BorderRadius.circular(14)),
-                  child: Text('${n['body'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, height: 1.45, letterSpacing: 0, color: _ink))),
+                  child: (widget.previewAudio != null || voiceNotesSupported) && n['voice_ms'] is num && n['voice_path'] != null
+                    ? SizedBox(width: 200, child: widget.previewAudio?.call(n) ?? _audio(n))
+                    : Text('${n['body'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, height: 1.45, letterSpacing: 0, color: _ink))),
               ]));
             })),
+      for (final draft in drafts) Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        if (uploading.contains(draft.id)) Padding(padding: const EdgeInsets.all(10), child: Text(T('voice_note_sending')))
+        else ...[
+          IconButton(tooltip: T('cancel'), onPressed: () async { await removeVoiceDraft(draft); if (mounted) setState(() => drafts.remove(draft)); }, icon: const Icon(Icons.close)),
+          TextButton.icon(onPressed: () => _upload(draft), icon: const Icon(Icons.refresh), label: Text(T('voice_note_retry'))),
+        ],
+      ]),
+      if (widget.previewRecorder != null) widget.previewRecorder!,
+      ListenableBuilder(listenable: capture, builder: (_, __) => capture.recording ? Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(children: [
+          VoiceRecordingStrip(elapsed: capture.elapsed, levels: capture.waveform, onCancel: () => unawaited(_finish(cancel: true))),
+          Text(T(capture.cancelArmed ? 'voice_note_release_cancel' : 'voice_note_slide_cancel'), style: const TextStyle(color: _dim, fontSize: 12)),
+        ]),
+      ) : const SizedBox.shrink()),
       Container(padding: EdgeInsets.fromLTRB(16, 10, 16, 10 + MediaQuery.paddingOf(context).bottom),
         decoration: const BoxDecoration(color: Color(0xFF141922), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         child: Row(children: [
@@ -106,9 +220,15 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)))),
           const SizedBox(width: 8),
-          GestureDetector(onTap: _send, child: Container(width: 44, height: 44, alignment: Alignment.center,
+          ValueListenableBuilder<TextEditingValue>(valueListenable: _c, builder: (_, input, __) => (draftFolder != null || widget.previewRecorder != null) && input.text.trim().isEmpty
+            ? GestureDetector(onLongPressStart: (_) => unawaited(_start()),
+              onLongPressMoveUpdate: (v) => capture.armCancel(v.offsetFromOrigin.distance > 55),
+              onLongPressEnd: (_) => unawaited(_finish()), onLongPressCancel: () => unawaited(_finish(cancel: true)),
+              child: Tooltip(message: T('voice_note_hold'), child: Container(width: 44, height: 44, alignment: Alignment.center,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: _green), child: const Icon(Icons.mic_rounded, color: Color(0xFF04241B)))))
+            : GestureDetector(onTap: _send, child: Container(width: 44, height: 44, alignment: Alignment.center,
             decoration: const BoxDecoration(shape: BoxShape.circle, color: _green),
-            child: const Icon(Icons.send_rounded, size: 20, color: Color(0xFF04241B), textDirection: TextDirection.ltr))),
+            child: const Icon(Icons.send_rounded, size: 20, color: Color(0xFF04241B), textDirection: TextDirection.ltr)))),
         ])),
     ]));
   }

@@ -51,6 +51,8 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   Timer? _poll;
   Map<String, dynamic> _detail = const {};
   List<Map<String, dynamic>> _notes = const [];
+  final _chatUpdates = ValueNotifier<List<Map<String, dynamic>>>(const []);
+  bool _chatOpen = false;
   int _lastSeen = 0;
   int _unread = 0;
   final List<_Float> _floats = [];
@@ -79,6 +81,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     _poll?.cancel();
     _events?.dispose();
     // المكالمة بتكمل شغالة لو الشاشة اتقفلت، والقفل الحقيقي في _leave.
+    _chatUpdates.dispose();
     super.dispose();
   }
 
@@ -87,17 +90,22 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     final s = context.read<AppState>();
     try {
       final d = await s.api.studyRoomDetail(widget.roomId);
+      Map<dynamic, Map<String, dynamic>> audio = {};
+      if (_chatOpen) {
+        try { audio = {for (final v in await s.api.studyRoomVoiceList(widget.roomId)) v['id']: v}; } catch (_) {}
+      }
       if (!mounted) return;
       final notes = ((d['notes'] as List?) ?? const []).cast<Map>().map((e) {
         final m = Map<String, dynamic>.from(e);
         m['time'] = _hmt('${m['at'] ?? m['created_at'] ?? ''}');
         m['name'] = '${m['name'] ?? 'عضو'}';
-        return m;
+        return {...m, ...?audio[m['id']]};
       }).toList().reversed.toList();
       final newest = notes.isEmpty ? 0 : (notes.last['id'] as num).toInt();
       setState(() {
         _detail = d;
         _notes = notes;
+        if (_chatOpen) _chatUpdates.value = notes;
         if (first) { _lastSeen = newest; _unread = 0; }
         else if (newest > _lastSeen) { _unread += notes.where((n) => (n['id'] as num).toInt() > _lastSeen).length; }
       });
@@ -229,12 +237,24 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       ));
   }
 
-  void _openChat() {
+  Future<void> _openChat() async {
+    if (_chatOpen) return;
     setState(() { _unread = 0; _lastSeen = _notes.isEmpty ? 0 : (_notes.last['id'] as num).toInt(); });
-    _sheet(StatefulBuilder(builder: (c, setSheet) => VoiceChatSheet(
-      notes: _notes,
-      onSend: (t) { _sendNote(t); setSheet(() {}); },
-    )));
+    _chatOpen = true;
+    _chatUpdates.value = _notes;
+    unawaited(_loadDetail());
+    try {
+      await showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+        builder: (context) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: ValueListenableBuilder(valueListenable: _chatUpdates, builder: (_, notes, __) => VoiceChatSheet(
+            notes: notes, roomId: widget.roomId, onSend: _sendNote,
+            canRecord: () => RoomSession.matches(widget.roomId) && RoomSession.muted,
+            onVoiceSent: () { if (mounted) unawaited(_loadDetail()); },
+          )),
+        ));
+    } finally {
+      _chatOpen = false;
+    }
   }
 
   void _openReact() => _sheet(VoiceReactionsSheet(onPick: (e) { Navigator.maybePop(context); _react(e); }));

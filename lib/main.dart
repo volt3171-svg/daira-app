@@ -8,6 +8,7 @@ import 'api.dart';
 import 'push.dart';
 import 'screens/auth.dart';
 import 'screens/push_permission.dart';
+import 'screens/signup_suggestions.dart';
 import 'screens/home.dart';
 import 'screens/ai.dart';
 import 'screens/people.dart';
@@ -76,7 +77,7 @@ void main() {
     final nav = navKey.currentState;
     final event = pendingPush;
     final uid = pushUser;
-    if (routingPush || event == null || uid == null || nav == null || st.needsWelcome) return;
+    if (routingPush || event == null || uid == null || nav == null || st.needsWelcome || st.needsSignupSuggestions) return;
     pendingPush = null;
     if (!forActiveAccount(event)) return;
     routingPush = true;
@@ -107,7 +108,7 @@ void main() {
   Future<void> maybeAskForPush() async {
     final uid = pushUser;
     final nav = navKey.currentState;
-    if (uid == null || nav == null || st.needsWelcome || checkingPermission ||
+    if (uid == null || nav == null || st.needsWelcome || st.needsSignupSuggestions || checkingPermission ||
         st.me?['notif_enabled'] == false || !PushService.supported) return;
     final key = 'daira_push_prompt_seen_$uid';
     if (st.prefs.getBool(key) == true) return;
@@ -254,7 +255,9 @@ class LammetnaApp extends StatelessWidget {
               ? const AuthScreen()
               : s.needsWelcome
                   ? const WelcomeScreen()
-                  : _debugScreen(push),
+                  : s.needsSignupSuggestions
+                    ? const LiveSignupSuggestions()
+                    : _debugScreen(push),
     );
   }
 }

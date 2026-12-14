@@ -6,9 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:just_audio/just_audio.dart' show ProcessingState;
 import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
+import '../voice_notes.dart';
+import '../room_session.dart';
+import 'voice_note_controls.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
 import 'message_actions.dart';
@@ -71,7 +75,98 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
+  final _voice = VoiceCapture();
+  final _player = VoicePlayback();
+  final _drafts = <VoiceDraft>[];
+  final _uploading = <String>{};
+  Directory? _voiceDir;
+  bool _holdingVoice = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _voice.busy) unawaited(_finishVoice(cancel: true));
+  }
+
+  Future<void> _loadVoiceDrafts(AppState st) async {
+    if (!voiceNotesSupported) return;
+    final user = st.me?['id'];
+    if (user is! String || user.isEmpty) return;
+    try {
+      final dir = await voiceDraftFolder(user, cid);
+      final drafts = await loadVoiceDrafts(dir);
+      if (!mounted) return;
+      setState(() { _voiceDir = dir; _drafts.addAll(drafts); });
+    } catch (_) {}
+  }
+
+  Future<void> _startVoice() async {
+    final dir = _voiceDir;
+    if (dir == null || !_holdingVoice || _readOnly || _voice.busy) return;
+    if (RoomSession.active && !RoomSession.muted) {
+      toast(context, T('room_voice_mute_first'));
+      return;
+    }
+    inputFocus.unfocus();
+    try {
+      final ok = await _voice.start(dir, () => unawaited(_finishVoice()));
+      if (ok && (!_holdingVoice || !mounted)) await _finishVoice(cancel: true);
+    } catch (_) {
+      if (mounted) toast(context, T('voice_note_record_failed'), kind: ToastKind.error);
+    }
+  }
+
+  Future<void> _finishVoice({bool cancel = false}) async {
+    final replyingTo = (replyTo?['id'] as num?)?.toInt();
+    _holdingVoice = false;
+    try {
+      final draft = await _voice.finish(cancel: cancel || _readOnly, replyTo: replyingTo);
+      if (draft == null || !mounted) return;
+      setState(() { _drafts.add(draft); if (replyTo?['id'] == replyingTo) replyTo = null; });
+      await _sendVoice(draft);
+    } catch (_) {
+      if (mounted) toast(context, T('voice_note_record_failed'), kind: ToastKind.error);
+    }
+  }
+
+  Future<void> _sendVoice(VoiceDraft draft) async {
+    if (_readOnly || _uploading.contains(draft.id)) return;
+    final st = context.read<AppState>();
+    setState(() => _uploading.add(draft.id));
+    try {
+      if (isGroup) await st.api.checkGroupSend(cid);
+      final row = await st.api.sendVoiceNote(cid, draft).timeout(const Duration(seconds: 40));
+      await removeVoiceDraft(draft);
+      if (!mounted) return;
+      setState(() {
+        if (!msgs.any((x) => x['id'] == row['id'])) msgs.add(row);
+        _drafts.removeWhere((d) => d.id == draft.id);
+      });
+    } catch (_) {
+      // The clip stays on this device and retry uses the original id.
+    } finally {
+      if (mounted) setState(() => _uploading.remove(draft.id));
+    }
+  }
+
+  Widget _voicePlayer(Map<String, dynamic> m, {required bool mine}) {
+    final path = '${m['file_path']}';
+    final length = (m['voice_ms'] as num).toInt();
+    final bins = (m['voice_levels'] as List? ?? const []).whereType<num>().map((v) => v.toDouble()).toList();
+    if (!voiceNotesSupported) return Text(T('voice_note_label'));
+    final st = context.read<AppState>();
+    return StreamBuilder<Duration>(stream: _player.player.positionStream, builder: (_, pos) =>
+      StreamBuilder(stream: _player.player.playerStateStream, builder: (_, playback) {
+        final active = _player.key == path;
+        return VoiceNotePlayer(duration: Duration(milliseconds: length), position: active ? (pos.data ?? Duration.zero) : Duration.zero,
+          levels: bins, fillOnAccent: mine, playing: active && playback.data?.playing == true && playback.data?.processingState != ProcessingState.completed,
+          onToggle: () async {
+            try { await _player.toggle(path, () => st.api.signedUrl('chat', path)); }
+            catch (_) { if (mounted) toast(context, T('voice_note_play_failed'), kind: ToastKind.error); }
+          });
+      }));
+  }
+
   String? _friendBanner;
   String _friendOther = '';
   bool _friendBusy = false;
@@ -143,6 +238,8 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadVoiceDrafts(context.read<AppState>()));
     if (widget.draft != null && widget.draft!.trim().isNotEmpty) input.text = widget.draft!;
     final s = context.read<AppState>();
     sub = s.events.stream.listen((e) {
@@ -186,7 +283,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   @override
-  void dispose() { inputFocus.dispose(); sub?.cancel(); typingTimer?.cancel(); scroll.dispose(); super.dispose(); }
+  void dispose() { WidgetsBinding.instance.removeObserver(this); _voice.dispose(); _player.dispose(); input.dispose(); inputFocus.dispose(); sub?.cancel(); typingTimer?.cancel(); scroll.dispose(); super.dispose(); }
 
   Future<void> load() async {
     final s = context.read<AppState>();
@@ -444,7 +541,7 @@ class _ChatScreenState extends State<ChatScreen> {
             final when = DateTime.tryParse('${m['created_at'] ?? ''}')?.toLocal();
             final prevWhen = prev == null ? null : DateTime.tryParse('${prev['created_at'] ?? ''}')?.toLocal();
             final newDay = when != null && (prevWhen == null || !chatSameDay(when, prevWhen));
-            final row = Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onReact: (e) => _react(m, e), onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
+            final row = Bubble(m: m, voicePlayer: m['voice_ms'] is num && m['file_path'] != null ? _voicePlayer(m, mine: mine) : null, mine: mine, showName: showName, readUpTo: _readUpTo, onReact: (e) => _react(m, e), onLong: () => messageMenu(m, mine), onLongRect: (r) => messageMenu(m, mine, r, showName));
             if (!newDay) return row;
             return Column(children: [ChatDayChip(when: when), row]);
           })),
@@ -456,15 +553,28 @@ class _ChatScreenState extends State<ChatScreen> {
             onAction: _friendOther.isEmpty ? null : _sendFriendRequest,
             onClose: () => setState(() => _friendBanner = null),
           ),
+        for (final draft in _drafts) Align(alignment: AlignmentDirectional.centerEnd,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), child: Card(child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (_uploading.contains(draft.id)) Padding(padding: const EdgeInsets.all(10), child: Text(T('voice_note_sending')))
+            else ...[
+              IconButton(tooltip: T('cancel'), onPressed: () async { await removeVoiceDraft(draft); if (mounted) setState(() => _drafts.remove(draft)); }, icon: const Icon(Icons.close)),
+              Flexible(child: TextButton.icon(onPressed: _readOnly ? null : () => _sendVoice(draft), icon: const Icon(Icons.refresh), label: Text(T('voice_note_retry')))),
+            ],
+          ])))),
         if (_readOnly) SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             const Icon(Icons.lock_outline_rounded, size: 16), const SizedBox(width: 8),
             Flexible(child: Text(s.t('group_admins_only_notice'), textAlign: TextAlign.center)),
           ]),
-        )) else ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
+        )) else ListenableBuilder(listenable: _voice, builder: (_, __) => ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
               onStickers: (context.read<AppState>().ent?['sticker'] == true) ? () => stickerSheet(context, sendSticker) : null,
-              replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null)),
+              replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null),
+              voiceCapture: _voiceDir != null ? _voice : null,
+              startVoice: () { _holdingVoice = true; unawaited(_startVoice()); },
+              endVoice: () => unawaited(_finishVoice()),
+              cancelVoice: () => unawaited(_finishVoice(cancel: true)),
+        )),
       ])),
     );
   }
@@ -617,7 +727,9 @@ class ChatComposer extends StatelessWidget {
   final Map<String, dynamic>? replyTo;
   final VoidCallback? onCancelReply;
   final FocusNode? focus;
-  const ChatComposer({super.key, required this.controller, required this.sending, required this.hint, required this.onPick, required this.onSend, this.onStickers, this.replyTo, this.onCancelReply, this.focus});
+  final VoiceCapture? voiceCapture;
+  final VoidCallback? startVoice, endVoice, cancelVoice;
+  const ChatComposer({super.key, required this.controller, required this.sending, required this.hint, required this.onPick, required this.onSend, this.onStickers, this.replyTo, this.onCancelReply, this.focus, this.voiceCapture, this.startVoice, this.endVoice, this.cancelVoice});
 
   @override
   Widget build(BuildContext context) {
@@ -628,6 +740,10 @@ class ChatComposer extends StatelessWidget {
       decoration: BoxDecoration(color: dark ? const Color(0xFF14161F) : Colors.white, border: Border(top: BorderSide(color: line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (replyTo != null) _ReplyBar(m: replyTo!, onCancel: onCancelReply),
+        if (voiceCapture?.recording == true) Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), child: Column(children: [
+          VoiceRecordingStrip(elapsed: voiceCapture!.elapsed, levels: voiceCapture!.waveform, onCancel: cancelVoice ?? () {}),
+          Text(T(voiceCapture!.cancelArmed ? 'voice_note_release_cancel' : 'voice_note_slide_cancel'), style: const TextStyle(fontSize: 12)),
+        ])),
         SafeArea(top: false, child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -680,6 +796,16 @@ class ChatComposer extends StatelessWidget {
             valueListenable: controller,
             builder: (_, v, __) {
               final has = v.text.trim().isNotEmpty;
+              if (!has && startVoice != null) return GestureDetector(
+                onLongPressStart: sending ? null : (_) => startVoice!(),
+                onLongPressMoveUpdate: (d) => voiceCapture?.armCancel(d.offsetFromOrigin.distance > 55),
+                onLongPressEnd: (_) => endVoice?.call(),
+                onLongPressCancel: cancelVoice,
+                child: Semantics(label: T('voice_note_hold'), button: true, child: Tooltip(message: T('voice_note_hold'), child: Container(
+                  width: 44, height: 44, decoration: const BoxDecoration(color: kPrimary, shape: BoxShape.circle),
+                  child: const Icon(Icons.mic_rounded, color: Colors.white),
+                ))),
+              );
               return PlaneSendButton(
                 size: 44, iconSize: 20,
                 active: has, inactiveColor: fieldBg,
@@ -760,6 +886,7 @@ List<MapEntry<String, int>> _rxList(Map<String, dynamic> m, String? uid) {
 
 class Bubble extends StatelessWidget {
   final Map<String, dynamic> m;
+  final Widget? voicePlayer;
   final bool mine, showName;
   final int? readUpTo;
   final VoidCallback onLong;
@@ -767,7 +894,7 @@ class Bubble extends StatelessWidget {
   /// تنزيل الملف من الرسالة. لو مش متمرر بيستخدم التنزيل الحقيقي.
   final Future<void> Function(Map<String, dynamic>)? onFileDownload;
   final void Function(String emoji)? onReact;
-  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact, this.onFileDownload});
+  const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact, this.onFileDownload, this.voicePlayer});
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -830,7 +957,8 @@ class Bubble extends StatelessWidget {
                         bottomStart: Radius.zero, bottomEnd: Radius.zero),
                         child: SignedImage(bucket: 'chat', path: m['image'], cacheWidth: 700, fit: BoxFit.scaleDown,
                             fallback: SizedBox(width: thumbW, height: 140, child: const Icon(Icons.image_rounded)))))),
-            if (m['file_path'] != null && m['deleted'] != true) Padding(padding: cap,
+            if (voicePlayer != null && m['deleted'] != true) SizedBox(width: 216, child: voicePlayer!)
+            else if (m['file_path'] != null && m['deleted'] != true) Padding(padding: cap,
                 child: FileBlock(
                   name: '${m['file_name'] ?? 'ملف'}',
                   bytes: m['file_size'] as num?,
