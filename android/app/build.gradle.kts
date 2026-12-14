@@ -74,9 +74,9 @@ android {
                 }
                 signingConfigs.getByName("debug")
             }
-            // R8 gets the Gradle daemon killed on a 2 GB box; a private app does not need shrinking.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

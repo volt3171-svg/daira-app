@@ -1,7 +1,7 @@
 name: app
 description: "Daira - private youth community app"
 publish_to: 'none'
-version: 1.0.0+157
+version: 1.0.0+158
 
 environment:
   sdk: ^3.9.0
@@ -46,7 +46,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/
+    - assets/assistant_avatar.png
+    - assets/daily_messages.json
+    - assets/tanzil-license.txt
     - assets/stickers/
   shaders:
     - shaders/glass_rim.frag
