@@ -1279,7 +1279,18 @@ class AppState extends ChangeNotifier {
           _connect();
           refreshConvs();
         } on ApiError catch (e) {
-          if (e.code != 'network') await logout(notify: false);
+          if (e.code != 'network') {
+            final u = api.sb.auth.currentUser;
+            final prov = u?.appMetadata['provider']?.toString() ?? '';
+            if (prov == 'google') {
+              // حساب جوجل لسه من غير ملف: منسجلش خروج، بنكمّل من الشاشة.
+              googleInvite = prefs.getString('google_invite') ?? '';
+              googleName = prefs.getString('google_name') ?? '';
+              googlePending = true;
+            } else {
+              await logout(notify: false);
+            }
+          }
         }
       }
       const demo = String.fromEnvironment('DEMO_LOGIN');
@@ -1347,54 +1358,109 @@ class AppState extends ChangeNotifier {
   }
 
   /// b: invite, name, password, and email or phone
-  /// كود الدعوة اللي اتكتب قبل ما الشخص يدوس على جوجل، بنكمله بعد الرجوع.
+  /// كود الدعوة والاسم اللي اتكتبوا قبل ما الشخص يدوس على جوجل، بنكمّل بيهم بعد الرجوع.
   String googleInvite = '';
+  String googleName = '';
 
-  /// التسجيل بحساب جوجل: بنطلع للمتصفح، والرجوع على kGoogleRedirect.
-  Future<void> googleSignIn({String invite = ''}) async {
+  /// حساب جوجل اتأكد بس ملفه لسه مش موجود (كود أو اسم ناقص، أو كود غلط).
+  bool googlePending = false;
+  String? googleError;
+
+  /// التسجيل بحساب جوجل: بيطلع للمتصفح ويرجع على kGoogleRedirect.
+  Future<void> googleSignIn({String invite = '', String name = ''}) async {
     if (!kConfigured) throw ApiError('network');
     googleInvite = invite.trim();
-    // بنحفظ الكود، لأن أندرويد ممكن يقفل التطبيق والمتصفح مفتوح.
-    try { await prefs.setString('google_invite', googleInvite); } catch (_) {}
+    googleName = name.trim();
+    // بنحفظهم، لأن أندرويد ممكن يقفل التطبيق والمتصفح مفتوح.
+    try {
+      await prefs.setString('google_invite', googleInvite);
+      await prefs.setString('google_name', googleName);
+    } catch (_) {}
     await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
   }
 
-  /// الرجوع من جوجل: بنستنى الجلسة، ولو ده حساب جديد بنكمّل ملفه بكود الدعوة.
+  /// الرجوع من جوجل: بناخد اللينك بنفسنا، وبنكمّل الملف بكود الدعوة والاسم.
   /// بترجع كود الخطأ، أو null لو دخل خلاص.
-  Future<String?> finishGoogle() async {
+  Future<String?> finishGoogle([Uri? link]) async {
     if (!kConfigured) return 'network';
+    if (link != null) {
+      // الكود بيتصرف هنا. لو السيرفر صرفه قبل كده، الخطأ بيتجاهل والجلسة بتتقرأ زي ما هي.
+      try { await api.sb.auth.getSessionFromUrl(link); } catch (_) {}
+    }
     var waited = 0;
-    while (api.sb.auth.currentSession == null && waited < 60) {
+    while (api.sb.auth.currentSession == null && waited < 40) {
       await Future.delayed(const Duration(milliseconds: 250));
       waited++;
     }
-    final user = api.sb.auth.currentUser;
-    if (api.sb.auth.currentSession == null || user == null) return 'google_failed';
-    final meta = user.userMetadata ?? const <String, dynamic>{};
-    var nm = (meta['full_name'] ?? meta['name'] ?? '').toString().trim();
-    if (nm.isEmpty) nm = (user.email ?? '').split('@').first;
-    if (nm.length > 60) nm = nm.substring(0, 60);
+    if (api.sb.auth.currentSession == null) return 'google_failed';
+    final uid = api.sb.auth.currentUser?.id;
+    if (uid == null) return 'google_failed';
     bool exists;
     try {
-      exists = await api.sb.from('profiles').select('id').eq('id', user.id).maybeSingle() != null;
+      exists = await api.sb.from('profiles').select('id').eq('id', uid).maybeSingle() != null;
     } catch (_) { return 'network'; }
-    if (!exists) {
-      final code = (googleInvite.isNotEmpty ? googleInvite : (prefs.getString('google_invite') ?? '')).trim();
-      if (code.isEmpty) {
-        try { await api.sb.auth.signOut(); } catch (_) {}
-        return 'invite_required';
-      }
-      try {
-        await api.rpc('complete_google_signup', {'p_invite': code, 'p_name': nm});
-      } catch (e) {
-        try { await api.sb.auth.signOut(); } catch (_) {}
-        return e is ApiError ? e.code : 'error';
-      }
+    if (exists) {
+      await _afterGoogle();
+      return null;
     }
-    googleInvite = '';
-    try { await prefs.remove('google_invite'); } catch (_) {}
-    try { await _enter(); } catch (e) { return e is ApiError ? e.code : 'error'; }
+    // مابنستخدمش اسم حساب جوجل خالص: الاسم اللي بيكتبه هو اللي بيظهر للناس.
+    final code = (googleInvite.isNotEmpty ? googleInvite : (prefs.getString('google_invite') ?? '')).trim();
+    final nm = (googleName.isNotEmpty ? googleName : (prefs.getString('google_name') ?? '')).trim();
+    if (code.isEmpty || nm.isEmpty) {
+      googleInvite = code;
+      googleName = nm;
+      googlePending = true;
+      googleError = null;
+      notifyListeners();
+      return code.isEmpty ? 'invite_required' : 'name_required';
+    }
+    final err = await _completeGoogle(code, nm);
+    if (err != null) {
+      googlePending = true;
+      googleError = err;
+      notifyListeners();
+      return err;
+    }
+    await _afterGoogle();
     return null;
+  }
+
+  /// من الشاشة: كمّل حساب جوجل بالكود والاسم اللي كتبهم.
+  Future<String?> completeGoogleSignup(String code, String name) async {
+    if (!kConfigured) return 'network';
+    final c = code.trim();
+    final n = name.trim();
+    if (c.isEmpty) return 'invite_required';
+    if (n.isEmpty) return 'name_required';
+    final err = await _completeGoogle(c, n);
+    if (err != null) {
+      googleError = err;
+      notifyListeners();
+      return err;
+    }
+    await _afterGoogle();
+    return null;
+  }
+
+  Future<String?> _completeGoogle(String code, String name) async {
+    try {
+      await api.rpc('complete_google_signup', {'p_invite': code, 'p_name': name});
+      return null;
+    } catch (e) {
+      return e is ApiError ? e.code : 'error';
+    }
+  }
+
+  Future<void> _afterGoogle() async {
+    googlePending = false;
+    googleError = null;
+    googleInvite = '';
+    googleName = '';
+    try {
+      await prefs.remove('google_invite');
+      await prefs.remove('google_name');
+    } catch (_) {}
+    await _enter();
   }
 
   Future<void> register(Map<String, dynamic> b) async {

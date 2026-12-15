@@ -7,6 +7,7 @@ import '../widgets.dart';
 import '../strings.dart';
 import '../rules_consent.dart';
 import '../google_button.dart';
+import '../google_finish_card.dart';
 
 /// مكان زرار جوجل في شاشة التسجيل.
 enum GoogleSlot { aboveForm, belowRules }
@@ -83,11 +84,26 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     final s = context.read<AppState>();
     setState(() => error = null);
     try {
-      await s.googleSignIn(invite: invite.text.trim());
+      await s.googleSignIn(invite: invite.text.trim(), name: name.text.trim());
     } catch (e) {
       if (!mounted) return;
       setState(() => error = s.err(e));
     }
+  }
+
+  /// كمّل حساب جوجل بالكود والاسم اللي في الخانات.
+  Future<void> _finishGoogle() async {
+    final s = context.read<AppState>();
+    setState(() { busy = true; error = null; });
+    try {
+      final err = await s.completeGoogleSignup(invite.text, name.text);
+      if (err != null && mounted) {
+        setState(() => error = err == 'invalid_invite' ? T('invite_bad') : s.err(ApiError(err)));
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = s.err(e));
+    }
+    if (mounted) setState(() => busy = false);
   }
 
   void _forgot(AppState s) {
@@ -112,6 +128,13 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kMint.withValues(alpha: .6), width: 1.4)),
     );
+
+    final pending = s.googlePending;
+    if (pending) {
+      if (invite.text.isEmpty && s.googleInvite.isNotEmpty) invite.text = s.googleInvite;
+      if (name.text.isEmpty && s.googleName.isNotEmpty) name.text = s.googleName;
+    }
+    final gErr = s.googleError;
 
     return Scaffold(
       body: SafeArea(child: SingleChildScrollView(
@@ -160,6 +183,18 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           Center(child: Text(T('youth_invite_only'), style: TextStyle(fontSize: 13, color: t.hintColor, fontWeight: FontWeight.w400))),
           const SizedBox(height: 36),
 
+          if (pending) ...[
+            GoogleFinishCard(
+              invite: invite,
+              name: name,
+              busy: busy,
+              error: gErr == null ? null : (gErr == 'invalid_invite' ? T('invite_bad') : s.err(ApiError(gErr))),
+              onSubmit: _finishGoogle,
+            ),
+            const SizedBox(height: 18),
+          ],
+
+          if (!pending) ...[
           if (register && widget.googleSlot == GoogleSlot.aboveForm) ...[
             GoogleSignInButton(onPressed: busy ? null : _google),
             const SizedBox(height: 16),
@@ -226,6 +261,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
 
           if (!kConfigured) Padding(padding: const EdgeInsets.only(top: 12),
             child: Text(s.t('server_missing'), textAlign: TextAlign.center, style: TextStyle(color: t.hintColor, fontSize: 11))),
+          ],
                 ]),
               ),
             ),

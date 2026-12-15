@@ -157,9 +157,6 @@ void main() {
     } catch (_) {}
     try { await st.api.referralSettle(); } catch (_) {}
   }
-  st.init().then((_) async {
-    await startupRewards();
-  }).catchError((_) {});
   // رابط تأكيد تغيير الإيميل: بيكمّل الجلسة وبيرجّع المستخدم للإعدادات.
   Future<void> handleConfirm(Uri uri) async {
     final token = (uri.queryParameters['t'] ?? '').trim();
@@ -192,9 +189,16 @@ void main() {
       handleConfirm(uri);
       return;
     }
-    if (uri.host == 'login-callback' && (uri.scheme == 'com.daira.app' || uri.scheme == 'dayra')) {
-      st.finishGoogle().then((err) {
+    final isAuthReturn = uri.host == 'login-callback' &&
+        (uri.queryParameters.containsKey('code') ||
+         uri.fragment.contains('access_token') ||
+         uri.queryParameters.containsKey('error'));
+    if (isAuthReturn) {
+      st.finishGoogle(uri).then((err) {
         if (err == null) return;
+        // الشاشة بتعرض السبب بنفسها لما يكون ناقص كود أو اسم.
+        final s2 = st;
+        if (s2.googlePending) return;
         final ctx = navKey.currentState?.context;
         if (ctx != null && ctx.mounted) toast(ctx, st.err(ApiError(err)), kind: ToastKind.error);
       });
@@ -205,9 +209,19 @@ void main() {
     if (code.isNotEmpty) pendingJoinCode.value = code;
   }
 
+  // قناة اللينكات في أندرويد بتشيل سامع واحد بس، وآخر واحد بيسجل هو اللي بياخد اللينك.
+  // Supabase بيسجل سامعه جوه التهيئة، فبنسجل إحنا بعدها عشان اللينك يوصل لنا إحنا.
   final links = AppLinks();
-  links.getInitialLink().then(handleLink).catchError((_) {});
-  links.uriLinkStream.listen(handleLink, onError: (_) {});
+  void startLinks() {
+    links.getInitialLink().then(handleLink).catchError((_) {});
+    links.uriLinkStream.listen(handleLink, onError: (_) {});
+  }
+
+  st.init().then((_) async {
+    startLinks();
+    await startupRewards();
+  }).catchError((_) {});
+
   pendingJoinCode.addListener(() {
     final code = pendingJoinCode.value;
     final nav = navKey.currentState;
