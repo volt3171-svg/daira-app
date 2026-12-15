@@ -1,10 +1,10 @@
 import 'dart:convert';
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '_harness.dart';
 
 /// عدد آيات كل سورة في المصحف، من ١ لـ ١١٤. أي فرق هنا يوقف البيلد.
 const List<int> surahAyahCounts = [
@@ -77,7 +77,10 @@ void main() {
   });
 
   test('كل آية في القايمة بتاخد سطرين على الأكثر في الكارت الحالي', () async {
-    await loadPreviewFonts();
+    final loader = FontLoader('Noto Sans Arabic');
+    loader.addFont(Future.value(ByteData.sublistView(
+        File('assets/fonts/NotoSansArabic-Regular.ttf').readAsBytesSync())));
+    await loader.load();
     final refs = (jsonDecode(await rootBundle.loadString('assets/daily_verses.json')) as List)
         .cast<Map<String, dynamic>>();
     final quran = (jsonDecode(await rootBundle.loadString('assets/quran.json')) as List)
