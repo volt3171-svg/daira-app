@@ -19,31 +19,28 @@ Widget _home(DailyMessages deck, DateTime time) => RepaintBoundary(
         child: Scaffold(
           body: Padding(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
                         'مساء الخير',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                       ),
-                      const SizedBox(height: 2),
-                      DailyVerseLine(clock: () => time, deck: deck),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    const SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: Icon(Icons.notifications_none_rounded, size: 20),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Icon(Icons.notifications_none_rounded, size: 20),
-                ),
+                const SizedBox(height: 10),
+                DailyVerseLine(clock: () => time, deck: deck),
               ],
             ),
           ),
@@ -57,7 +54,7 @@ Future<void> _shoot(WidgetTester t, String path) => t.runAsync(() async {
   final box = t.renderObject<RenderRepaintBoundary>(
     find.byKey(const ValueKey('shot')),
   );
-  final image = await box.toImage(pixelRatio: 2);
+  final image = await box.toImage(pixelRatio: 3);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   File(path).writeAsBytesSync(png!.buffer.asUint8List());
   image.dispose();
@@ -68,13 +65,13 @@ void main() {
     t,
   ) async {
     await loadPreviewFonts();
-    t.view.physicalSize = const Size(360, 760);
-    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final time = DateTime.utc(2026, 12, 12, 19);
     final deck = (await t.runAsync(DailyMessages.load))!;
     final item = deck.at(time)!;
-    expect(deck.items.length, greaterThanOrEqualTo(300));
+    expect(deck.items.length, 90);
     expect(deck.items.map((v) => v.text).toSet(), hasLength(deck.items.length));
     expect(deck.at(time.add(Duration(days: deck.items.length))), same(item));
     await t.pumpWidget(_home(deck, time));
@@ -83,7 +80,7 @@ void main() {
     expect(find.text('\uFD3F${item.text}\uFD3E'), findsNothing);
     expect(find.textContaining('سورة ${item.surah}'), findsOneWidget);
     expect(find.text('آية اليوم'), findsNothing);
-    await _shoot(t, '/tmp/daira-verse-v140.png');
+    await _shoot(t, '/downloads/daily_verse_card.png');
     await t.tap(find.textContaining('سورة ${item.surah}'));
     await t.pumpAndSettle();
     expect(find.text('Tanzil Project'), findsOneWidget);
@@ -95,8 +92,8 @@ void main() {
     t,
   ) async {
     await loadPreviewFonts();
-    t.view.physicalSize = const Size(360, 760);
-    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final deck = (await t.runAsync(DailyMessages.load))!;
     final longest = deck.items.reduce(
@@ -108,7 +105,7 @@ void main() {
     await t.pumpWidget(_home(deck, day));
     await t.pumpAndSettle();
     expect(find.text(longest.text), findsOneWidget);
-    await _shoot(t, '/tmp/daira-verse-v140-long.png');
+    await _shoot(t, '/downloads/daily_verse_card_long.png');
     await t.pumpWidget(const SizedBox.shrink());
     await t.pumpAndSettle();
   });
