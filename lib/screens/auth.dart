@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
@@ -27,6 +28,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   final id = TextEditingController(), pw = TextEditingController(), name = TextEditingController(),
       invite = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
   String? error;
+  bool agreed = false;
 
   @override
   void dispose() {
@@ -45,6 +47,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         final em = email.text.trim();
         if (pw.text.length < 8) throw ApiError('weak_password');
         if (!em.contains('@') || !em.contains('.')) throw ApiError('email_required');
+        if (!agreed) throw ApiError('rules_required');
         final ph = phone.text.trim();
         await s.register({'invite': invite.text.trim(), 'name': name.text.trim(), 'password': pw.text,
           'email': em, if (ph.isNotEmpty) 'phone': ph});
@@ -154,9 +157,30 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           if (error != null) Padding(padding: const EdgeInsets.only(top: 14),
             child: Text(error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5, height: 1.5))),
 
+          if (register) Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              SizedBox(width: 26, height: 26, child: Checkbox(
+                value: agreed,
+                onChanged: (v) => setState(() => agreed = v ?? false),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+              )),
+              const SizedBox(width: 8),
+              Expanded(child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(T('agree_rules_a'), style: TextStyle(fontSize: 12.5, color: t.hintColor)),
+                InkWell(
+                  onTap: () => launchUrl(Uri.parse('https://dayra-link.surge.sh/rules.html'),
+                      mode: LaunchMode.externalApplication),
+                  child: Text(T('agree_rules_b'), style: const TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700)),
+                ),
+              ])),
+            ]),
+          ),
+
           const SizedBox(height: 22),
           SizedBox(height: 56, child: FilledButton(
-            onPressed: busy ? null : submit,
+            onPressed: (busy || (register && !agreed)) ? null : submit,
             child: busy ? const BlockWait(size: 24, color: Color(0xFF06201B))
                 : Text(register ? T('register') : T('login_word'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           )),

@@ -1356,7 +1356,7 @@ class AppState extends ChangeNotifier {
     if (contact.isEmpty) throw ApiError('phone_or_email');
     if (b['email'] == null && !RegExp(r'^01[0125][0-9]{8}$').hasMatch(contact)) throw ApiError('bad_phone');
     try {
-      final r = await api.sb.auth.signUp(email: _loginEmail(contact), password: b['password'], data: {'invite': invite, 'name': b['name']});
+      final r = await api.sb.auth.signUp(email: _loginEmail(contact), password: b['password'], data: {'invite': invite, 'name': b['name'], 'rules': true});
       if (r.session == null) {
         await api.sb.auth.signInWithPassword(email: _loginEmail(contact), password: b['password']);
       }
