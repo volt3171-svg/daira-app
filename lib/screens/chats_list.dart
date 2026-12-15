@@ -29,10 +29,17 @@ class _AboveBarFab extends FloatingActionButtonLocation {
 class _ChatsTab2State extends State<ChatsTab2> {
   int seg = 0; // 0 محادثات · 1 مجموعات
   final _q = TextEditingController();
+  final _focus = FocusNode();
   static const _assistantId = 'a11a50f0-0000-4000-8000-000000000001';
 
   @override
-  void dispose() { _q.dispose(); super.dispose(); }
+  void initState() {
+    super.initState();
+    _focus.addListener(() { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void dispose() { _q.dispose(); _focus.dispose(); super.dispose(); }
 
   bool _isAssistant(Map c) => '${c['other_id'] ?? ''}' == _assistantId;
   // محادثة فردية مفيهاش الطرف التاني (سابها أو اتحذف حسابه).
@@ -62,35 +69,42 @@ class _ChatsTab2State extends State<ChatsTab2> {
           const NotifBell(), const SizedBox(width: 6)]),
       // الزر الأخضر فوق الشريط الزجاجي مش وراه
       floatingActionButtonLocation: const _AboveBarFab(),
-      floatingActionButton: GlassSquareButton(
+      // بتبحث؟ الزر بيختفي عشان ما يغطّيش الفراغ ولا نص الحالة الفاضية
+      floatingActionButton: (_focus.hasFocus || MediaQuery.viewInsetsOf(context).bottom > 0) ? null : GlassSquareButton(
         icon: Icons.add_comment_rounded,
         size: 58,
         radius: 18,
         iconSize: 26,
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserSearchScreen())),
       ),
-      body: SoftLayer(child: RefreshIndicator(
-        onRefresh: s.refreshConvs,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, kTabBarListPad),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-              child: _search(context),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: _segmented(context),
-            ),
-            if (list.isEmpty)
-              Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: EmptyState(Icons.chat_bubble_outline_rounded, s.t('no_chats')))
-            else ...[
-              if (pinned.isNotEmpty) ...[_section(context, T('pinned_sec')), ...pinned.map((c) => _row(context, s, c))],
-              if (rest.isNotEmpty) ...[if (pinned.isNotEmpty) _section(context, T('latest_sec')), ...rest.map((c) => _row(context, s, c))],
-            ],
-          ],
+      // البحث والتبديل ثابتين تحت الهيدر: مش بيسحبوا مع القايمة ولا بيتحركوا مع الكيبورد
+      body: SoftLayer(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: _search(context),
         ),
-      )),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: _segmented(context),
+        ),
+        Expanded(child: RefreshIndicator(
+          onRefresh: s.refreshConvs,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (list.isEmpty)
+                SliverFillRemaining(hasScrollBody: false, child: Center(child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 92),
+                  child: EmptyState(Icons.chat_bubble_outline_rounded, s.t('no_chats')))))
+              else
+                SliverPadding(padding: const EdgeInsets.only(bottom: kTabBarListPad), sliver: SliverList(delegate: SliverChildListDelegate([
+                  if (pinned.isNotEmpty) ...[_section(context, T('pinned_sec')), ...pinned.map((c) => _row(context, s, c))],
+                  if (rest.isNotEmpty) ...[if (pinned.isNotEmpty) _section(context, T('latest_sec')), ...rest.map((c) => _row(context, s, c))],
+                ]))),
+            ],
+          ),
+        )),
+      ])),
     );
   }
 
@@ -215,6 +229,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
         Expanded(
           child: TextField(
             controller: _q,
+            focusNode: _focus,
             onChanged: (_) => setState(() {}),
             style: const TextStyle(fontSize: 14),
             decoration: InputDecoration(hintText: T('search_chats'), hintStyle: TextStyle(color: t.hintColor, fontSize: 14), border: InputBorder.none, isDense: true, filled: false),

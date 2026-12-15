@@ -500,9 +500,11 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             child: const Icon(Icons.person_rounded, size: 18, color: kMint)),
           title: Row(children: [
             Flexible(child: Text('${m['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
-            if (m['me'] == true) Padding(padding: const EdgeInsets.only(left: 6),
-              child: Text(s.t('room_me'), style: TextStyle(fontSize: 10.5, color: t.hintColor))),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.2))),
+            if (m['me'] == true) ...[
+              const SizedBox(width: 6),
+              Text(s.t('room_me'), style: TextStyle(fontSize: 10.5, height: 1.2, color: t.hintColor)),
+            ],
           ]),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             if (m['focusing'] == true) const Padding(padding: EdgeInsets.only(right: 6),
@@ -526,13 +528,15 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             child: Text(s.t('room_note_none'), style: TextStyle(fontSize: 12, color: t.hintColor)))
           else for (final n in notes) Padding(padding: const EdgeInsets.only(top: 8), child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 Flexible(child: Text('${n['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint))),
-                if (n['me'] == true) Padding(padding: const EdgeInsets.only(left: 5),
-                  child: Text(s.t('room_me'), style: TextStyle(fontSize: 10, color: t.hintColor))),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2, color: kMint))),
+                if (n['me'] == true) ...[
+                  const SizedBox(width: 6),
+                  Text(s.t('room_me'), style: TextStyle(fontSize: 10, height: 1.2, color: t.hintColor)),
+                ],
               ]),
-              const SizedBox(height: 2),
+              const SizedBox(height: 5),
               Text('${n['body'] ?? ''}', style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(fontSize: 13, height: 1.5)),
             ])),
         ]))),
