@@ -192,6 +192,14 @@ void main() {
       handleConfirm(uri);
       return;
     }
+    if (uri.host == 'login-callback' && (uri.scheme == 'com.daira.app' || uri.scheme == 'dayra')) {
+      st.finishGoogle().then((err) {
+        if (err == null) return;
+        final ctx = navKey.currentState?.context;
+        if (ctx != null && ctx.mounted) toast(ctx, st.err(ApiError(err)), kind: ToastKind.error);
+      });
+      return;
+    }
     if (uri.scheme != 'dayra' || uri.host != 'join') return;
     final code = (uri.queryParameters['code'] ?? '').trim().toUpperCase();
     if (code.isNotEmpty) pendingJoinCode.value = code;

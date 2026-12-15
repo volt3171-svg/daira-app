@@ -1354,7 +1354,47 @@ class AppState extends ChangeNotifier {
   Future<void> googleSignIn({String invite = ''}) async {
     if (!kConfigured) throw ApiError('network');
     googleInvite = invite.trim();
+    // بنحفظ الكود، لأن أندرويد ممكن يقفل التطبيق والمتصفح مفتوح.
+    try { await prefs.setString('google_invite', googleInvite); } catch (_) {}
     await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
+  }
+
+  /// الرجوع من جوجل: بنستنى الجلسة، ولو ده حساب جديد بنكمّل ملفه بكود الدعوة.
+  /// بترجع كود الخطأ، أو null لو دخل خلاص.
+  Future<String?> finishGoogle() async {
+    if (!kConfigured) return 'network';
+    var waited = 0;
+    while (api.sb.auth.currentSession == null && waited < 60) {
+      await Future.delayed(const Duration(milliseconds: 250));
+      waited++;
+    }
+    final user = api.sb.auth.currentUser;
+    if (api.sb.auth.currentSession == null || user == null) return 'google_failed';
+    final meta = user.userMetadata ?? const <String, dynamic>{};
+    var nm = (meta['full_name'] ?? meta['name'] ?? '').toString().trim();
+    if (nm.isEmpty) nm = (user.email ?? '').split('@').first;
+    if (nm.length > 60) nm = nm.substring(0, 60);
+    bool exists;
+    try {
+      exists = await api.sb.from('profiles').select('id').eq('id', user.id).maybeSingle() != null;
+    } catch (_) { return 'network'; }
+    if (!exists) {
+      final code = (googleInvite.isNotEmpty ? googleInvite : (prefs.getString('google_invite') ?? '')).trim();
+      if (code.isEmpty) {
+        try { await api.sb.auth.signOut(); } catch (_) {}
+        return 'invite_required';
+      }
+      try {
+        await api.rpc('complete_google_signup', {'p_invite': code, 'p_name': nm});
+      } catch (e) {
+        try { await api.sb.auth.signOut(); } catch (_) {}
+        return e is ApiError ? e.code : 'error';
+      }
+    }
+    googleInvite = '';
+    try { await prefs.remove('google_invite'); } catch (_) {}
+    try { await _enter(); } catch (e) { return e is ApiError ? e.code : 'error'; }
+    return null;
   }
 
   Future<void> register(Map<String, dynamic> b) async {
