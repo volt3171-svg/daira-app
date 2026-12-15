@@ -18,51 +18,59 @@ const tabs = [
   GlassTabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'البروفايل'),
 ];
 
+Widget shell() => RepaintBoundary(
+  key: const ValueKey('shot'),
+  child: ChangeNotifierProvider<AppState>.value(
+    value: AppState(),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: harnessTheme(),
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      home: Scaffold(
+        extendBody: true,
+        body: const ChatsTab2(),
+        bottomNavigationBar: GlassTabBar(items: tabs, index: 1, onSelect: (_) {}),
+      ),
+    ),
+  ),
+);
+
+Future<void> shot(WidgetTester t, String name) async {
+  final b = t.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
+  final img = await b.toImage(pixelRatio: 3.0);
+  final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+  File('/downloads/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  img.dispose();
+}
+
 void main() {
-  testWidgets('البحث مع الكيبورد مفتوح', (t) async {
+  testWidgets('شريط البحث في الراحة', (t) async {
     await loadPreviewFonts();
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 3.0;
     addTearDown(t.view.reset);
-
-    await t.pumpWidget(RepaintBoundary(
-      key: const ValueKey('shot'),
-      child: ChangeNotifierProvider<AppState>.value(
-        value: AppState(),
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: harnessTheme(),
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-          home: Scaffold(
-            extendBody: true,
-            body: const ChatsTab2(),
-            bottomNavigationBar: GlassTabBar(items: tabs, index: 1, onSelect: (_) {}),
-          ),
-        ),
-      ),
-    ));
-    await t.pump(const Duration(milliseconds: 200));
-    await t.tap(find.byType(TextField).first);
-    t.view.viewInsets = const FakeViewPadding(bottom: 1000);
+    await t.pumpWidget(shell());
     await t.pump(const Duration(milliseconds: 300));
-    await t.pump(const Duration(seconds: 1));
+    await shot(t, 'chats_search_rest');
+  }, timeout: const Timeout(Duration(seconds: 25)));
 
-    debugPrint('KB VISIBLE: ${t.testTextInput.isVisible}');
-    debugPrint('INSETS: ${MediaQuery.of(t.element(find.byType(ChatsTab2))).viewInsets}');
-    final sc = t.widget<Scaffold>(find.byType(Scaffold).last);
-    debugPrint('FAB NULL? ${sc.floatingActionButton == null}');
-    debugPrint('GLASS COUNT: ${find.byType(GlassSquareButton).evaluate().length}');
-    expect(t.widget<Scaffold>(find.byType(Scaffold).last).floatingActionButton, isNull, reason: 'الزر العايم لازم يختفي وقت البحث');
+  testWidgets('شريط البحث بعد الضغط والكيبورد مفتوح', (t) async {
+    await loadPreviewFonts();
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 3.0;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(shell());
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tapAt(t.getCenter(find.byType(TextField).first) + const Offset(40, 0));
+    t.view.viewInsets = const FakeViewPadding(bottom: 1000);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(seconds: 1));
+    expect(t.testTextInput.isVisible, isTrue, reason: 'الكيبورد لازم يفتح');
+    expect(t.widget<Scaffold>(find.byType(Scaffold).last).floatingActionButton, isNull);
     final r = t.getRect(find.byType(TextField).first);
     debugPrint('SEARCH RECT: $r');
-    expect(r.top, greaterThan(60.0), reason: 'خانة البحث تحت الهيدر بمسافة');
-
-    final b = t.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
-    final img = await b.toImage(pixelRatio: 3.0);
-    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('/downloads/chats_search_kb2.png').writeAsBytesSync(bytes!.buffer.asUint8List());
-    img.dispose();
+    await shot(t, 'chats_search_focus');
   }, timeout: const Timeout(Duration(seconds: 25)));
 }

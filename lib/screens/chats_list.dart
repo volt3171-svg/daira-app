@@ -217,26 +217,53 @@ class _ChatsTab2State extends State<ChatsTab2> {
     ));
   }
 
+  // شريط بحث واحد بعرض الصفحة: الأيقونة جواه، مفيش إطار جوه إطار،
+  // والضغط في أي حتة منه بيفوّسه ويفتح الكيبورد وبيبان إنه شغال.
   Widget _search(BuildContext context) {
     final t = Theme.of(context);
-    return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(14)),
-      child: Row(children: [
-        Icon(Icons.search_rounded, color: t.hintColor, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            controller: _q,
-            focusNode: _focus,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 14),
-            decoration: InputDecoration(hintText: T('search_chats'), hintStyle: TextStyle(color: t.hintColor, fontSize: 14), border: InputBorder.none, isDense: true, filled: false),
-          ),
+    final on = _focus.hasFocus;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _focus.requestFocus(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: t.colorScheme.surfaceContainerHighest.withValues(alpha: on ? 0.8 : 0.5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: on ? kMint : Colors.transparent, width: 1.4),
         ),
-        if (_q.text.isNotEmpty) GestureDetector(onTap: () => setState(() => _q.clear()), child: Icon(Icons.close_rounded, size: 18, color: t.hintColor)),
-      ]),
+        child: Row(children: [
+          Icon(Icons.search_rounded, color: on ? kMintText : t.hintColor, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _q,
+              focusNode: _focus,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 14),
+              cursorColor: kMintText,
+              cursorWidth: 2,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: on ? null : T('search_chats'),
+                hintStyle: TextStyle(color: t.hintColor, fontSize: 14),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                isDense: true,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          if (_q.text.isNotEmpty) GestureDetector(onTap: () { _q.clear(); setState(() {}); }, child: Icon(Icons.close_rounded, size: 18, color: t.hintColor)),
+        ]),
+      ),
     );
   }
 
