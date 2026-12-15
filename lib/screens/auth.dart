@@ -6,10 +6,16 @@ import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
 import '../rules_consent.dart';
+import '../google_button.dart';
+
+/// مكان زرار جوجل في شاشة التسجيل.
+enum GoogleSlot { aboveForm, belowRules }
 
 /// شاشة الدخول: الشعار، الاسم، حقلين، زرار مينت، ولينكات تحت.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({super.key, this.googleSlot = GoogleSlot.belowRules});
+
+  final GoogleSlot googleSlot;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -60,6 +66,28 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           : s.err(e));
     }
     if (mounted) setState(() => busy = false);
+  }
+
+  /// السطر اللي بيفصل بين جوجل والإيميل.
+  Widget _orLine(ThemeData t) => Row(children: [
+        Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(T('or_word'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.hintColor)),
+        ),
+        Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
+      ]);
+
+  /// التسجيل بحساب جوجل. بيطلع للمتصفح ويرجع على kGoogleRedirect.
+  Future<void> _google() async {
+    final s = context.read<AppState>();
+    setState(() => error = null);
+    try {
+      await s.googleSignIn(invite: invite.text.trim());
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = s.err(e));
+    }
   }
 
   void _forgot(AppState s) {
@@ -132,6 +160,13 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           Center(child: Text(T('youth_invite_only'), style: TextStyle(fontSize: 13, color: t.hintColor, fontWeight: FontWeight.w400))),
           const SizedBox(height: 36),
 
+          if (register && widget.googleSlot == GoogleSlot.aboveForm) ...[
+            GoogleSignInButton(onPressed: busy ? null : _google),
+            const SizedBox(height: 16),
+            _orLine(t),
+            const SizedBox(height: 20),
+          ],
+
           if (register) ...[
             label(T('invite')),
             TextField(controller: invite, textCapitalization: TextCapitalization.characters, textDirection: TextDirection.ltr, decoration: dec(T('enter_invite_code'))),
@@ -161,6 +196,13 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
             padding: const EdgeInsets.only(top: 16, bottom: 14),
             child: RulesConsentCard(value: agreed, onChanged: (v) => setState(() => agreed = v)),
           ),
+
+          if (register && widget.googleSlot == GoogleSlot.belowRules) ...[
+            const SizedBox(height: 12),
+            GoogleSignInButton(onPressed: busy ? null : _google),
+            const SizedBox(height: 16),
+            _orLine(t),
+          ],
 
           const SizedBox(height: 22),
           SizedBox(height: 56, child: FilledButton(

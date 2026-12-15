@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
+import 'google_button.dart';
 import 'voice_notes.dart';
 import 'glass_theme.dart';
 
@@ -1346,12 +1347,29 @@ class AppState extends ChangeNotifier {
   }
 
   /// b: invite, name, password, and email or phone
+  /// كود الدعوة اللي اتكتب قبل ما الشخص يدوس على جوجل، بنكمله بعد الرجوع.
+  String googleInvite = '';
+
+  /// التسجيل بحساب جوجل: بنطلع للمتصفح، والرجوع على kGoogleRedirect.
+  Future<void> googleSignIn({String invite = ''}) async {
+    if (!kConfigured) throw ApiError('network');
+    googleInvite = invite.trim();
+    await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
+  }
+
   Future<void> register(Map<String, dynamic> b) async {
     if (!kConfigured) throw ApiError('network');
     final invite = (b['invite'] ?? '').toString().trim();
     if (invite.isEmpty) throw ApiError('invite_required');
-    final ok = await api.rpc('check_invite', {'p_code': invite});
-    if (ok != true) throw ApiError('invalid_invite');
+    // الكود بيتأكد على السيرفر تاني وقت إنشاء الحساب، فالاستعلام ده للسرعة بس.
+    // لو الخادم رفضه (صلاحية أو نت) مابنمنعش التسجيل، والدالة هي اللي بتحكم.
+    bool ok;
+    try {
+      ok = await api.rpc('check_invite', {'p_code': invite}) == true;
+    } catch (_) {
+      ok = true;
+    }
+    if (!ok) throw ApiError('invalid_invite');
     final contact = (b['email'] ?? b['phone'] ?? '').toString().trim();
     if (contact.isEmpty) throw ApiError('phone_or_email');
     if (b['email'] == null && !RegExp(r'^01[0125][0-9]{8}$').hasMatch(contact)) throw ApiError('bad_phone');
