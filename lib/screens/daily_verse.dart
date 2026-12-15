@@ -145,6 +145,26 @@ class _DecoratedVerse extends StatelessWidget {
   final DailyMessage verse;
   static const gold = Color(0xFFC8A464);
 
+  /// أكبر حجم خط يخلي الآية في ٤ سطور على الأكثر، من غير ما يتقص منها حرف.
+  /// ٢٠ هو السقف، و١٣ هو الأرض، والآية الطويلة أوي بتاخد سطور أكتر بس تفضل كاملة.
+  static double fitFontSize(String text, double width, {int maxLines = 4}) {
+    for (double s = 20; s >= 13; s -= 0.5) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(fontFamily: kQuranFont, fontSize: s, height: 2.05),
+        ),
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.center,
+        maxLines: 40,
+      )..layout(maxWidth: width);
+      final lines = tp.computeLineMetrics().length;
+      tp.dispose();
+      if (lines <= maxLines) return s;
+    }
+    return 13;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -156,17 +176,22 @@ class _DecoratedVerse extends StatelessWidget {
             child: CustomPaint(size: Size(104, 13), painter: _DividerGold()),
           ),
         ),
-        Text(
-          verse.text,
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: kQuranFont,
-            fontFamilyFallback: const ['Noto Sans Arabic'],
-            fontSize: 20,
-            height: 2.05,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+        LayoutBuilder(
+          builder: (context, c) {
+            final size = fitFontSize(verse.text, c.maxWidth);
+            return Text(
+              verse.text,
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: kQuranFont,
+                fontFamilyFallback: const ['Noto Sans Arabic'],
+                fontSize: size,
+                height: 2.05,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            );
+          },
         ),
       ],
     );
