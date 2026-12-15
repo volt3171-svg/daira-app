@@ -37,7 +37,16 @@ jobs:
           flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons
           --dart-define=SUPABASE_URL=https://nwcbwtfwxbiyyqmkcwtk.supabase.co
           --dart-define=SUPABASE_KEY=sb_publishable_dvQYtv956hRCxH8eKg99xg_GGqp_zto
+      - name: App bundle (for Google Play)
+        run: >
+          flutter build appbundle --release --target-platform android-arm64 --no-tree-shake-icons
+          --dart-define=SUPABASE_URL=https://nwcbwtfwxbiyyqmkcwtk.supabase.co
+          --dart-define=SUPABASE_KEY=sb_publishable_dvQYtv956hRCxH8eKg99xg_GGqp_zto
       - uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
