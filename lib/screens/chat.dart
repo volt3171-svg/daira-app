@@ -16,6 +16,8 @@ import '../room_session.dart';
 import 'voice_note_controls.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
+import '../typing_bubble.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel, RealtimeChannelConfig;
 import 'message_actions.dart';
 import 'message_context_menu.dart';
 import 'image_viewer.dart';
@@ -87,6 +89,51 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed && _voice.busy) unawaited(_finishVoice(cancel: true));
+    // لو التطبيق راح للخلفية وإحنا بنكتب، بنبلّغ الطرف التاني إننا وقفنا.
+    if (state != AppLifecycleState.resumed) _stopTyping();
+  }
+
+  /// قناة الكتابة: broadcast خاص بالمحادثة، والوصول ليها محكوم بعضوية المحادثة على السيرفر.
+  void _subscribeTyping() {
+    final s = context.read<AppState>();
+    try {
+      _typingCh?.unsubscribe();
+      final ch = s.api.sb.channel('typing:$cid', opts: const RealtimeChannelConfig(private: true));
+      ch.onBroadcast(event: 'typing', callback: (payload) {
+        final uid = '${payload['uid'] ?? ''}';
+        if (uid.isEmpty || uid == s.api.uid) return;
+        _typingTimers.remove(uid)?.cancel();
+        if (payload['stop'] == true) {
+          if (mounted) setState(() { _typing.remove(uid); typingName = _typing.isEmpty ? null : _typing.values.first; });
+          return;
+        }
+        if (!mounted) return;
+        setState(() { _typing[uid] = '${payload['name'] ?? ''}'; typingName = _typing.values.first; });
+        // لو النت قطع أو الطرف التاني قفل التطبيق، الفقاعة بتتشال لوحدها.
+        _typingTimers[uid] = Timer(const Duration(seconds: 4), () {
+          if (!mounted) return;
+          setState(() { _typing.remove(uid); typingName = _typing.isEmpty ? null : _typing.values.first; });
+        });
+      });
+      ch.subscribe();
+      _typingCh = ch;
+    } catch (_) {}
+  }
+
+  void _sendTypingPing() {
+    final s = context.read<AppState>();
+    try {
+      _typingCh?.sendBroadcastMessage(event: 'typing',
+          payload: {'uid': s.api.uid, 'name': s.me?['name'] ?? '', 'conv': cid});
+    } catch (_) {}
+  }
+
+  void _stopTyping() {
+    final s = context.read<AppState>();
+    try {
+      _typingCh?.sendBroadcastMessage(event: 'typing',
+          payload: {'uid': s.api.uid, 'stop': true, 'conv': cid});
+    } catch (_) {}
   }
 
   Future<void> _loadVoiceDrafts(AppState st) async {
@@ -225,6 +272,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   StreamSubscription? sub;
   bool loading = true, sending = false, more = true;
   String? typingName;
+  RealtimeChannel? _typingCh;
+  final Map<String, String> _typing = {};
+  final Map<String, Timer> _typingTimers = {};
   int? _readUpTo; // أعلى رسالة وصلها باقي الأعضاء
 
   Future<void> _loadReads() async {
@@ -310,11 +360,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
     scroll.addListener(() { if (scroll.position.pixels > scroll.position.maxScrollExtent - 200) loadOlder(); });
     load();
+    _subscribeTyping();
     _refreshPermission();
   }
 
   @override
-  void dispose() { WidgetsBinding.instance.removeObserver(this); _voice.dispose(); _player.dispose(); input.dispose(); inputFocus.dispose(); sub?.cancel(); typingTimer?.cancel(); scroll.dispose(); super.dispose(); }
+  void dispose() { WidgetsBinding.instance.removeObserver(this); _voice.dispose(); _player.dispose(); input.dispose(); inputFocus.dispose(); sub?.cancel(); typingTimer?.cancel(); for (final t in _typingTimers.values) { t.cancel(); } _typingCh?.unsubscribe(); scroll.dispose(); super.dispose(); }
 
   Future<void> load() async {
     final s = context.read<AppState>();
@@ -347,6 +398,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final m = await s.api.sendMessage(cid, text, image: image, file: file, replyTo: (replyTo?['id'] as num?)?.toInt());
       input.clear();
       replyTo = null;
+      // بعتنا خلاص: الفقاعة تتشال عند الطرف التاني على طول.
+      _stopTyping();
       if (!msgs.any((x) => x['id'] == m['id'])) msgs.add(Map<String, dynamic>.from(m));
     } catch (e) {
       final code = e is ApiError ? e.code : 'error';
@@ -398,7 +451,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void onType(String _) {
-    if (DateTime.now().difference(_lastTyping).inSeconds > 2) { _lastTyping = DateTime.now(); context.read<AppState>().sendTyping(cid); }
+    if (DateTime.now().difference(_lastTyping).inMilliseconds > 1800) {
+      _lastTyping = DateTime.now();
+      _sendTypingPing();
+    }
   }
 
   /// يقلب رياكشن المستخدم على الرسالة: نفس الإيموجي = شيل، غيره = بدّل.
@@ -534,8 +590,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(c['name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              if (typingName != null) Text(s.t('typing'), style: const TextStyle(fontSize: 12, color: kMint, fontWeight: FontWeight.normal))
-              else if (isGroup) Text('${c['members']} ${s.t('members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, fontWeight: FontWeight.normal)),
+              if (isGroup) Text('${c['members']} ${s.t('members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, fontWeight: FontWeight.normal)),
             ])),
           ]),
         ),
@@ -559,8 +614,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ),
       body: ChatWallpaper(child: Column(children: [
         Expanded(child: loading ? const Center(child: DairaLoader()) : ListView.builder(
-          controller: scroll, reverse: true, padding: const EdgeInsets.fromLTRB(10, 8, 10, 8), itemCount: msgs.length,
-          itemBuilder: (_, i) {
+          controller: scroll, reverse: true, padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          itemCount: msgs.length + (typingName != null ? 1 : 0),
+          itemBuilder: (_, rawI) {
+            // فقاعة «بيكتب» بتقعد مكان أول رسالة جاية.
+            if (typingName != null && rawI == 0) {
+              return TypingBubble(name: isGroup ? typingName : null, dark: Theme.of(context).brightness == Brightness.dark);
+            }
+            final i = rawI - (typingName != null ? 1 : 0);
             final m = msgs[msgs.length - 1 - i];
             final prev = i + 1 < msgs.length ? msgs[msgs.length - 2 - i] : null;
             // رسايل النظام بتتكتب سطر في النص من غير فقاعة
