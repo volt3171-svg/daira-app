@@ -16,45 +16,53 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: kBgDark,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 44, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const DairaMark(size: 134),
-                const SizedBox(height: 30),
-                Text(T('daira_friends'),
-                    style: TextStyle(fontSize: 31, fontWeight: FontWeight.w800, color: kCream)),
-                const SizedBox(height: 10),
-                Text(T('study_play_circle'),
-                    style: TextStyle(fontSize: 16, color: kCream.withValues(alpha: 0.55))),
-                const SizedBox(height: 36),
-                _WelcomeCard(title: T('study_with_friends'), sub: T('study_rooms_shared_timer')),
-                const SizedBox(height: 20),
-                _WelcomeCard(title: T('book_pitch'), sub: T('near_pitches_split')),
-                const SizedBox(height: 20),
-                _WelcomeCard(title: T('meet_people'), sub: T('private_invite_only')),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kMint,
-                      foregroundColor: kInk,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    onPressed: () => s.markWelcomeSeen(),
-                    child: Text(T('lets_start'),
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kInk)),
+        child: LayoutBuilder(builder: (context, box) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Spacer(),
+                      const Center(child: DairaMark(size: 108)),
+                      const SizedBox(height: 22),
+                      Center(child: Text(T('daira_friends'),
+                          style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, color: kCream))),
+                      const SizedBox(height: 8),
+                      Center(child: Text(T('study_play_circle'),
+                          style: TextStyle(fontSize: 15, color: kCream.withValues(alpha: 0.55)))),
+                      const SizedBox(height: 26),
+                      _WelcomeCard(title: T('study_with_friends'), sub: T('study_rooms_shared_timer')),
+                      const SizedBox(height: 12),
+                      _WelcomeCard(title: T('book_pitch'), sub: T('near_pitches_split')),
+                      const SizedBox(height: 12),
+                      _WelcomeCard(title: T('meet_people'), sub: T('private_invite_only')),
+                      const SizedBox(height: 26),
+                      SizedBox(
+                        height: 50,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: kMint,
+                            foregroundColor: kInk,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: () => s.markWelcomeSeen(),
+                          child: Text(T('lets_start'),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kInk)),
+                        ),
+                      ),
+                      const Spacer(),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }
@@ -68,15 +76,20 @@ class _WelcomeCard extends StatelessWidget {
   Widget build(BuildContext context) => GlassCard(
         radius: 18,
         normalColor: kCardDark,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
         child: Directionality(
           textDirection: TextDirection.rtl,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(title, style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w800, color: kCream)),
-              const SizedBox(height: 4),
-              Text(sub, style: TextStyle(fontSize: 13.5, color: kCream.withValues(alpha: 0.55))),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                  style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w800, color: kCream)),
+              const SizedBox(height: 3),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(fontSize: 13, height: 1.3, color: kCream.withValues(alpha: 0.55))),
             ],
           ),
         ),
