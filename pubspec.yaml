@@ -1,7 +1,7 @@
 name: app
 description: "Daira - private youth community app"
 publish_to: 'none'
-version: 1.0.0+172
+version: 1.0.0+173
 
 environment:
   sdk: ^3.9.0
@@ -51,9 +51,6 @@ flutter:
   shaders:
     - shaders/glass_rim.frag
   fonts:
-    - family: AmiriQuran
-      fonts:
-        - asset: assets/fonts/AmiriQuran-Regular.ttf
     - family: Noto Sans
       fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf

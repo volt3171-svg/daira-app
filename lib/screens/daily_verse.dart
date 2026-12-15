@@ -5,9 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../daily_message.dart';
 import '../widgets.dart';
 
-/// خط المصحف (Amiri Quran) — مسجّل في pubspec، ومستخدم للآية بس.
-const String kQuranFont = 'AmiriQuran';
-
 class DailyVerseLine extends StatefulWidget {
   const DailyVerseLine({
     super.key,
@@ -84,10 +81,9 @@ class _DailyVerseLineState extends State<DailyVerseLine>
                 textDirection: TextDirection.rtl,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontFamily: kQuranFont,
-                  fontFamilyFallback: ['Noto Sans Arabic'],
-                  fontSize: 21,
-                  height: 2,
+                  fontFamily: 'Noto Sans Arabic',
+                  fontSize: 19,
+                  height: 1.75,
                 ),
               ),
               const SizedBox(height: 8),
@@ -119,21 +115,17 @@ class _DailyVerseLineState extends State<DailyVerseLine>
       child: InkWell(
         onTap: () => _showSource(verse),
         borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _DecoratedVerse(verse: verse),
-              const SizedBox(height: 10),
-              Text(
-                'سورة ${verse.surah} · آية ${arNum(verse.verse!)}',
-                textAlign: TextAlign.center,
-                textDirection: TextDirection.rtl,
-                style: TextStyle(fontSize: 12.5, color: color, height: 1.4, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _DecoratedVerse(verse: verse),
+            const SizedBox(height: 2),
+            Text(
+              'سورة ${verse.surah}، آية ${arNum(verse.verse!)}',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(fontSize: 11, color: color, height: 1.35),
+            ),
+          ],
         ),
       ),
     );
@@ -145,53 +137,24 @@ class _DecoratedVerse extends StatelessWidget {
   final DailyMessage verse;
   static const gold = Color(0xFFC8A464);
 
-  /// أكبر حجم خط يخلي الآية في ٤ سطور على الأكثر، من غير ما يتقص منها حرف.
-  /// ٢٠ هو السقف، و١٣ هو الأرض، والآية الطويلة أوي بتاخد سطور أكتر بس تفضل كاملة.
-  static double fitFontSize(String text, double width, {int maxLines = 4}) {
-    for (double s = 20; s >= 13; s -= 0.5) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(fontFamily: kQuranFont, fontSize: s, height: 2.05),
-        ),
-        textDirection: TextDirection.rtl,
-        textAlign: TextAlign.center,
-        maxLines: 40,
-      )..layout(maxWidth: width);
-      final lines = tp.computeLineMetrics().length;
-      tp.dispose();
-      if (lines <= maxLines) return s;
-    }
-    return 13;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Center(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: CustomPaint(size: Size(104, 13), painter: _DividerGold()),
-          ),
+        const Padding(
+          padding: EdgeInsets.only(top: 1, bottom: 1),
+          child: CustomPaint(size: Size(104, 13), painter: _DividerGold()),
         ),
-        LayoutBuilder(
-          builder: (context, c) {
-            final size = fitFontSize(verse.text, c.maxWidth);
-            return Text(
-              verse.text,
-              textDirection: TextDirection.rtl,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: kQuranFont,
-                fontFamilyFallback: const ['Noto Sans Arabic'],
-                fontSize: size,
-                height: 2.05,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            );
-          },
+        Text(
+          verse.text,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: 'Noto Sans Arabic',
+            fontSize: 14,
+            height: 1.75,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ],
     );

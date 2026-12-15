@@ -165,6 +165,8 @@ class _HomeTabState extends State<HomeTab> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(greeting, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            const DailyVerseLine(),
           ])),
           const SizedBox(width: 8),
           InkWell(
@@ -175,9 +177,6 @@ class _HomeTabState extends State<HomeTab> {
                 child: SizedBox(width: 42, height: 42, child: const Icon(Icons.notifications_none_rounded, size: 20))),
           ),
         ]),
-        const SizedBox(height: 10),
-        // آية اليوم: بعرض الصفحة ومتوسطة، تحت الهيدر على طول
-        const DailyVerseLine(),
         const SizedBox(height: 14),
 
         // دايرتك دلوقتي: أرقام حقيقية من السيرفر + صور اللي شغالين

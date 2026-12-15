@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '_harness.dart';
 
 /// عدد آيات كل سورة في المصحف، من ١ لـ ١١٤. أي فرق هنا يوقف البيلد.
 const List<int> surahAyahCounts = [
@@ -13,6 +16,24 @@ const List<int> surahAyahCounts = [
   20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4,
   5, 6,
 ];
+
+/// كارت الآية اليوم: نفس المقاس المستخدم في التطبيق (١٤، ارتفاع ١.٧٥)،
+/// وعرض عمود الآية جوه الهيدر على شاشة ٣٦٠.
+const double kVerseColumnWidth = 278;
+
+int verseLines(String text) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: const TextStyle(fontFamily: 'Noto Sans Arabic', fontSize: 14, height: 1.75),
+    ),
+    textDirection: TextDirection.rtl,
+    maxLines: 40,
+  )..layout(maxWidth: kVerseColumnWidth);
+  final n = tp.computeLineMetrics().length;
+  tp.dispose();
+  return n;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,5 +74,23 @@ void main() {
       expect((v!['text'] as String).trim(), isNotEmpty, reason: 'نص فاضي: $key');
       expect((v['surah'] as String).trim(), isNotEmpty, reason: 'اسم سورة فاضي: $key');
     }
+  });
+
+  test('كل آية في القايمة بتاخد سطرين على الأكثر في الكارت الحالي', () async {
+    await loadPreviewFonts();
+    final refs = (jsonDecode(await rootBundle.loadString('assets/daily_verses.json')) as List)
+        .cast<Map<String, dynamic>>();
+    final quran = (jsonDecode(await rootBundle.loadString('assets/quran.json')) as List)
+        .cast<Map<String, dynamic>>();
+    final byKey = <String, Map<String, dynamic>>{
+      for (final v in quran) '${v['surah_number']}:${v['verse']}': v,
+    };
+    final over = <String>[];
+    for (final r in refs) {
+      final v = byKey['${r['surah_number']}:${r['verse']}']!;
+      final n = verseLines(v['text'] as String);
+      if (n > 2) over.add('${v['surah']} ${v['verse']}: $n');
+    }
+    expect(over, isEmpty, reason: 'آيات أطول من سطرين: ${over.join(', ')}');
   });
 }
