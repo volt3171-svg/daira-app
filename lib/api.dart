@@ -893,8 +893,15 @@ class Api {
   }
 
 
+  /// نوع الجروب في السيرفر: منطقة / جامعة / اهتمام. شاشة الإنشاء بتسأل عن
+  /// عام ولا مقفول بس، فبنبعت النوع الافتراضي وبنحدد العام من p_public.
   Future<int> createGroup2(String name, String description, bool isPublic) async =>
-      ((await rpc('create_group', {'p_name': name, 'p_description': description, 'p_kind': isPublic ? 'public' : 'private'})) as num).toInt();
+      ((await rpc('create_group', {
+        'p_name': name,
+        'p_description': description,
+        'p_kind': 'interest',
+        'p_public': isPublic,
+      })) as num).toInt();
 
   Future<int> applyMentor({required String headline, required String bio, List<String> expertise = const [], String? area, String? city, String? grade}) async =>
       ((await rpc('apply_mentor', {'p': {'headline': headline, 'bio': bio, 'expertise': expertise, 'area': area, 'city': city, 'grade': grade}})) as num).toInt();
