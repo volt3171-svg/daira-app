@@ -62,6 +62,39 @@ void main() {
         ),
       );
 
+  Widget appLight(Widget child) => RepaintBoundary(
+        key: const ValueKey('shot'),
+        child: ChangeNotifierProvider<AppState>.value(
+          value: s,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: harnessTheme(brightness: Brightness.light),
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Directionality(textDirection: TextDirection.rtl, child: Scaffold(body: child)),
+          ),
+        ),
+      );
+
+  testWidgets('الفاتح - الرئيسية', (t) async {
+    await boot(t);
+    await t.pumpWidget(appLight(HomeTab()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_light_home');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('الفاتح - حسابي', (t) async {
+    await boot(t);
+    await t.pumpWidget(appLight(const ProfileTab()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_light_profile');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   testWidgets('الرئيسية', (t) async {
     await boot(t);
     await t.pumpWidget(app(HomeTab()));

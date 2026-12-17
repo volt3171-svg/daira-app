@@ -188,12 +188,12 @@ class ProfileTab extends StatelessWidget {
             gradient: gGlass.value ? null : const LinearGradient(colors: [kMint, Color(0xFF475569)], begin: Alignment.topRight, end: Alignment.bottomLeft),
           ),
           child: Row(children: [
-            Icon(Icons.workspace_premium_rounded, color: gGlass.value ? Colors.white : kInk, size: 26),
+            Icon(Icons.workspace_premium_rounded, color: gGlass.value ? onGlass(c) : kInk, size: 26),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: gGlass.value ? Colors.white : kInk)),
+              Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: gGlass.value ? onGlass(c) : kInk)),
               SizedBox(height: 2),
-              Text(T('more_ai_messages'), style: TextStyle(fontSize: 11.5, color: gGlass.value ? Colors.white70 : kInk)),
+              Text(T('more_ai_messages'), style: TextStyle(fontSize: 11.5, color: gGlass.value ? onGlass(c).withValues(alpha: 0.75) : kInk)),
             ])),
             Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: gGlass.value ? Colors.black.withValues(alpha: 0.45) : kInk, borderRadius: BorderRadius.circular(99)),

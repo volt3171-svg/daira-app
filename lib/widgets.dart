@@ -56,7 +56,12 @@ const kOnWhite = Color(0xFF14171F);
 /// ألوان النص على الأسطح الزجاجية الشفافة (زي 177): فاتح، ومفيش مينت.
 Color inkOn(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? kInk : kOnWhite;
 Color softInkOn(BuildContext c) => const Color(0xFF9AA3AE);
-Color accentOn(BuildContext c) => gGlass.value ? Colors.white : kMintText;
+Color accentOn(BuildContext c) => !gGlass.value
+    ? kMintText
+    : (Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary);
+
+/// لون المحتوى فوق كارت زجاج: أبيض في الغامق، غامق في الفاتح.
+Color onGlass(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary;
 
 /// نفس اللون المميز من غير context، للمكان اللي مفيهوش build context.
 Color get accentNow => gGlass.value ? Colors.white : kMintText;
