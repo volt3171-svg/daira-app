@@ -53,6 +53,11 @@ const kPrimary = Color(0xFF1FA37B);
 /// لون النص والعلامة فوق الزر الأبيض في وضع الزجاج.
 const kOnWhite = Color(0xFF14171F);
 
+/// لون النص/الأيقونة فوق الأسطح: فاتح على خلفية الصفحة الغامقة، وغامق على الزجاج الأبيض.
+Color inkOn(BuildContext c) => gGlass.value ? GlassStyle.onGlass : kInk;
+Color softInkOn(BuildContext c) => gGlass.value ? GlassStyle.onGlassSoft : const Color(0xFF9AA3AE);
+Color accentOn(BuildContext c) => gGlass.value ? GlassStyle.onGlass : kMintText;
+
 /// ستايل زر الإجراء الأساسي الكبير.
 /// وضع الزجاج: أبيض بنص غامق. الوضع العادي: نفس اللون القديم بالظبط.
 ButtonStyle primaryButtonStyle({
@@ -82,7 +87,11 @@ ButtonStyle primaryButtonStyle({
     }),
     elevation: const WidgetStatePropertyAll(0),
     padding: padding == null ? null : WidgetStatePropertyAll(padding),
-    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: radius ?? BorderRadius.circular(14))),
+    shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+      borderRadius: radius ?? BorderRadius.circular(14),
+      // على كارت أبيض الزر الأبيض محتاج حد يوضّحه
+      side: glass ? const BorderSide(color: Color(0xFFCDD3DB), width: 1) : BorderSide.none,
+    )),
   );
 }
 /// لون أزرار الأيقونات زي المرجع اللي بعته: أخضر فاتح وأيقونة غامقة.
@@ -143,9 +152,13 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
   final i = step < 0 ? 0 : (step > 2 ? 2 : step);
   final bg = dark ? kBgSteps[i] : kBgSteps[0];
   final card = dark ? kCardSteps[i] : kCardSteps[0];
+  // وضع الزجاج: مفيش مينت خالص، الأكسنت أبيض أو رمادي هادي.
   final scheme = ColorScheme.fromSeed(seedColor: kPrimary, brightness: b).copyWith(
-    primary: kPrimary, onPrimary: kInk, secondary: kMintText,
-    secondaryContainer: kPrimary, onSecondaryContainer: kInk,
+    primary: gGlass.value ? Colors.white : kPrimary,
+    onPrimary: gGlass.value ? const Color(0xFF14171F) : kInk,
+    secondary: gGlass.value ? Colors.white : kMintText,
+    secondaryContainer: gGlass.value ? Colors.white.withValues(alpha: 0.16) : kPrimary,
+    onSecondaryContainer: gGlass.value ? Colors.white : kInk,
     surface: bg,
     onSurface: dark ? kCream : const Color(0xFF14171F),
   );
@@ -155,17 +168,19 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
     cardTheme: CardThemeData(
-        color: gGlass.value ? Colors.white.withValues(alpha: light ? 0.86 : GlassStyle.fill) : card,
+        color: gGlass.value ? Colors.white.withValues(alpha: GlassStyle.fill) : card,
         elevation: 0, margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14), width: 1) : BorderSide.none,
+          side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.55), width: 1) : BorderSide.none,
         )),
     // في وضع الزجاج: الشرائح والحوارات والشيتس كلها نفس عيلة الزجاج
     chipTheme: ChipThemeData(
-      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: light ? 0.80 : GlassStyle.fillLite) : card,
-      selectedColor: kPrimary,
-      side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
+      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: 0.45) : card,
+      selectedColor: gGlass.value ? Colors.white : kPrimary,
+      side: gGlass.value ? BorderSide(color: Colors.black.withValues(alpha: 0.12)) : BorderSide.none,
+      labelStyle: gGlass.value ? const TextStyle(color: GlassStyle.onGlass, fontWeight: FontWeight.w700) : null,
+      secondaryLabelStyle: gGlass.value ? const TextStyle(color: GlassStyle.onGlass) : null,
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
@@ -188,19 +203,19 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: gGlass.value
-            ? Colors.white.withValues(alpha: 0.07)
+            ? Colors.white.withValues(alpha: GlassStyle.fill)
             : (dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7)),
-        hintStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 14),
-        labelStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 13.5),
+        hintStyle: TextStyle(color: gGlass.value ? GlassStyle.onGlassSoft : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)), fontSize: 14),
+        labelStyle: TextStyle(color: gGlass.value ? GlassStyle.onGlassSoft : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)), fontSize: 13.5),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(22),
             borderSide: gGlass.value
-                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
+                ? BorderSide(color: Colors.white.withValues(alpha: 0.55), width: 1)
                 : BorderSide.none),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(22),
             borderSide: gGlass.value
-                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
+                ? BorderSide(color: Colors.white.withValues(alpha: 0.55), width: 1)
                 : BorderSide.none),
         disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: kMintText.withValues(alpha: 0.55), width: 1.4)),

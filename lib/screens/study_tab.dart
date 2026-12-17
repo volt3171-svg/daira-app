@@ -259,7 +259,7 @@ class StudyView extends StatelessWidget {
       decoration: BoxDecoration(
         color: kPrimary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: kMintText.withValues(alpha: 0.55)),
+        border: Border.all(color: accentOn(context).withValues(alpha: 0.55)),
       ),
       child: Row(children: [
         const Icon(Icons.chevron_left_rounded, size: 20),
@@ -271,7 +271,7 @@ class StudyView extends StatelessWidget {
         ]),
         const SizedBox(width: 10),
         Container(width: 42, height: 42, decoration: BoxDecoration(
-          shape: BoxShape.circle, border: Border.all(color: kMintText.withValues(alpha: 0.6))),
+          shape: BoxShape.circle, border: Border.all(color: accentOn(context).withValues(alpha: 0.6))),
           child: const Icon(Icons.auto_awesome_rounded, color: kPink, size: 20)),
       ]),
     ));

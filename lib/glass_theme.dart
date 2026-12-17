@@ -18,12 +18,16 @@ class GlassStyle {
   static const double tileRadius = 18;
   static const double pillRadius = 99;
 
-  /// الشدة المختارة: زجاج خفيف. تعبئة بيضاء ٥٪، إطار ١ بكسل، وضباب هادي.
-  static const double fill = 0.05;
-  static const double fillLite = 0.04;
+  /// الشكل المختار: زجاج أبيض. تعبئة بيضاء عالية، إطار ١ بكسل، وضباب هادي.
+  static const double fill = 0.90;
+  static const double fillLite = 0.80;
 
   /// ضباب خفيف للعناصر العائمة والحوارات والشيتس.
   static const double blurSigma = 8;
+
+  /// الحبر فوق الزجاج الأبيض: نص غامق، وثانوي رمادي.
+  static const Color onGlass = Color(0xFF14171F);
+  static const Color onGlassSoft = Color(0xFF5A6472);
 
   static const Color glowGreen = Color(0xFF2FA98A);
   static const Color glowGold = Color(0xFFC9A063);
@@ -146,21 +150,16 @@ class GlassCard extends StatelessWidget {
           decoration: glass
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
-                  // في الغامق: سكريم غامق خفيف تحت التعبئة البيضاء عشان الكارت
-                  // يفضل أغمق من الهالة اللي وراه. في الفاتح: كارت أبيض لامع.
-                  color: light ? null : Colors.black.withValues(alpha: 0.12),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 8)),
+                  ],
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: light
-                        ? [
-                            Colors.white.withValues(alpha: 0.88),
-                            Colors.white.withValues(alpha: 0.68),
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: fill + 0.015),
-                            Colors.white.withValues(alpha: fill * 0.55),
-                          ],
+                    colors: [
+                      Colors.white.withValues(alpha: light ? 0.94 : fill + 0.03),
+                      Colors.white.withValues(alpha: light ? 0.82 : fill - 0.08),
+                    ],
                   ),
                 )
               : BoxDecoration(
@@ -168,11 +167,13 @@ class GlassCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(radius),
                 ),
           // الإطار بيترسم على الحرف الخارجي بالظبط، والحشو جواه
-          child: glass && rim
-              ? CustomPaint(
-                  painter: GlassRimPainter(radius: radius, tint: tint, dark: !light),
-                  child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
-                )
+          child: glass
+              ? GlassInk(child: rim
+                  ? CustomPaint(
+                      painter: GlassRimPainter(radius: radius, tint: tint, dark: true),
+                      child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+                    )
+                  : Padding(padding: padding ?? EdgeInsets.zero, child: child))
               : Padding(padding: padding ?? EdgeInsets.zero, child: child),
         );
         if (onTap == null) return body;
@@ -197,7 +198,7 @@ class GlassBlur extends StatelessWidget {
     required this.child,
     this.radius = GlassStyle.pillRadius,
     this.sigma = GlassStyle.blurSigma,
-    this.fill = 0.075,
+    this.fill = GlassStyle.fill,
     this.tint,
     this.normalColor,
     this.padding,
@@ -220,10 +221,15 @@ class GlassBlur extends StatelessWidget {
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.82 : fill)),
-              child: CustomPaint(
-                painter: GlassRimPainter(radius: radius, tint: tint, dark: !light),
-                child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: light ? 0.92 : fill),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 7))],
+              ),
+              child: GlassInk(
+                child: CustomPaint(
+                  painter: GlassRimPainter(radius: radius, tint: tint, dark: true),
+                  child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+                ),
               ),
             ),
           ),
@@ -284,17 +290,11 @@ BoxDecoration glassCardDecoration(BuildContext context, double radius, {double f
     );
   }
   final light = Theme.of(context).brightness == Brightness.light;
-  if (light) {
-    return BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.86),
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: Colors.black.withValues(alpha: 0.07), width: 1),
-    );
-  }
   return BoxDecoration(
-    color: Colors.white.withValues(alpha: fill),
+    color: Colors.white.withValues(alpha: light ? 0.92 : fill),
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 1),
+    border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1),
+    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
   );
 }
 
@@ -316,8 +316,8 @@ class GlassPane extends StatelessWidget {
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: GlassStyle.blurSigma, sigmaY: GlassStyle.blurSigma),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.82 : GlassStyle.fill)),
-              child: CustomPaint(painter: GlassRimPainter(radius: radius, dark: !light), child: child),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.94 : GlassStyle.fill)),
+              child: GlassInk(child: CustomPaint(painter: GlassRimPainter(radius: radius, dark: true), child: child)),
             ),
           ),
         );
@@ -368,4 +368,39 @@ Future<T?> showGlassSheet<T>({
         ? builder(c)
         : GlassPane(radius: 26, child: SizedBox(width: double.infinity, child: builder(c))),
   );
+}
+
+/// الحبر جوه أي سطح زجاج: نص غامق وأيقونات غامقة، عشان يبان على الأبيض.
+/// بره الأسطح (على خلفية الصفحة الغامقة) النص بيفضل فاتح زي ما هو.
+class GlassInk extends StatelessWidget {
+  final Widget child;
+  const GlassInk({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final dark = t.copyWith(
+      brightness: Brightness.light,
+      textTheme: t.textTheme.apply(bodyColor: GlassStyle.onGlass, displayColor: GlassStyle.onGlass),
+      primaryTextTheme: t.primaryTextTheme.apply(bodyColor: GlassStyle.onGlass, displayColor: GlassStyle.onGlass),
+      iconTheme: t.iconTheme.copyWith(color: GlassStyle.onGlass),
+      hintColor: GlassStyle.onGlassSoft,
+      dividerColor: GlassStyle.onGlass.withValues(alpha: 0.12),
+      colorScheme: t.colorScheme.copyWith(
+        brightness: Brightness.light,
+        onSurface: GlassStyle.onGlass,
+        surface: Colors.white,
+        primary: GlassStyle.onGlass,
+        onPrimary: Colors.white,
+        secondary: GlassStyle.onGlassSoft,
+      ),
+    );
+    return Theme(
+      data: dark,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: GlassStyle.onGlass, fontFamily: kAppFont, fontFamilyFallback: ['Noto Sans Arabic']),
+        child: IconTheme.merge(data: const IconThemeData(color: GlassStyle.onGlass), child: child),
+      ),
+    );
+  }
 }

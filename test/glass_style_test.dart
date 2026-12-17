@@ -6,9 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// الزجاج المختار: خفيف (تعبئة ٥٪، ضباب ٨)، والحوارات والشيتس بيبقوا زجاج،
 /// وفي الوضع العادي مفيش أي ضباب ولا إطار.
 void main() {
-  test('أرقام الشدة المختارة', () {
-    expect(GlassStyle.fill, 0.05);
+  test('الشكل المختار: زجاج أبيض بحبر غامق', () {
+    expect(GlassStyle.fill, greaterThan(0.8));
     expect(GlassStyle.blurSigma, 8);
+    expect(GlassStyle.onGlass.computeLuminance(), lessThan(0.2));
   });
 
   testWidgets('الحوار زجاج في وضع الزجاج، وعادي في الوضع العادي', (t) async {

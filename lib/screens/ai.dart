@@ -634,7 +634,7 @@ class _AiScreenState extends State<AiScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: kMintText.withValues(alpha: 0.45)),
+              border: Border.all(color: accentOn(context).withValues(alpha: 0.45)),
             ),
             child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12.5, color: kMintText)),

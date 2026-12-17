@@ -513,7 +513,7 @@ class _StoreScreenState extends State<StoreScreen> {
               padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
               child: Column(
                 children: [
-                  Icon(items[i].$1, size: 16, color: kMintText),
+                  Icon(items[i].$1, size: 16, color: accentOn(context)),
                   const SizedBox(height: 4),
                   Text(items[i].$2,
                       style: const TextStyle(

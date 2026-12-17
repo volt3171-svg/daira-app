@@ -73,14 +73,14 @@ class BookingDoneView extends StatelessWidget {
         Center(
           child: Container(
             width: 116, height: 116,
-            decoration: BoxDecoration(color: kMintText.withValues(alpha: 0.16), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.16), shape: BoxShape.circle),
             child: const Icon(Icons.check_rounded, size: 58, color: kMintText),
           ),
         ),
         const SizedBox(height: 22),
         Text(T('booking_confirmed_title'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: kCream, height: 1.15)),
+            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: kInk, height: 1.15)),
         const SizedBox(height: 6),
         Text(T('booking_pending'),
             textAlign: TextAlign.center,
@@ -155,7 +155,7 @@ class BookingDoneView extends StatelessWidget {
                 if (!ok && context.mounted) toast(context, T('copied'), kind: ToastKind.done);
               },
               icon: const Icon(Icons.phone_outlined, size: 18, color: kMintText),
-              label: Text(phone, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kCream)),
+              label: Text(phone, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kInk)),
             ),
           ),
         ],
@@ -173,7 +173,7 @@ class BookingDoneView extends StatelessWidget {
               toast(context, T('copied'), kind: ToastKind.done);
             },
             child: Text(T('copy_place_link_short'),
-                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kCream)),
+                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kInk)),
           ),
         ),
         const SizedBox(height: 12),
@@ -219,7 +219,7 @@ class BookingDoneView extends StatelessWidget {
               textAlign: TextAlign.left,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: kCream)),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: kInk)),
         ),
       ]),
     );
