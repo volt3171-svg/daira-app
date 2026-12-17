@@ -64,8 +64,8 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               load();
             }, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.emoji_events_rounded, color: kPrimary, size: 20)),
+                Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.emoji_events_rounded, color: accentOn(context), size: 20)),
                 const SizedBox(width: 10),
                 Expanded(child: Text('${c['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis)),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(
@@ -80,7 +80,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               Row(children: [
                 Text('${_dur(mine, s)} / ${_dur(target, s)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 const Spacer(),
-                if (done) Row(children: [const Icon(Icons.check_circle_rounded, size: 15, color: kMint), const SizedBox(width: 4), Text(s.t('ch_done'), style: const TextStyle(fontSize: 12, color: kMint, fontWeight: FontWeight.w700))])
+                if (done) Row(children: [Icon(Icons.check_circle_rounded, size: 15, color: accentOn(context)), const SizedBox(width: 4), Text(s.t('ch_done'), style: TextStyle(fontSize: 12, color: accentOn(context), fontWeight: FontWeight.w700))])
                 else Text('${c['members']} ${s.t('ch_members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
               ]),
             ]))));
@@ -153,8 +153,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
           const SizedBox(height: 8),
           _bar(mine / target, done ? kMint : kPrimary),
           if (done) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
-            const Icon(Icons.check_circle_rounded, size: 16, color: kMint), const SizedBox(width: 6),
-            Text(s.t('ch_done'), style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 13))])),
+            Icon(Icons.check_circle_rounded, size: 16, color: accentOn(context)), const SizedBox(width: 6),
+            Text(s.t('ch_done'), style: TextStyle(color: accentOn(context), fontWeight: FontWeight.w700, fontSize: 13))])),
           const SizedBox(height: 6),
           Text(s.t('ch_hint'), style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor, height: 1.4)),
         ]))),
@@ -174,7 +174,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             Avatar(photo: board[i]['photo'], name: '${board[i]['name'] ?? ''}', size: 32),
             const SizedBox(width: 10),
             Expanded(child: Text('${board[i]['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            if (board[i]['done'] == true) Padding(padding: const EdgeInsets.only(left: 6), child: const Icon(Icons.check_circle_rounded, size: 15, color: kMint)),
+            if (board[i]['done'] == true) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.check_circle_rounded, size: 15, color: accentOn(context))),
             const SizedBox(width: 8),
             Text(_dur((board[i]['minutes'] as num?)?.toInt() ?? 0, s), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
           ])),

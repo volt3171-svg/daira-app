@@ -172,23 +172,23 @@ class StudyView extends StatelessWidget {
           decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(18)),
           child: Row(children: [
             Container(padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: kMint.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.groups_rounded, color: kMint, size: 22)),
+              decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.groups_rounded, color: accentOn(context), size: 22)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.t('rooms_title'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
               Text(s.t('rooms_line'), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
             ])),
-            const Icon(Icons.chevron_left_rounded, color: kMint),
+            Icon(Icons.chevron_left_rounded, color: accentOn(context)),
           ]))),
         const SizedBox(height: 20),
         Row(children: [
           Text(s.t('study_spots'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
           const Spacer(),
           InkWell(onTap: onSpots, child: Row(children: [
-            Text(s.t('all'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint)),
-            const Icon(Icons.chevron_left_rounded, size: 18, color: kMint),
+            Text(s.t('all'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: accentOn(context))),
+            Icon(Icons.chevron_left_rounded, size: 18, color: accentOn(context)),
           ])),
         ]),
         const SizedBox(height: 10),
@@ -257,7 +257,7 @@ class StudyView extends StatelessWidget {
     return InkWell(borderRadius: BorderRadius.circular(18), onTap: onAssistant, child: Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       decoration: BoxDecoration(
-        color: kPrimary.withValues(alpha: 0.10),
+        color: accentOn(context).withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: accentOn(context).withValues(alpha: 0.55)),
       ),
@@ -294,10 +294,10 @@ class StudyView extends StatelessWidget {
       ])),
       const SizedBox(width: 8),
       TextButton(onPressed: () => onOpenSpot(p),
-        style: TextButton.styleFrom(backgroundColor: kPrimary.withValues(alpha: 0.16),
+        style: TextButton.styleFrom(backgroundColor: accentOn(context).withValues(alpha: 0.16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
-        child: Text(s.t('study_open'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kMint))),
+        child: Text(s.t('study_open'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accentOn(context)))),
     ])));
   }
 
@@ -372,8 +372,8 @@ class RankCard extends StatelessWidget {
           for (var i = 0; i < top.length; i++) rankRow(context, s, i + 1, top[i]),
           if (rows.length > 3) InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudyRankScreen())),
             child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
-              Expanded(child: Text(s.t('study_rank_all'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kMint))),
-              const Icon(Icons.chevron_left_rounded, size: 18, color: kMint),
+              Expanded(child: Text(s.t('study_rank_all'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accentOn(context)))),
+              Icon(Icons.chevron_left_rounded, size: 18, color: accentOn(context)),
             ]))),
         ],
       ])));
@@ -406,7 +406,7 @@ Widget rankRow(BuildContext context, AppState s, int pos, Map r) {
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
               child: Text(s.t('study_rank_me'), maxLines: 1, softWrap: false,
                 style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accentOn(context))),
             ),

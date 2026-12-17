@@ -120,7 +120,7 @@ class _SuggestionRowState extends State<_SuggestionRow> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(
           children: [
-            Icon(e.icon, color: kMint, size: 22),
+            Icon(e.icon, color: accentOn(context), size: 22),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -148,7 +148,7 @@ class _SuggestionRowState extends State<_SuggestionRow> {
             if (done)
               Tooltip(
                 message: T('suggest_done'),
-                child: const Icon(Icons.check_rounded, color: kMint),
+                child: Icon(Icons.check_rounded, color: accentOn(context)),
               )
             else
               FilledButton.tonal(

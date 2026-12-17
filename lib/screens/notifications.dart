@@ -183,7 +183,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Text(_stamp(n['created_at']), style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                           if (unread) Container(margin: const EdgeInsets.only(top: 6), width: 8, height: 8,
-                            decoration: const BoxDecoration(color: kPrimary, shape: BoxShape.circle)),
+                            decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle)),
                         ]),
                       ));
                   }),

@@ -126,7 +126,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kMint.withValues(alpha: .6), width: 1.4)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: accentOn(context).withValues(alpha: .6), width: 1.4)),
     );
 
     final pending = s.googlePending;
@@ -156,7 +156,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                       Positioned(left: -85, top: -85, child: IgnorePointer(child: Container(
                         width: 260, height: 260,
                         decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(
-                          colors: [kMint.withValues(alpha: 0.30 * glow), kMint.withValues(alpha: 0)])),
+                          colors: [accentOn(context).withValues(alpha: 0.30 * glow), accentOn(context).withValues(alpha: 0)])),
                       ))),
                     Opacity(
                       opacity: _markFade.value,
@@ -250,14 +250,14 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           if (!register)
             Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
               TextButton(onPressed: () => setState(() { register = true; error = null; }),
-                  child: Text(T('have_invite_code'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700))),
+                  child: Text(T('have_invite_code'), style: TextStyle(fontSize: 12.5, color: accentOn(context), fontWeight: FontWeight.w700))),
               Text('·', style: TextStyle(color: t.hintColor)),
               TextButton(onPressed: () => _forgot(s),
-                  child: Text(T('forgot_pw_q'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700))),
+                  child: Text(T('forgot_pw_q'), style: TextStyle(fontSize: 12.5, color: accentOn(context), fontWeight: FontWeight.w700))),
             ])
           else
             Center(child: TextButton(onPressed: () => setState(() { register = false; error = null; }),
-                child: Text(T('have_account_login'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700)))),
+                child: Text(T('have_account_login'), style: TextStyle(fontSize: 12.5, color: accentOn(context), fontWeight: FontWeight.w700)))),
 
           if (!kConfigured) Padding(padding: const EdgeInsets.only(top: 12),
             child: Text(s.t('server_missing'), textAlign: TextAlign.center, style: TextStyle(color: t.hintColor, fontSize: 11))),

@@ -170,7 +170,7 @@ class _PlusScreenState extends State<PlusScreen> {
       children: [
         Row(
           children: [
-            const Icon(Icons.stars_rounded, size: 20, color: kMint),
+            Icon(Icons.stars_rounded, size: 20, color: accentOn(context)),
             const SizedBox(width: 8),
             _label(s.t('plus_short'), 19),
           ],
@@ -247,7 +247,7 @@ class _PlusScreenState extends State<PlusScreen> {
       children: [
         Row(
           children: [
-            const Icon(Icons.stars_rounded, size: 20, color: kMint),
+            Icon(Icons.stars_rounded, size: 20, color: accentOn(context)),
             const SizedBox(width: 8),
             Expanded(
               child: _label(
@@ -338,7 +338,7 @@ class _PlusScreenState extends State<PlusScreen> {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 1),
-                  child: Icon(Icons.check_rounded, size: 16, color: kMint),
+                  child: Icon(Icons.check_rounded, size: 16, color: kMintText),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -578,7 +578,7 @@ class _PlusPaymentState extends State<_PlusPayment> {
                             icon: const Icon(
                               Icons.copy_rounded,
                               size: 17,
-                              color: kMint,
+                              color: kMintText,
                             ),
                           ),
                       ],
@@ -728,7 +728,7 @@ Widget _card(
         : Theme.of(c).colorScheme.surface,
     borderRadius: BorderRadius.circular(18),
     border: Border.all(
-      color: accent ? kMint.withValues(alpha: .35) : _wash(c, .07),
+      color: accent ? kMintText.withValues(alpha: .35) : _wash(c, .07),
     ),
   ),
   child: child,
@@ -736,7 +736,7 @@ Widget _card(
 Widget _pill(BuildContext c, String label, bool accent) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
   decoration: BoxDecoration(
-    color: accent ? kMint.withValues(alpha: .14) : _wash(c, .06),
+    color: accent ? kMintText.withValues(alpha: .14) : _wash(c, .06),
     borderRadius: BorderRadius.circular(20),
   ),
   child: Text(
@@ -792,7 +792,7 @@ Widget _choice(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
           decoration: BoxDecoration(
             color: selected
-                ? kMint.withValues(alpha: .14)
+                ? kMintText.withValues(alpha: .14)
                 : (compact ? Colors.transparent : _wash(c, .04)),
             borderRadius: radius,
             border: Border.all(
@@ -899,7 +899,7 @@ Widget _compareRow(BuildContext c, Widget label, String free, String plus) =>
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 12.5,
-              color: kMint,
+              color: kMintText,
               fontWeight: FontWeight.w800,
             ),
           ),

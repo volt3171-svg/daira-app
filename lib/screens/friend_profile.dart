@@ -207,9 +207,9 @@ class FriendProfileView extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [kMint.withValues(alpha: 0.22), kMint.withValues(alpha: 0.02)],
+            colors: [accentOn(context).withValues(alpha: 0.22), accentOn(context).withValues(alpha: 0.02)],
           ),
-          border: Border.all(color: kMint.withValues(alpha: 0.28)),
+          border: Border.all(color: accentOn(context).withValues(alpha: 0.28)),
         ),
         child: Column(children: [
           Row(children: [
@@ -305,12 +305,12 @@ class FriendProfileView extends StatelessWidget {
   Widget _chip(IconData i, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: kMint.withValues(alpha: 0.10),
+          color: kMintText.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: kMint.withValues(alpha: 0.25)),
+          border: Border.all(color: kMintText.withValues(alpha: 0.25)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(i, size: 15, color: kMint),
+          Icon(i, size: 15, color: kMintText),
           const SizedBox(width: 5),
           Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
         ]),
@@ -338,7 +338,7 @@ class FriendProfileView extends StatelessWidget {
   Widget _kv(BuildContext context, IconData i, String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [
-          Icon(i, size: 17, color: kMint),
+          Icon(i, size: 17, color: accentOn(context)),
           const SizedBox(width: 10),
           Text(label, style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
           const Spacer(),

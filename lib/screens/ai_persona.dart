@@ -67,9 +67,9 @@ class _AiPersonaScreenState extends State<AiPersonaScreen> {
         }),
       ]),
       body: loading ? const Center(child: DairaLoader()) : ListView(padding: const EdgeInsets.all(14), children: [
-        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
           child: Row(children: [
-            const Icon(Icons.auto_awesome_rounded, color: kPrimary, size: 20),
+            Icon(Icons.auto_awesome_rounded, color: accentOn(context), size: 20),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.t('ai_persona_current'), style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),

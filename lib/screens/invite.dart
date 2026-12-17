@@ -99,7 +99,7 @@ class _InviteScreenState extends State<InviteScreen> {
                   Text(s.t('invite_none_joined'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))
                 else
                   for (final j in joined) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
-                    const Icon(Icons.person_add_alt_1_rounded, size: 18, color: kMint),
+                    Icon(Icons.person_add_alt_1_rounded, size: 18, color: accentOn(context)),
                     const SizedBox(width: 8),
                     Expanded(child: Text('${j['name'] ?? ''}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ])),

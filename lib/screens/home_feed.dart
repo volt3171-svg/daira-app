@@ -78,12 +78,12 @@ class _HomeTabState extends State<HomeTab> {
           Row(children: [
             Container(
               padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(color: kMint.withValues(alpha: .16), shape: BoxShape.circle),
-              child: const Icon(Icons.campaign_rounded, size: 16, color: kMint),
+              decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .16), shape: BoxShape.circle),
+              child: Icon(Icons.campaign_rounded, size: 16, color: accentOn(context)),
             ),
             const SizedBox(width: 8),
             Expanded(child: Text(T('ann_visible_now'),
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kMint))),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accentOn(context)))),
             InkWell(
               borderRadius: BorderRadius.circular(99),
               onTap: () => setState(() => _annClosed = true),
@@ -147,7 +147,7 @@ class _HomeTabState extends State<HomeTab> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (icon != null) ...[Icon(icon, size: 12, color: kMint), const SizedBox(width: 3)],
+                if (icon != null) ...[Icon(icon, size: 12, color: accentOn(context)), const SizedBox(width: 3)],
                 Text(label, maxLines: 1, softWrap: false,
                     style: const TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w700)),
               ]),
@@ -188,8 +188,8 @@ class _HomeTabState extends State<HomeTab> {
           tint: kMintText,
           child: Column(children: [
             Row(children: [
-              Container(width: 42, height: 42, decoration: BoxDecoration(color: kMint.withValues(alpha: .14), shape: BoxShape.circle),
-                  child: const Icon(Icons.auto_awesome_rounded, color: kMint, size: 21)),
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .14), shape: BoxShape.circle),
+                  child: Icon(Icons.auto_awesome_rounded, color: accentOn(context), size: 21)),
               const SizedBox(width: 11),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(T('ask_daira_assistant'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -314,8 +314,8 @@ class QuickTiles extends StatelessWidget {
 
   Widget _quickTile(BuildContext context, QuickTileData t, bool wide) {
     final box = Container(width: 42, height: 42,
-        decoration: BoxDecoration(color: kMint.withValues(alpha: .14), borderRadius: BorderRadius.circular(13)),
-        child: Icon(t.icon, color: kMint, size: 21));
+        decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .14), borderRadius: BorderRadius.circular(13)),
+        child: Icon(t.icon, color: accentOn(context), size: 21));
     final label = Flexible(child: Text(t.label, maxLines: 2, overflow: TextOverflow.ellipsis,
         textAlign: wide ? TextAlign.start : TextAlign.center,
         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.2)));

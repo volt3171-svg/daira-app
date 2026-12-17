@@ -144,7 +144,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     final st = '${u['friend_state'] ?? 'none'}';
     if (st == 'friends') {
       return Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(tooltip: s.t('chat_with'), icon: const Icon(Icons.chat_bubble_rounded, color: kPrimary), onPressed: () => _chat(u)),
+        IconButton(tooltip: s.t('chat_with'), icon: Icon(Icons.chat_bubble_rounded, color: accentOn(context)), onPressed: () => _chat(u)),
         IconButton(tooltip: s.t('remove_friend'), icon: const Icon(Icons.person_remove_outlined, color: kPink), onPressed: () => _remove(u)),
       ]);
     }
@@ -154,7 +154,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     if (st == 'accepted') {
       // حالة مش زرار: علامة صح وكلمة مقبول، من غير خلفية ولا دوس
       return Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.check_circle_rounded, size: 16, color: kPrimary),
+        Icon(Icons.check_circle_rounded, size: 16, color: accentOn(context)),
         const SizedBox(width: 4),
         Text(s.t('accepted'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
           color: Theme.of(context).hintColor)),

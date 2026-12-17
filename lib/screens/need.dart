@@ -98,7 +98,7 @@ class _NeedListScreenState extends State<NeedListScreen> {
                   if ('${p['visibility']}' != 'public') Chip(visualDensity: VisualDensity.compact, label: Text(s.t('vis_${p['visibility']}'), style: const TextStyle(fontSize: 11))),
                 ]),
                 if ('${p['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${p['note']}', style: const TextStyle(fontSize: 13, height: 1.4))),
-                if ('${p['my_status'] ?? ''}'.isNotEmpty && p['my_status'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('req_${p['my_status']}'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kMint))),
+                if ('${p['my_status'] ?? ''}'.isNotEmpty && p['my_status'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.t('req_${p['my_status']}'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context)))),
               ]))));
             }))),
       ]),
@@ -304,7 +304,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
               if ('${r['message'] ?? ''}'.isNotEmpty) Text('${r['message']}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
             ])),
             if ('${r['status']}' == 'pending') ...[
-              IconButton(icon: const Icon(Icons.check_circle, color: kMint), onPressed: () async {
+              IconButton(icon: Icon(Icons.check_circle, color: accentOn(context)), onPressed: () async {
                 try { await s.api.respondNeed((r['id'] as num).toInt(), true); if (mounted) load(); } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
               }),
               IconButton(icon: const Icon(Icons.cancel, color: kPink), onPressed: () async {

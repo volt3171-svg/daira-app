@@ -644,7 +644,7 @@ class _AiScreenState extends State<AiScreen> {
 
   Widget _welcome(AppState s) => ListView(padding: const EdgeInsets.all(18), children: [
     const SizedBox(height: 10),
-    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const JellyMotion(
@@ -659,7 +659,7 @@ class _AiScreenState extends State<AiScreen> {
       ])),
     const SizedBox(height: 14),
     for (final k in ['ai_suggest1', 'ai_suggest2', 'ai_suggest3']) Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: ListTile(
-      leading: const Icon(Icons.lightbulb_outline, color: kMint),
+      leading: Icon(Icons.lightbulb_outline, color: accentOn(context)),
       title: Text(s.t(k), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
       trailing: const Icon(Icons.north_east_rounded, size: 16),
       onTap: () { _input.text = s.t(k); _send(); },
@@ -717,8 +717,8 @@ class _AiLibraryScreenState extends State<AiLibraryScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 72, height: 72,
-            decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.10), shape: BoxShape.circle),
-            child: const Icon(Icons.forum_outlined, size: 32, color: kPrimary),
+            decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.10), shape: BoxShape.circle),
+            child: Icon(Icons.forum_outlined, size: 32, color: accentOn(context)),
           ),
           const SizedBox(height: 16),
           Text(s.t('ai_empty_lib'), textAlign: TextAlign.center,
@@ -763,8 +763,8 @@ class _AiLibraryScreenState extends State<AiLibraryScreen> {
           child: Row(children: [
             Container(
               width: 38, height: 38,
-              decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.chat_bubble_outline_rounded, size: 19, color: kPrimary),
+              decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.chat_bubble_outline_rounded, size: 19, color: accentOn(context)),
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

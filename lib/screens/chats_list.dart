@@ -211,7 +211,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
               Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? kMintText : dim)),
             ]),
             const SizedBox(height: 6),
-            unread > 0 ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle)) : const SizedBox(height: 10),
+            unread > 0 ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle)) : const SizedBox(height: 10),
           ]),
         ]),
       ),
@@ -276,7 +276,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
             onTap: tap,
             child: Container(
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: on ? kMint.withValues(alpha: 0.18) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: on ? accentOn(context).withValues(alpha: 0.18) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
               child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on ? kMintText : t.hintColor)),
             ),
           ),

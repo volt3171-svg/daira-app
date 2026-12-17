@@ -62,9 +62,9 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               clipBehavior: Clip.antiAlias,
               child: photo == null
                   ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.add_a_photo_rounded, color: kMint, size: 26),
+                      Icon(Icons.add_a_photo_rounded, color: accentOn(context), size: 26),
                       SizedBox(height: 6),
-                      Text(T('image'), style: TextStyle(fontSize: 11.5, color: kMint)),
+                      Text(T('image'), style: TextStyle(fontSize: 11.5, color: accentOn(context))),
                     ])
                   : FutureBuilder(
                       future: photo!.readAsBytes(),

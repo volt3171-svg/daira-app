@@ -117,8 +117,8 @@ class _PlacesScreenState extends State<PlacesScreen> {
                     Row(children: [
                       Expanded(child: Text('${p['name']}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
                       Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-                        child: Text('${p['type_ar']}', style: const TextStyle(fontSize: 11, color: kPrimary, fontWeight: FontWeight.w700))),
+                        decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+                        child: Text('${p['type_ar']}', style: TextStyle(fontSize: 11, color: accentOn(context), fontWeight: FontWeight.w700))),
                     ]),
                     const SizedBox(height: 4),
                     Text('${[p['area'], p['city']].where((e) => '${e ?? ''}'.trim().isNotEmpty).join(T('comma'))}',
@@ -177,7 +177,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
       appBar: AppBar(title: Text('${p['name']}')),
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 24), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${p['type_ar']}', style: const TextStyle(fontSize: 12, color: kPrimary, fontWeight: FontWeight.w700)),
+          Text('${p['type_ar']}', style: TextStyle(fontSize: 12, color: accentOn(context), fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           if ('${p['about'] ?? ''}'.trim().isNotEmpty) Text('${p['about']}', style: const TextStyle(fontSize: 13.5, height: 1.5)),
           const SizedBox(height: 10),
@@ -207,7 +207,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
         child: Text(s.t('no_units'), style: TextStyle(fontSize: 12.5, color: t.hintColor)))];
     }
     return units!.map((u) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: ListTile(
-      leading: const Icon(Icons.meeting_room_rounded, color: kMint),
+      leading: Icon(Icons.meeting_room_rounded, color: accentOn(context)),
       title: Text('${u['name']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
       subtitle: Text('${u['price_per_hour'] ?? ''} ${s.t('${u['unit_kind']}' == 'table' ? 'per_table' : 'per_hour')}', style: const TextStyle(fontSize: 12)),
       trailing: const Icon(Icons.chevron_left_rounded, size: 18),

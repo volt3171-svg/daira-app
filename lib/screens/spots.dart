@@ -177,8 +177,8 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
                 load();
               }, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.menu_book_rounded, color: kPrimary, size: 20)),
+                  Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+                    child: Icon(Icons.menu_book_rounded, color: accentOn(context), size: 20)),
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(LField(p, 'name'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -200,9 +200,9 @@ class _StudySpotsScreenState extends State<StudySpotsScreen> {
                 ]),
                 if (offer != null) Padding(padding: const EdgeInsets.only(top: 8), child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: kMint.withOpacity(0.14), borderRadius: BorderRadius.circular(10)),
-                  child: Row(children: [const Icon(Icons.local_offer_rounded, size: 14, color: kMint), const SizedBox(width: 6),
-                    Expanded(child: Text('$offer', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint), maxLines: 2))]),
+                  decoration: BoxDecoration(color: accentOn(context).withOpacity(0.14), borderRadius: BorderRadius.circular(10)),
+                  child: Row(children: [Icon(Icons.local_offer_rounded, size: 14, color: accentOn(context)), const SizedBox(width: 6),
+                    Expanded(child: Text('$offer', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: accentOn(context)), maxLines: 2))]),
                 )),
               ]))));
             }))),
@@ -362,9 +362,9 @@ class _SpotScreenState extends State<SpotScreen> {
             _noiseTag(v, s),
           ]),
           if (v['offer'] != null) Padding(padding: const EdgeInsets.only(top: 12), child: Container(
-            padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: kMint.withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [const Icon(Icons.local_offer_rounded, size: 16, color: kMint), const SizedBox(width: 8),
-              Expanded(child: Text('${v['offer']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kMint)))]),
+            padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.14), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [Icon(Icons.local_offer_rounded, size: 16, color: accentOn(context)), const SizedBox(width: 8),
+              Expanded(child: Text('${v['offer']}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accentOn(context))))]),
           )),
         ]))),
         const SizedBox(height: 12),
@@ -436,8 +436,8 @@ class _MyFavoriteSpotsScreenState extends State<MyFavoriteSpotsScreen> {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => SpotScreen(id: (p['id'] as num).toInt())));
               load();
             }, child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-              Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.menu_book_rounded, color: kPrimary, size: 20)),
+              Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.menu_book_rounded, color: accentOn(context), size: 20)),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(LField(p, 'name'), style: const TextStyle(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),

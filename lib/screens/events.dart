@@ -72,8 +72,8 @@ class _EventsTabState extends State<EventsTab> {
                 load();
               }, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(e['type'] == 'tournament' ? Icons.emoji_events_rounded : e['type'] == 'study' ? Icons.menu_book_rounded : Icons.groups_rounded, color: kPrimary, size: 20)),
+                  Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+                    child: Icon(e['type'] == 'tournament' ? Icons.emoji_events_rounded : e['type'] == 'study' ? Icons.menu_book_rounded : Icons.groups_rounded, color: accentOn(context), size: 20)),
                   const SizedBox(width: 10),
                   Expanded(child: Text('${e['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis)),
                   if (cancelled) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: kPink.withOpacity(0.18), borderRadius: BorderRadius.circular(99)),
@@ -88,7 +88,7 @@ class _EventsTabState extends State<EventsTab> {
                   const Spacer(),
                   Text(_money((e['fee'] ?? 0) as int, s), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 ]),
-                if (e['my_status'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(s.t('reg_${e['my_status']}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kMint))),
+                if (e['my_status'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(s.t('reg_${e['my_status']}'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context)))),
               ]))));
             }))),
       ]),
@@ -149,8 +149,8 @@ class _EventScreenState extends State<EventScreen> {
       body: RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(99)),
-              child: Text(s.t('ev_${d['type']}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kPrimary))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(99)),
+              child: Text(s.t('ev_${d['type']}'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context)))),
             const Spacer(),
             Text(_money((d['fee'] ?? 0) as int, s), style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
@@ -174,7 +174,7 @@ class _EventScreenState extends State<EventScreen> {
           FilledButton.tonal(onPressed: busy ? null : _toggle, child: Text(st == 'waitlisted' ? s.t('leave_waitlist') : s.t('unregister')))
         else if (open)
           FilledButton(onPressed: busy ? null : _toggle, child: Text(s.t('register_ev'))),
-        if (st != null) Padding(padding: const EdgeInsets.only(top: 10), child: Center(child: Text(s.t('reg_$st'), style: const TextStyle(fontWeight: FontWeight.w700, color: kMint)))),
+        if (st != null) Padding(padding: const EdgeInsets.only(top: 10), child: Center(child: Text(s.t('reg_$st'), style: TextStyle(fontWeight: FontWeight.w700, color: accentOn(context))))),
         if (st != null || s.isSuperAdmin) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [
           Expanded(child: FilledButton.tonalIcon(
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventRoomScreen(id: widget.id, title: '${d['title']}', isTournament: '${d['type']}' == 'tournament'))),
@@ -188,7 +188,7 @@ class _EventScreenState extends State<EventScreen> {
             Avatar(photo: p['photo'], name: '${p['name'] ?? ''}', size: 32),
             const SizedBox(width: 8),
             Expanded(child: Text('${p['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600))),
-            if ('${p['status']}' == 'attended') Text(s.t('attended'), style: const TextStyle(fontSize: 11, color: kMint)),
+            if ('${p['status']}' == 'attended') Text(s.t('attended'), style: TextStyle(fontSize: 11, color: accentOn(context))),
             if ('${p['status']}' == 'no_show') Text(s.t('no_show'), style: const TextStyle(fontSize: 11, color: kPink)),
           ])),
         ],

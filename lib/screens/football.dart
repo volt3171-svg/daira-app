@@ -134,11 +134,11 @@ class PitchCard extends StatelessWidget {
     final free = p['free_slots'];
     return Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: onTap, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.sports_soccer_rounded, color: kPrimary, size: 20)),
+        Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.sports_soccer_rounded, color: accentOn(context), size: 20)),
         const SizedBox(width: 10),
         Expanded(child: Text(p['name'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
-        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: kMint.withOpacity(0.18), borderRadius: BorderRadius.circular(99)),
-          child: Text('${p['pitch_type']}v${p['pitch_type']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kMint))),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(99)),
+          child: Text('${p['pitch_type']}v${p['pitch_type']}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context)))),
       ]),
       const SizedBox(height: 8),
       Text([p['area'], p['city']].where((x) => x != null && x.toString().isNotEmpty).join(' · '), style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
@@ -229,8 +229,8 @@ class _PitchScreenState extends State<PitchScreen> {
         ]),
         const SizedBox(height: 12),
         TextField(controller: note, maxLength: 200, decoration: InputDecoration(hintText: s.t('note_opt'))),
-        Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: kMint.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Row(children: [
-          Text('$per', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kMint)),
+        Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Row(children: [
+          Text('$per', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: accentOn(context))),
           const SizedBox(width: 4), Text('${s.t('per_player')} · ${_money(price, s)} ${s.t(perTable ? 'per_table' : 'per_hour')}', style: TextStyle(fontSize: 12, color: Theme.of(c).hintColor)),
         ])),
         if (dep != null) Padding(padding: const EdgeInsets.only(top: 10), child: Container(
@@ -279,7 +279,7 @@ class _PitchScreenState extends State<PitchScreen> {
             Text(_money((p['price_per_hour'] ?? 0) as int, s), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(width: 4), Text(s.t('${p['unit_kind']}' == 'table' ? 'per_table' : 'per_hour'), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
             const Spacer(),
-            Text('${p['pitch_type']}v${p['pitch_type']}', style: const TextStyle(fontWeight: FontWeight.w700, color: kMint)),
+            Text('${p['pitch_type']}v${p['pitch_type']}', style: TextStyle(fontWeight: FontWeight.w700, color: accentOn(context))),
           ]),
           if ((p['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p['description'], style: const TextStyle(height: 1.4))),
           if (fac.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(fac.map((f) => s.t('fac_$f')).join(' · '), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))),

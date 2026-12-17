@@ -113,7 +113,7 @@ class ProfileTab extends StatelessWidget {
             ]),
             const SizedBox(height: 18),
             Card(child: ListTile(
-              leading: const Icon(Icons.storefront_rounded, color: kMint),
+              leading: Icon(Icons.storefront_rounded, color: accentOn(context)),
               title: Text(T('my_places'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               subtitle: Text(T('about_you_hint'), style: TextStyle(fontSize: 12)),
               trailing: const Icon(Icons.chevron_left_rounded, size: 18),
@@ -121,7 +121,7 @@ class ProfileTab extends StatelessWidget {
             )),
             const SizedBox(height: 8),
             Card(child: ListTile(
-              leading: const Icon(Icons.people_alt_rounded, color: kMint),
+              leading: Icon(Icons.people_alt_rounded, color: accentOn(context)),
               title: Text(s.t('people'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               subtitle: Text(s.t('search_people'), style: const TextStyle(fontSize: 12)),
               trailing: const Icon(Icons.chevron_left_rounded, size: 18),
@@ -129,7 +129,7 @@ class ProfileTab extends StatelessWidget {
             )),
             const SizedBox(height: 8),
             Card(child: ListTile(
-              leading: const Icon(Icons.school_outlined, color: kMint),
+              leading: Icon(Icons.school_outlined, color: accentOn(context)),
               title: Text(T('mentors_word'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               subtitle: Text(T('mentors_help'), style: TextStyle(fontSize: 12)),
               trailing: const Icon(Icons.chevron_left_rounded, size: 18),
@@ -158,7 +158,7 @@ class ProfileTab extends StatelessWidget {
         onTap: onTap,
         child: Column(children: [
           Container(width: 46, height: 46, decoration: BoxDecoration(color: cardColorOf(c), shape: BoxShape.circle),
-              child: Icon(i, size: 21, color: kMint)),
+              child: Icon(i, size: 21, color: kMintText)),
           const SizedBox(height: 6),
           Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
         ]));
@@ -169,7 +169,7 @@ class ProfileTab extends StatelessWidget {
         onTap: onTap,
         child: Column(children: [
           Container(width: 48, height: 48, decoration: BoxDecoration(color: cardColorOf(c), shape: BoxShape.circle),
-              child: Icon(i, color: kMint, size: 22)),
+              child: Icon(i, color: kMintText, size: 22)),
           const SizedBox(height: 6),
           Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
@@ -195,7 +195,7 @@ class ProfileTab extends StatelessWidget {
             ])),
             Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(99)),
-                child: Text(T('try_7_days'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kMint))),
+                child: Text(T('try_7_days'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kMintText))),
           ]),
         ),
       );
@@ -537,7 +537,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final s = context.watch<AppState>();
     return Scaffold(appBar: AppBar(title: Text(s.t('edit_profile'))), body: ListView(padding: const EdgeInsets.all(16), children: [
       Center(child: Stack(children: [Avatar(photo: s.me!['photo'], name: s.me!['name'], size: 100),
-        Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 18, backgroundColor: kPrimary, child: IconButton(padding: EdgeInsets.zero, onPressed: photo, icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white))))])),
+        Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 18, backgroundColor: accentOn(context), child: IconButton(padding: EdgeInsets.zero, onPressed: photo, icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white))))])),
       TextButton(onPressed: photo, child: Text(s.t('change_photo'))), const SizedBox(height: 8),
       TextField(controller: name, maxLength: 60, decoration: InputDecoration(labelText: s.t('name'), counterText: '')), const SizedBox(height: 12),
       TextField(controller: bio, maxLength: 200, maxLines: 3, decoration: InputDecoration(labelText: s.t('bio'))), const SizedBox(height: 12),

@@ -33,7 +33,7 @@ class _NewsTabState extends State<NewsTab> {
           final p = posts![i];
           return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: kPrimary.withOpacity(0.2), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.campaign_rounded, color: kPrimary, size: 20)),
+              Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.2), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.campaign_rounded, color: accentOn(context), size: 20)),
               const SizedBox(width: 10), Text(s.t('app'), style: const TextStyle(fontWeight: FontWeight.w700)), const Spacer(),
               Text(fmtTime(p['created_at'], full: true), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
             ]),

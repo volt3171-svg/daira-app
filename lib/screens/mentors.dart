@@ -58,11 +58,11 @@ class _MentorsScreenState extends State<MentorsScreen> {
                       Text('${m['name'] ?? ''}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
                       Text('${m['headline'] ?? ''}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ])),
-                    if (m['pending'] == true) const Icon(Icons.mark_email_read_outlined, size: 18, color: kMint),
+                    if (m['pending'] == true) Icon(Icons.mark_email_read_outlined, size: 18, color: accentOn(context)),
                   ]),
                   if (tags.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final t in tags.take(4)) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: kPrimary.withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
-                      child: Text(t, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: kPrimary))),
+                    for (final t in tags.take(4)) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
+                      child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: accentOn(context)))),
                   ])),
                   if (('${m['area'] ?? ''}${m['city'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${m['area'] ?? ''}${(m['city'] ?? '') != '' ? ' · ${m['city']}' : ''}', style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor))),
                 ]))));
@@ -179,14 +179,14 @@ class _MentorScreenState extends State<MentorScreen> {
         ]),
         const SizedBox(height: 14),
         if (tags.isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final t in tags) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: kPrimary.withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
-            child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: kPrimary))),
+          for (final t in tags) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
+            child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accentOn(context)))),
         ]),
         if (('${d['grade'] ?? ''}${d['area'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${d['grade'] ?? ''}${(d['grade'] ?? '') != '' ? ' · ' : ''}${d['area'] ?? ''}${(d['city'] ?? '') != '' ? ' · ${d['city']}' : ''}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))),
         if (('${d['bio'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: Text('${d['bio']}', style: const TextStyle(height: 1.5))),
         const SizedBox(height: 20),
         if (d['mine'] == true) ...[
-          Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+          Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
             child: Text(T('your_account'), style: const TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(height: 14),
           Row(children: [
@@ -202,8 +202,8 @@ class _MentorScreenState extends State<MentorScreen> {
         else if (st == 'pending')
           FilledButton.tonal(onPressed: null, child: Text(T('request_waiting_mentor')))
         else if (st == 'accepted')
-          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: kMint.withOpacity(0.14), borderRadius: BorderRadius.circular(14)),
-            child: Row(children: [Icon(Icons.check_circle_outline, color: kMint), SizedBox(width: 8), Expanded(child: Text(T('mentor_accepted')))]))
+          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.14), borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [Icon(Icons.check_circle_outline, color: accentOn(context)), SizedBox(width: 8), Expanded(child: Text(T('mentor_accepted')))]))
         else
           FilledButton.icon(onPressed: busy ? null : _request, icon: const Icon(Icons.send_outlined), label: Text(T('ask_help'))),
         if (st == 'declined') Padding(padding: const EdgeInsets.only(top: 10), child: Text(T('mentor_declined'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor))),
@@ -257,8 +257,8 @@ class _MentorRequestsScreenState extends State<MentorRequestsScreen> {
             Avatar(photo: r['photo'], name: '${r[asMentor ? 'student' : 'mentor'] ?? ''}', size: 34),
             const SizedBox(width: 8),
             Expanded(child: Text('${r[asMentor ? 'student' : 'mentor'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: kPrimary.withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
-              child: Text(_label(st), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: kPrimary))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.16), borderRadius: BorderRadius.circular(99)),
+              child: Text(_label(st), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accentOn(context)))),
           ]),
           if ((r['headline'] ?? '') != '') Padding(padding: const EdgeInsets.only(top: 4), child: Text('${r['headline']}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor))),
           if (('${r['message'] ?? ''}').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${r['message']}', style: const TextStyle(fontSize: 13))),

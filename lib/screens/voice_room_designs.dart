@@ -26,7 +26,7 @@ Widget _head(BuildContext c, String name, String subject) {
 Widget _timerPill(String text) => GlassPanel(
   radius: 18, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
   child: Row(mainAxisSize: MainAxisSize.min, children: [
-    const Icon(Icons.timer_outlined, size: 15, color: kMint),
+    Icon(Icons.timer_outlined, size: 15, color: kMintText),
     const SizedBox(width: 6),
     Text(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
   ]),

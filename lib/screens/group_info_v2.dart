@@ -185,7 +185,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1E3B32)),
                         alignment: Alignment.center,
                         child: Text('${g!['name']}'.characters.take(2).toString(),
-                            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: kMint)),
+                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: accentOn(context))),
                       ),
               ),
               if (admin)
@@ -196,7 +196,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                     onTap: _pickPhoto,
                     child: Container(
                       width: 38, height: 38,
-                      decoration: BoxDecoration(color: kMint, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 3)),
+                      decoration: BoxDecoration(color: accentOn(context), shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 3)),
                       child: Icon(Icons.photo_camera_rounded, size: 18, color: inkOn(context)),
                     ),
                   ),
@@ -217,7 +217,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
             Row(children: [
               Text(T('description_word'), style: TextStyle(fontSize: 12, color: t.hintColor)),
               const Spacer(),
-              if (admin) InkWell(onTap: _editBio, child: const Icon(Icons.edit_rounded, size: 15, color: kMint)),
+              if (admin) InkWell(onTap: _editBio, child: Icon(Icons.edit_rounded, size: 15, color: accentOn(context))),
             ]),
             const SizedBox(height: 6),
             Text(desc.isEmpty ? (admin ? T('tap_pen_for_desc') : T('no_desc')) : desc, style: const TextStyle(fontSize: 14.5, height: 1.5)),
@@ -253,7 +253,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
           Text(TP('media_n', {'n': arNum(mediaCount)}), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
           const Spacer(),
           if (media.isNotEmpty)
-            TextButton(onPressed: () => _mediaSheet(context, media), child: Text(T('see_all'), style: TextStyle(color: kMint, fontSize: 13))),
+            TextButton(onPressed: () => _mediaSheet(context, media), child: Text(T('see_all'), style: TextStyle(color: accentOn(context), fontSize: 13))),
         ]),
         if (media.isEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(T('no_photos_in_group'), style: TextStyle(fontSize: 13, color: t.hintColor)))
@@ -278,7 +278,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
           leading: Avatar(photo: u['photo'], name: '${u['name']}', size: 42),
           title: Text('${u['name']}${u['id'] == s.me?['id'] ? T('you_suffix') : ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           subtitle: u['id'] == ownerId || u['role'] == 'admin'
-              ? Text(s.t(u['id'] == ownerId ? 'group_owner_label' : 'admin'), style: const TextStyle(color: kMint, fontSize: 12)) : null,
+              ? Text(s.t(u['id'] == ownerId ? 'group_owner_label' : 'admin'), style: TextStyle(color: accentOn(context), fontSize: 12)) : null,
           trailing: admin && !changing && u['id'] != s.me?['id'] && u['id'] != ownerId && (u['role'] != 'admin' || isOwner)
               ? Builder(builder: (anchor) => IconButton(
                   tooltip: s.t('group_member_actions'),
@@ -424,7 +424,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
             child: Row(children: [
               Text(T('add_members'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               const Spacer(),
-              Text(arNum(picked.length), style: const TextStyle(color: kMint, fontWeight: FontWeight.w800)),
+              Text(arNum(picked.length), style: TextStyle(color: accentOn(context), fontWeight: FontWeight.w800)),
             ]),
           ),
           Padding(

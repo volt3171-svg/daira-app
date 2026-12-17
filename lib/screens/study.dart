@@ -118,8 +118,8 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
       body: RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(14), children: [
         Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen())),
           child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-            Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kMint.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.auto_awesome_rounded, color: kMint, size: 20)),
+            Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.auto_awesome_rounded, color: accentOn(context), size: 20)),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.t('ai_open'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -131,8 +131,8 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
         const SizedBox(height: 10),
         Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChallengesScreen())),
           child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-            Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: kPrimary.withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.emoji_events_rounded, color: kPrimary, size: 20)),
+            Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: accentOn(context).withOpacity(0.18), borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.emoji_events_rounded, color: accentOn(context), size: 20)),
             const SizedBox(width: 10),
             Expanded(child: Text(s.t('challenges'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
             const Icon(Icons.chevron_left_rounded, size: 18),
@@ -160,7 +160,7 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
           Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.t('study_today'), style: TextStyle(fontSize: 12.5, color: Theme.of(context).hintColor)),
             const SizedBox(height: 6),
-            Text(_dur((st?['today_minutes'] as num?)?.toInt() ?? 0, s), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: kMint)),
+            Text(_dur((st?['today_minutes'] as num?)?.toInt() ?? 0, s), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: accentOn(context))),
           ])))),
           const SizedBox(width: 10),
           Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

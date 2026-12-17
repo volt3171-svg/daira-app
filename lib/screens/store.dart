@@ -338,10 +338,10 @@ class _StoreScreenState extends State<StoreScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: kMint.withValues(alpha: mult ? .16 : .07),
+                        color: accentOn(context).withValues(alpha: mult ? .16 : .07),
                         borderRadius: BorderRadius.circular(99),
                         border: Border.all(
-                            color: kMint.withValues(alpha: mult ? .35 : .12)),
+                            color: accentOn(context).withValues(alpha: mult ? .35 : .12)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -549,7 +549,7 @@ class _StoreScreenState extends State<StoreScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                  color: mult ? kMint : kMint.withValues(alpha: .25),
+                  color: mult ? kMint : accentOn(context).withValues(alpha: .25),
                   borderRadius: BorderRadius.circular(99)),
               child: Text('×${_n(2)}',
                   style: TextStyle(

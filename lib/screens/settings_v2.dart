@@ -71,7 +71,7 @@ class SettingsV2 extends StatelessWidget {
             child: Padding(
             padding: EdgeInsets.fromLTRB(16, 12, 14, 12),
             child: Row(children: [
-              const Icon(Icons.auto_awesome_rounded, size: 18, color: kMint),
+              Icon(Icons.auto_awesome_rounded, size: 18, color: accentOn(context)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -194,14 +194,14 @@ class ContactScreen extends StatelessWidget {
         Text(T('contact_intro'), style: TextStyle(fontSize: 14, color: t.hintColor)),
         const SizedBox(height: 16),
         const _ContactCard(
-            icon: Icon(Icons.mail_outline_rounded, color: kMint, size: 20),
+            icon: Icon(Icons.mail_outline_rounded, color: kMintText, size: 20),
             value: kContactEmail,
             url: kContactMailto,
           ),
         if (kContactInstagram.isNotEmpty) ...[
           const SizedBox(height: 10),
           const _ContactCard(
-            icon: _InstagramGlyph(color: kMint),
+            icon: _InstagramGlyph(color: kMintText),
             // LRM قبل @ عشان علامة اليوزرنيم تفضل ملزوقة في أول الاسم جوه سطر عربي.
             value: '\u200E@$kContactInstagram',
             url: kContactInstagramUrl,
@@ -322,7 +322,7 @@ class AppearanceScreen extends StatelessWidget {
               )),
           const SizedBox(height: 6),
           Align(alignment: Alignment.centerRight,
-              child: Container(width: 26, height: 10, decoration: BoxDecoration(color: kPrimary, borderRadius: BorderRadius.circular(5)))),
+              child: Container(width: 26, height: 10, decoration: BoxDecoration(color: accentOn(context), borderRadius: BorderRadius.circular(5)))),
         ]),
       );
     }
@@ -344,7 +344,7 @@ class AppearanceScreen extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(sub, style: TextStyle(fontSize: 12.5, color: t.hintColor)),
                   ])),
-                  if (on) const Icon(Icons.check_circle_rounded, color: kPrimary, size: 22),
+                  if (on) Icon(Icons.check_circle_rounded, color: accentOn(context), size: 22),
                 ]),
               ),
             ),

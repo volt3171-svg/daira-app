@@ -142,7 +142,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         ...members.map((u) => ListTile(
           leading: Avatar(photo: u['photo'], name: u['name'], size: 44),
           title: Text(u['id'] == s.me!['id'] ? '${u['name']} (${s.t('you')})' : u['name']),
-          subtitle: u['role'] == 'admin' ? Text(s.t('admin'), style: const TextStyle(color: kMint)) : null,
+          subtitle: u['role'] == 'admin' ? Text(s.t('admin'), style: TextStyle(color: accentOn(context))) : null,
           onTap: u['id'] == s.me!['id'] ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: u['id']))),
           trailing: admin && u['id'] != s.me!['id'] ? IconButton(icon: const Icon(Icons.person_remove_rounded, color: kPink), tooltip: s.t('remove_member'), onPressed: () async {
             if (!await confirmDialog(context, s, TP('colon_q', {'a': s.t('remove_member'), 'b': u['name']}))) return;

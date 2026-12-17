@@ -76,7 +76,7 @@ class _NewUnitDialogState extends State<NewUnitDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: kind == k ? kPrimary.withValues(alpha: .12) : Colors.transparent,
+                color: kind == k ? accentOn(context).withValues(alpha: .12) : Colors.transparent,
                 border: Border.all(color: kind == k ? kPrimary : t.dividerColor, width: kind == k ? 1.6 : 1)),
               child: Row(children: [
                 Icon(kind == k ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
@@ -397,8 +397,8 @@ class OwnerPlaceView extends StatelessWidget {
         Card(child: ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           leading: Container(padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.event_note_rounded, color: kPrimary, size: 20)),
+            decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+            child: Icon(Icons.event_note_rounded, color: accentOn(context), size: 20)),
           title: Text(s.t('owner_requests'), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
           subtitle: Text(waiting > 0 ? TP('owner_requests_waiting', {'n': waiting}) : s.t('no_requests'),
             style: TextStyle(fontSize: 12, fontWeight: waiting > 0 ? FontWeight.w700 : FontWeight.w500,
@@ -421,8 +421,8 @@ class OwnerPlaceView extends StatelessWidget {
       child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
         Container(padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-          child: Icon(_unitIcon(kind), color: kPrimary, size: 20)),
+          decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+          child: Icon(_unitIcon(kind), color: accentOn(context), size: 20)),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${u['name']}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -626,7 +626,7 @@ class OwnerSlotsView extends StatelessWidget {
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.6, color: t.hintColor))),
             ] else ...[
               Padding(padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-                child: Text(s.t('d$day'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: kPrimary))),
+                child: Text(s.t('d$day'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: accentOn(context)))),
               for (final sl in grouped[day]!) _slotRow(context, s, sl),
               Padding(padding: const EdgeInsets.fromLTRB(6, 16, 6, 0), child: Text(s.t('slot_tap_hint'),
                 style: TextStyle(fontSize: 12, color: t.hintColor, height: 1.6))),
@@ -651,7 +651,7 @@ class OwnerSlotsView extends StatelessWidget {
             decoration: BoxDecoration(
               color: on ? kPrimary : t.cardTheme.color,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: on ? kPrimary : (isToday ? kPrimary.withValues(alpha: .6) : t.dividerColor),
+              border: Border.all(color: on ? kPrimary : (isToday ? accentOn(context).withValues(alpha: .6) : t.dividerColor),
                 width: isToday && !on ? 1.4 : 1)),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(s.t('d$wd'), maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -878,7 +878,7 @@ class OwnerRequestsView extends StatelessWidget {
                     child: Text('${b['note']}', style: TextStyle(fontSize: 12, color: t.hintColor, height: 1.5))),
                   const SizedBox(height: 6),
                   Text('${s.t('req_total')} ${TP('egp_n', {'n': total})}',
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kMint)),
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: accentOn(context))),
                   Text('${s.t('req_deposit')}: ${deposit == null ? s.t('no_deposit_place') : TP('egp_n', {'n': deposit})}',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: t.hintColor)),
                   if ('${b['owner_note'] ?? ''}'.trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6),
@@ -1050,7 +1050,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: typeId == (x['id'] as num).toInt() ? kPrimary.withValues(alpha: .12) : Colors.transparent,
+                color: typeId == (x['id'] as num).toInt() ? accentOn(context).withValues(alpha: .12) : Colors.transparent,
                 border: Border.all(color: typeId == (x['id'] as num).toInt() ? kPrimary : t.dividerColor,
                   width: typeId == (x['id'] as num).toInt() ? 1.6 : 1)),
               child: Row(children: [

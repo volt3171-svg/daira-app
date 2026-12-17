@@ -173,7 +173,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
           child: Text(subject, style: TextStyle(fontSize: 12, color: t.hintColor))),
         const SizedBox(height: 8),
         Row(children: [
-          const Icon(Icons.groups_rounded, size: 16, color: kMint),
+          Icon(Icons.groups_rounded, size: 16, color: accentOn(context)),
           const SizedBox(width: 4),
           Text('$count ${s.t('room_inside')}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(width: 12),
@@ -260,7 +260,7 @@ class _StudyRoomFormScreenState extends State<StudyRoomFormScreen> {
           decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: t.dividerColor)),
           child: Row(children: [
-            Icon(vis == 'public' ? Icons.public_rounded : Icons.lock_outline_rounded, size: 18, color: kMint),
+            Icon(vis == 'public' ? Icons.public_rounded : Icons.lock_outline_rounded, size: 18, color: accentOn(context)),
             const SizedBox(width: 10),
             Expanded(child: Text(TP('room_summary', {
               'v': vis == 'public' ? s.t('room_vis_public') : s.t('room_vis_private'),
@@ -289,7 +289,7 @@ class _StudyRoomFormScreenState extends State<StudyRoomFormScreen> {
     return InkWell(borderRadius: BorderRadius.circular(16), onTap: () => setState(() => vis = value),
       child: Container(padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: on ? kMint.withValues(alpha: 0.10) : t.cardTheme.color,
+          color: on ? accentOn(context).withValues(alpha: 0.10) : t.cardTheme.color,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: on ? kMint : t.dividerColor)),
         child: Row(children: [
@@ -438,7 +438,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 30), children: [
         Row(children: [
-          const Icon(Icons.groups_rounded, size: 16, color: kMint),
+          Icon(Icons.groups_rounded, size: 16, color: accentOn(context)),
           const SizedBox(width: 4),
           Text('$count ${s.t('room_inside')}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
           const SizedBox(width: 12),
@@ -471,7 +471,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
           ]),
           const SizedBox(height: 10),
           ClipRRect(borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: t.dividerColor, color: kMint)),
+            child: LinearProgressIndicator(value: progress, minHeight: 8, backgroundColor: t.dividerColor, color: accentOn(context))),
         ]))),
         if (isOwner && code.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -480,7 +480,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
               Text(s.t('room_code'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(code, textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 3, color: kMint)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 3, color: accentOn(context))),
             ]),
             const Spacer(),
             TextButton.icon(onPressed: () {
@@ -497,8 +497,8 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
         else for (final m in members) Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(
           dense: true,
           leading: Container(padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: kMint.withValues(alpha: 0.14), shape: BoxShape.circle),
-            child: const Icon(Icons.person_rounded, size: 18, color: kMint)),
+            decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.14), shape: BoxShape.circle),
+            child: Icon(Icons.person_rounded, size: 18, color: accentOn(context))),
           title: Row(children: [
             Flexible(child: Text('${m['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.2))),
@@ -509,7 +509,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
           ]),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             if (m['focusing'] == true) const Padding(padding: EdgeInsets.only(right: 6),
-              child: Icon(Icons.circle, size: 8, color: kMint)),
+              child: Icon(Icons.circle, size: 8, color: kMintText)),
             Text(durShort((m['secs'] as num?)?.toInt() ?? 0, s),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ]),
@@ -531,7 +531,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 Flexible(child: Text('${n['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2, color: kMint))),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2, color: accentOn(context)))),
                 if (n['me'] == true) ...[
                   const SizedBox(width: 6),
                   Text(s.t('room_me'), style: TextStyle(fontSize: 10, height: 1.2, color: t.hintColor)),

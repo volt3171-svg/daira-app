@@ -752,7 +752,7 @@ Future<String?> attachSheet(BuildContext context) {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(color: t.colorScheme.surface.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              Icon(ic, size: 20, color: kMint),
+              Icon(ic, size: 20, color: accentOn(context)),
               const SizedBox(width: 10),
               Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             ]),
@@ -762,7 +762,7 @@ Future<String?> attachSheet(BuildContext context) {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 2, 4, 8), child: Row(children: [
-          const Icon(Icons.attach_file_rounded, size: 17, color: kMint),
+          Icon(Icons.attach_file_rounded, size: 17, color: accentOn(context)),
           const SizedBox(width: 8),
           Text(s.t('attach'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         ])),
@@ -780,7 +780,7 @@ Future<void> stickerSheet(BuildContext context, void Function(String code) onPic
     final t = Theme.of(c);
     return SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Row(children: [
-        const Icon(Icons.emoji_emotions_rounded, size: 18, color: kMint),
+        Icon(Icons.emoji_emotions_rounded, size: 18, color: accentOn(context)),
         const SizedBox(width: 8),
         Text(s.t('stickers'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
       ])),
@@ -897,7 +897,7 @@ class ChatComposer extends StatelessWidget {
                 // من غير Tooltip: هو بيحطّ مستشعر ضغط مطوّل جواه وبيكسب الإيماءة
                 // فالمايك ما بيسجّلش خالص. الاسم للقارئ الشاشي في Semantics.
                 child: Semantics(label: T('voice_note_hold'), button: true, child: Container(
-                  width: 44, height: 44, decoration: const BoxDecoration(color: kPrimary, shape: BoxShape.circle),
+                  width: 44, height: 44, decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle),
                   child: const Icon(Icons.mic_rounded, color: Colors.white),
                 )),
               );
@@ -932,10 +932,10 @@ class _ReplyBar extends StatelessWidget {
         decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(12)),
         child: IntrinsicHeight(
           child: Row(children: [
-            Container(width: 3, decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(2))),
+            Container(width: 3, decoration: BoxDecoration(color: accentOn(context), borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text('${m['sender_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              Text('${m['sender_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accentOn(context), fontWeight: FontWeight.w700, fontSize: 12.5)),
               Text(txt.isEmpty && hasImg ? T('photo_msg') : txt, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: t.hintColor)),
             ])),
             IconButton(onPressed: onCancel, icon: Icon(Icons.close_rounded, size: 18, color: t.hintColor), visualDensity: VisualDensity.compact),
@@ -1028,7 +1028,7 @@ class Bubble extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (showName) Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: Text(m['sender_name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: kMint, fontWeight: FontWeight.w700, fontSize: 12))),
+                style: TextStyle(color: accentOn(context), fontWeight: FontWeight.w700, fontSize: 12))),
               PlanBadge(plan: '${m['sender_plan'] ?? ''}'),
             ]),
             if (m['reply_to'] != null && m['deleted'] != true) Padding(
@@ -1332,7 +1332,7 @@ Future<void> openGroupAssistant(BuildContext c) async {
         decoration: BoxDecoration(color: t.colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.auto_awesome_rounded, color: kMint, size: 22),
+            Icon(Icons.auto_awesome_rounded, color: kMintText, size: 22),
             const SizedBox(width: 8),
             Expanded(child: Text(T('daira_assistant_groups'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

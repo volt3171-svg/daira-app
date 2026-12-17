@@ -348,7 +348,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       return Scaffold(
         appBar: AppBar(title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
         body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.mic_off_rounded, size: 40, color: kMint),
+          Icon(Icons.mic_off_rounded, size: 40, color: accentOn(context)),
           const SizedBox(height: 14),
           Text(s.t('voice_pro_only'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
