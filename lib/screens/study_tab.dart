@@ -212,12 +212,12 @@ class StudyView extends StatelessWidget {
   Widget _bigBtn(AppState s) => Container(
     width: 72, height: 72,
     decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-      BoxShadow(color: kMintText.withValues(alpha: 0.22), blurRadius: 30),
+      BoxShadow(color: accentNow.withValues(alpha: 0.22), blurRadius: 30),
     ]),
     child: FilledButton(
       onPressed: busy ? null : onToggle,
       style: FilledButton.styleFrom(
-        backgroundColor: kMintText,
+        backgroundColor: accentNow,
         foregroundColor: const Color(0xFF0E1119),
         shape: const CircleBorder(),
         padding: EdgeInsets.zero,
@@ -287,7 +287,7 @@ class StudyView extends StatelessWidget {
           style: TextStyle(fontSize: 12, color: t.hintColor), maxLines: 1, overflow: TextOverflow.ellipsis),
         const SizedBox(height: 6),
         Row(children: [
-          if (p['wifi'] == true) _tag(s.t('f_wifi'), Icons.wifi_rounded, kMint),
+          if (p['wifi'] == true) _tag(s.t('f_wifi'), Icons.wifi_rounded, accentNow),
           if (p['power'] == true) _tag(s.t('f_power'), Icons.power_rounded, kPrimary),
           if (p['noise'] == 'quiet') _tag(s.t('f_quiet'), Icons.volume_off_rounded, kPink),
         ]),

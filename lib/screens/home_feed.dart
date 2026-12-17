@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'daily_verse.dart';
 import '../api.dart';
 import '../widgets.dart';
+import 'search_all.dart';
 import '../glass_theme.dart';
 import 'daira_now.dart';
 import 'ai.dart';
@@ -10,6 +11,8 @@ import 'challenges.dart';
 import 'events.dart';
 import 'football.dart';
 import 'need.dart';
+import 'groups.dart';
+import 'places.dart';
 import 'news.dart';
 import 'study.dart';
 import '../strings.dart';
@@ -177,6 +180,20 @@ class _HomeTabState extends State<HomeTab> {
                 child: SizedBox(width: 42, height: 42, child: const Icon(Icons.notifications_none_rounded, size: 20))),
           ),
         ]),
+        const SizedBox(height: 12),
+
+        // بحث واحد في كل حاجة
+        const HomeSearchBar(),
+        const SizedBox(height: 14),
+
+        // خمس دواير: كل واحدة بتفتح نفس الشاشة اللي كان بيفتحها المربع القديم
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _HomeCircle(Icons.place_rounded, T('places'), () => _go(const PlacesScreen())),
+          _HomeCircle(Icons.groups_rounded, T('group_plural'), () => _go(const GroupsTab())),
+          _HomeCircle(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
+          _HomeCircle(Icons.menu_book_rounded, T('study'), () => _go(const StudyTimerScreen())),
+          _HomeCircle(Icons.sports_soccer_rounded, T('football_word'), () => _go(const FootballTab())),
+        ]),
         const SizedBox(height: 14),
 
         // دايرتك دلوقتي: أرقام حقيقية من السيرفر + صور اللي شغالين
@@ -210,12 +227,11 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 12),
 
-        // الأربع مربعات: بتتظبط لوحدها على عرض الشاشة وحجم الخط
-        QuickTiles(tiles: [
-          QuickTileData(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
-          QuickTileData(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
-          QuickTileData(Icons.menu_book_rounded, T('study_room'), () => _go(const StudyTimerScreen())),
-          QuickTileData(Icons.sports_soccer_rounded, T('book_pitch'), () => _go(const FootballTab())),
+        // كرتين جنب بعض زي الرندر: فعاليات وناقصنا لعب
+        Row(children: [
+          _HomeWideCard(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
+          const SizedBox(width: 10),
+          _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
         ]),
         const SizedBox(height: 12),
 
@@ -328,6 +344,90 @@ class QuickTiles extends StatelessWidget {
         child: wide
             ? Row(children: [box, const SizedBox(width: 10), label])
             : Column(mainAxisAlignment: MainAxisAlignment.center, children: [box, const SizedBox(height: 8), label]),
+      ),
+    );
+  }
+}
+
+/// بار البحث في الرئيسية: نفس شكل بحث المحادثات بالظبط، وبيعمل شاشة بحث واحدة.
+class HomeSearchBar extends StatelessWidget {
+  const HomeSearchBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchAllScreen())),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: gGlass.value ? Colors.white.withValues(alpha: 0.18) : Colors.transparent, width: 1.4),
+        ),
+        child: Row(children: [
+          Icon(Icons.search_rounded, color: t.hintColor, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(T('search_all_hint'), style: TextStyle(color: t.hintColor, fontSize: 14))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// دايرة من الخمس اللي تحت البحث: أيقونة في دايرة والاسم تحتها.
+class _HomeCircle extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _HomeCircle(this.icon, this.label, this.onTap);
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Column(children: [
+          Container(width: 54, height: 54,
+              decoration: BoxDecoration(color: cardColorOf(context), shape: BoxShape.circle),
+              child: Icon(icon, color: accentOn(context), size: 23)),
+          const SizedBox(height: 6),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// كارت عريض نص العرض: أيقونة واسم.
+class _HomeWideCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _HomeWideCard(this.icon, this.label, this.onTap);
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: GlassCard(
+          radius: 18,
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
+          child: Row(children: [
+            Container(width: 38, height: 38,
+                decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, size: 19, color: accentOn(context))),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800))),
+          ]),
+        ),
       ),
     );
   }

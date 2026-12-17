@@ -58,6 +58,9 @@ Color inkOn(BuildContext c) => kInk;
 Color softInkOn(BuildContext c) => const Color(0xFF9AA3AE);
 Color accentOn(BuildContext c) => gGlass.value ? Colors.white : kMintText;
 
+/// نفس اللون المميز من غير context، للمكان اللي مفيهوش build context.
+Color get accentNow => gGlass.value ? Colors.white : kMintText;
+
 /// ستايل زر الإجراء الأساسي الكبير.
 /// وضع الزجاج: أبيض بنص غامق وحد واضح. الوضع العادي: نفس اللون القديم بالظبط.
 ButtonStyle primaryButtonStyle({

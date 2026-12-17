@@ -174,7 +174,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         onTap: () => _open(n),
                         onLongPress: () => _deleteOne(n),
                         leading: Icon(msg ? Icons.chat_bubble_rounded : Icons.campaign_rounded,
-                          color: msg ? kMint : kAmber, size: 24),
+                          color: msg ? accentNow : kAmber, size: 24),
                         title: Text('${n['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 14.5, color: unread ? null : Theme.of(context).hintColor,
                             fontWeight: unread ? FontWeight.w800 : FontWeight.w600)),
@@ -183,7 +183,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Text(_stamp(n['created_at']), style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
                           if (unread) Container(margin: const EdgeInsets.only(top: 6), width: 8, height: 8,
-                            decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle)),
+                            decoration: BoxDecoration(color: accentNow, shape: BoxShape.circle)),
                         ]),
                       ));
                   }),

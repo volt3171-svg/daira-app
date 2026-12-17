@@ -336,9 +336,9 @@ class _PlusScreenState extends State<PlusScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
-                  child: Icon(Icons.check_rounded, size: 16, color: kMintText),
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(Icons.check_rounded, size: 16, color: accentNow),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -549,7 +549,7 @@ class _PlusPaymentState extends State<_PlusPayment> {
                       color: _wash(context, .05),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: (target.isEmpty ? kPink : kMint).withValues(
+                        color: (target.isEmpty ? kPink : accentNow).withValues(
                           alpha: .35,
                         ),
                       ),
@@ -575,10 +575,10 @@ class _PlusPaymentState extends State<_PlusPayment> {
                           IconButton(
                             tooltip: s.t('copied_copy'),
                             onPressed: busy ? null : () => _copy(target),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.copy_rounded,
                               size: 17,
-                              color: kMintText,
+                              color: accentNow,
                             ),
                           ),
                       ],
@@ -728,7 +728,7 @@ Widget _card(
         : Theme.of(c).colorScheme.surface,
     borderRadius: BorderRadius.circular(18),
     border: Border.all(
-      color: accent ? kMintText.withValues(alpha: .35) : _wash(c, .07),
+      color: accent ? accentNow.withValues(alpha: .35) : _wash(c, .07),
     ),
   ),
   child: child,
@@ -736,7 +736,7 @@ Widget _card(
 Widget _pill(BuildContext c, String label, bool accent) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
   decoration: BoxDecoration(
-    color: accent ? kMintText.withValues(alpha: .14) : _wash(c, .06),
+    color: accent ? accentNow.withValues(alpha: .14) : _wash(c, .06),
     borderRadius: BorderRadius.circular(20),
   ),
   child: Text(
@@ -744,7 +744,7 @@ Widget _pill(BuildContext c, String label, bool accent) => Container(
     style: TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w800,
-      color: accent ? kMint : null,
+      color: accent ? accentNow : null,
     ),
   ),
 );
@@ -758,7 +758,7 @@ Widget _button(
   child: FilledButton(
     style: FilledButton.styleFrom(
       minimumSize: const Size(0, 48),
-      backgroundColor: ghost ? _wash(c, .07) : kMint,
+      backgroundColor: ghost ? _wash(c, .07) : accentNow,
       foregroundColor: ghost ? Theme.of(c).colorScheme.onSurface : kFabInk,
     ),
     onPressed: onTap,
@@ -792,12 +792,12 @@ Widget _choice(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
           decoration: BoxDecoration(
             color: selected
-                ? kMintText.withValues(alpha: .14)
+                ? accentNow.withValues(alpha: .14)
                 : (compact ? Colors.transparent : _wash(c, .04)),
             borderRadius: radius,
             border: Border.all(
               color: selected
-                  ? kMint
+                  ? accentNow
                   : (compact ? Colors.transparent : _wash(c, .12)),
             ),
           ),
@@ -808,7 +808,7 @@ Widget _choice(
                 Icon(
                   icon,
                   size: 16,
-                  color: selected ? kMint : Theme.of(c).hintColor,
+                  color: selected ? accentNow : Theme.of(c).hintColor,
                 ),
                 const SizedBox(width: 6),
               ],
@@ -819,7 +819,7 @@ Widget _choice(
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: selected ? kMint : null,
+                    color: selected ? accentNow : null,
                   ),
                 ),
               ),
@@ -897,9 +897,9 @@ Widget _compareRow(BuildContext c, Widget label, String free, String plus) =>
           child: Text(
             plus,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: kMintText,
+              color: accentNow,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -930,7 +930,7 @@ Widget _meter(BuildContext c, String label, Object? used, Object? limit) {
           value: p,
           minHeight: 7,
           backgroundColor: _wash(c, .08),
-          valueColor: AlwaysStoppedAnimation(p >= .9 ? kPink : kMint),
+          valueColor: AlwaysStoppedAnimation(p >= .9 ? kPink : accentNow),
         ),
       ),
     ],
@@ -944,7 +944,7 @@ Widget _step(BuildContext c, AppState s, int n, String label) => Row(
       height: 20,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: n == 1 ? kMint : _wash(c, .12),
+        color: n == 1 ? accentNow : _wash(c, .12),
         shape: BoxShape.circle,
       ),
       child: Text(
@@ -977,7 +977,7 @@ Widget _requestCard(BuildContext c, AppState s, Map last) {
           color: pending
               ? kAmber
               : ok
-              ? kMint
+              ? accentNow
               : kPink,
         ),
         const SizedBox(width: 10),

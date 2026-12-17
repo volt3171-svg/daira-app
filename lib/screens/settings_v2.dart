@@ -193,15 +193,15 @@ class ContactScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(T('contact_intro'), style: TextStyle(fontSize: 14, color: t.hintColor)),
         const SizedBox(height: 16),
-        const _ContactCard(
-            icon: Icon(Icons.mail_outline_rounded, color: kMintText, size: 20),
+        _ContactCard(
+            icon: Icon(Icons.mail_outline_rounded, color: accentNow, size: 20),
             value: kContactEmail,
             url: kContactMailto,
           ),
         if (kContactInstagram.isNotEmpty) ...[
           const SizedBox(height: 10),
-          const _ContactCard(
-            icon: _InstagramGlyph(color: kMintText),
+          _ContactCard(
+            icon: _InstagramGlyph(color: accentNow),
             // LRM قبل @ عشان علامة اليوزرنيم تفضل ملزوقة في أول الاسم جوه سطر عربي.
             value: '\u200E@$kContactInstagram',
             url: kContactInstagramUrl,

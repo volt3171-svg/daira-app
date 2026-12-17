@@ -161,12 +161,12 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
         Row(children: [
           Expanded(child: Text('${r['name'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: (priv ? kAmber : kMint).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: (priv ? kAmber : accentNow).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(priv ? Icons.lock_outline_rounded : Icons.public_rounded, size: 11, color: priv ? kAmber : kMint),
+              Icon(priv ? Icons.lock_outline_rounded : Icons.public_rounded, size: 11, color: priv ? kAmber : accentNow),
               const SizedBox(width: 3),
               Text(priv ? s.t('room_vis_private') : s.t('room_vis_public'),
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: priv ? kAmber : kMint)),
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: priv ? kAmber : accentNow)),
             ])),
         ]),
         if (subject.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3),
@@ -291,9 +291,9 @@ class _StudyRoomFormScreenState extends State<StudyRoomFormScreen> {
         decoration: BoxDecoration(
           color: on ? accentOn(context).withValues(alpha: 0.10) : t.cardTheme.color,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? kMint : t.dividerColor)),
+          border: Border.all(color: on ? accentNow : t.dividerColor)),
         child: Row(children: [
-          Icon(icon, size: 20, color: on ? kMint : t.hintColor),
+          Icon(icon, size: 20, color: on ? accentNow : t.hintColor),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
@@ -301,7 +301,7 @@ class _StudyRoomFormScreenState extends State<StudyRoomFormScreen> {
             Text(line, style: TextStyle(fontSize: 11.5, height: 1.5, color: t.hintColor)),
           ])),
           Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-            size: 20, color: on ? kMint : t.hintColor),
+            size: 20, color: on ? accentNow : t.hintColor),
         ])));
   }
 }
@@ -451,7 +451,7 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
           Text(s.t('room_timer'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Text(clockSecs(secs), textDirection: TextDirection.ltr,
-            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: running ? kMint : kCream, height: 1.1)),
+            style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: running ? accentNow : kCream, height: 1.1)),
           const SizedBox(height: 4),
           Text(s.t('room_timer_line'), textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, height: 1.5, color: t.hintColor)),
@@ -508,8 +508,8 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
             ],
           ]),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (m['focusing'] == true) const Padding(padding: EdgeInsets.only(right: 6),
-              child: Icon(Icons.circle, size: 8, color: kMintText)),
+            if (m['focusing'] == true) Padding(padding: const EdgeInsets.only(right: 6),
+              child: Icon(Icons.circle, size: 8, color: accentNow)),
             Text(durShort((m['secs'] as num?)?.toInt() ?? 0, s),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ]),

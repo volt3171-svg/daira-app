@@ -897,8 +897,8 @@ class ChatComposer extends StatelessWidget {
                 // من غير Tooltip: هو بيحطّ مستشعر ضغط مطوّل جواه وبيكسب الإيماءة
                 // فالمايك ما بيسجّلش خالص. الاسم للقارئ الشاشي في Semantics.
                 child: Semantics(label: T('voice_note_hold'), button: true, child: Container(
-                  width: 44, height: 44, decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle),
-                  child: const Icon(Icons.mic_rounded, color: Colors.white),
+                  width: 44, height: 44, decoration: BoxDecoration(color: gGlass.value ? Colors.white : kMintText, shape: BoxShape.circle),
+                  child: Icon(Icons.mic_rounded, color: gGlass.value ? kFabInk : Colors.white),
                 )),
               );
               return PlaneSendButton(
@@ -960,10 +960,10 @@ class _QuoteBlock extends StatelessWidget {
       decoration: BoxDecoration(color: mine ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10)),
       child: IntrinsicHeight(
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 3, decoration: BoxDecoration(color: mine ? Colors.white : kMint, borderRadius: BorderRadius.circular(2))),
+          Container(width: 3, decoration: BoxDecoration(color: mine ? Colors.white : accentNow, borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 8),
           Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (name.isNotEmpty) Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mine ? Colors.white : kMint, fontWeight: FontWeight.w700, fontSize: 12)),
+            if (name.isNotEmpty) Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: mine ? Colors.white : accentNow, fontWeight: FontWeight.w700, fontSize: 12)),
             Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: 0.88), fontSize: 13, height: 1.3)),
           ])),
         ]),
@@ -1197,7 +1197,7 @@ class _ForwardSheetState extends State<_ForwardSheet> {
                           title: Text('${c['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                           controlAffinity: ListTileControlAffinity.leading,
                           tileColor: sel.contains((c['id'] as num).toInt()) ? t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35) : null,
-                          activeColor: kMint,
+                          activeColor: accentNow,
                         ),
                     ]),
             ),
@@ -1332,7 +1332,7 @@ Future<void> openGroupAssistant(BuildContext c) async {
         decoration: BoxDecoration(color: t.colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.auto_awesome_rounded, color: kMintText, size: 22),
+            Icon(Icons.auto_awesome_rounded, color: accentNow, size: 22),
             const SizedBox(width: 8),
             Expanded(child: Text(T('daira_assistant_groups'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

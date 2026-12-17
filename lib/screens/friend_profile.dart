@@ -305,12 +305,12 @@ class FriendProfileView extends StatelessWidget {
   Widget _chip(IconData i, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: kMintText.withValues(alpha: 0.10),
+          color: accentNow.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: kMintText.withValues(alpha: 0.25)),
+          border: Border.all(color: accentNow.withValues(alpha: 0.25)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(i, size: 15, color: kMintText),
+          Icon(i, size: 15, color: accentNow),
           const SizedBox(width: 5),
           Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
         ]),

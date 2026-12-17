@@ -107,7 +107,7 @@ class BookingDoneView extends StatelessWidget {
               Text(T('deposit_word'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
               const Spacer(),
               Text(dep == null ? T('no_deposit') : TP('egp_n', {'n': dep}),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: dep == null ? muted : kMint)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: dep == null ? muted : accentNow)),
             ]),
             if (numTxt.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
               Text(numTxt, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
@@ -181,7 +181,7 @@ class BookingDoneView extends StatelessWidget {
           height: 54,
           child: FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: kMintText,
+              backgroundColor: accentNow,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: onDone ?? () => Navigator.pop(context),

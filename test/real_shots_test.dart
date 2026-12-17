@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:app/api.dart';
 import 'package:app/screens/chats_list.dart';
 import 'package:app/screens/create_group.dart';
+import 'package:app/screens/search_all.dart';
 import 'package:app/screens/home_feed.dart';
 import 'package:app/screens/profile.dart';
 import 'package:app/screens/settings_v2.dart';
@@ -109,5 +110,15 @@ void main() {
     await t.pumpWidget(app(const CreateGroupScreen()));
     await t.pump(const Duration(milliseconds: 400));
     await shoot(t, 'real_group');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('البحث', (t) async {
+    await boot(t);
+    await t.pumpWidget(app(const SearchAllScreen()));
+    await t.pump(const Duration(milliseconds: 300));
+    await shoot(t, 'real_search_idle');
+    await t.enterText(find.byType(TextField), 'احمد');
+    await t.pump(const Duration(milliseconds: 600));
+    await shoot(t, 'real_search_empty');
   }, timeout: const Timeout(Duration(seconds: 60)));
 }

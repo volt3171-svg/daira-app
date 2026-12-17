@@ -26,7 +26,7 @@ Widget _head(BuildContext c, String name, String subject) {
 Widget _timerPill(String text) => GlassPanel(
   radius: 18, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
   child: Row(mainAxisSize: MainAxisSize.min, children: [
-    Icon(Icons.timer_outlined, size: 15, color: kMintText),
+    Icon(Icons.timer_outlined, size: 15, color: accentNow),
     const SizedBox(width: 6),
     Text(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
   ]),
@@ -48,7 +48,7 @@ Widget _chip(VoicePerson p) {
       const SizedBox(width: 7),
       Text(p.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
       const SizedBox(width: 5),
-      Icon(p.muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 12, color: p.muted ? kDanger : kMint),
+      Icon(p.muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 12, color: p.muted ? kDanger : accentNow),
     ]),
   );
 }
