@@ -13,6 +13,7 @@ import 'football.dart';
 import 'need.dart';
 import 'groups.dart';
 import 'places.dart';
+import 'store.dart';
 import 'news.dart';
 import 'study.dart';
 import '../strings.dart';
@@ -229,9 +230,9 @@ class _HomeTabState extends State<HomeTab> {
 
         // كرتين جنب بعض زي الرندر: فعاليات وناقصنا لعب
         Row(children: [
-          _HomeWideCard(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
-          const SizedBox(width: 10),
           _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
+          const SizedBox(width: 10),
+          _HomeWideCard(Icons.storefront_rounded, T('store_word'), () => _go(const StoreScreen())),
         ]),
         const SizedBox(height: 12),
 
