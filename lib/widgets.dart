@@ -50,16 +50,16 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
 
 const kPrimary = Color(0xFF1FA37B);
 
-/// لون النص والعلامة فوق الزر الأبيض في وضع الزجاج.
+/// لون النص فوق الزر الأبيض في وضع الزجاج.
 const kOnWhite = Color(0xFF14171F);
 
-/// لون النص/الأيقونة فوق الأسطح: فاتح على خلفية الصفحة الغامقة، وغامق على الزجاج الأبيض.
-Color inkOn(BuildContext c) => gGlass.value ? GlassStyle.onGlass : kInk;
-Color softInkOn(BuildContext c) => gGlass.value ? GlassStyle.onGlassSoft : const Color(0xFF9AA3AE);
-Color accentOn(BuildContext c) => gGlass.value ? GlassStyle.onGlass : kMintText;
+/// ألوان النص على الأسطح الزجاجية الشفافة (زي 177): فاتح، ومفيش مينت.
+Color inkOn(BuildContext c) => kInk;
+Color softInkOn(BuildContext c) => const Color(0xFF9AA3AE);
+Color accentOn(BuildContext c) => gGlass.value ? Colors.white : kMintText;
 
 /// ستايل زر الإجراء الأساسي الكبير.
-/// وضع الزجاج: أبيض بنص غامق. الوضع العادي: نفس اللون القديم بالظبط.
+/// وضع الزجاج: أبيض بنص غامق وحد واضح. الوضع العادي: نفس اللون القديم بالظبط.
 ButtonStyle primaryButtonStyle({
   Color bg = kMint,
   Color fg = kInk,
@@ -73,7 +73,6 @@ ButtonStyle primaryButtonStyle({
     backgroundColor: WidgetStateProperty.resolveWith((st) {
       if (st.contains(WidgetState.disabled)) {
         if (disabledBg != null) return disabledBg;
-        // في الزجاج الزر المعطّل بيبقى خفيف مش أبيض
         return glass ? Colors.white.withValues(alpha: 0.07) : null;
       }
       return glass ? Colors.white : bg;
@@ -89,7 +88,6 @@ ButtonStyle primaryButtonStyle({
     padding: padding == null ? null : WidgetStatePropertyAll(padding),
     shape: WidgetStatePropertyAll(RoundedRectangleBorder(
       borderRadius: radius ?? BorderRadius.circular(14),
-      // على كارت أبيض الزر الأبيض محتاج حد يوضّحه
       side: glass ? const BorderSide(color: Color(0xFFCDD3DB), width: 1) : BorderSide.none,
     )),
   );
@@ -168,19 +166,17 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
     cardTheme: CardThemeData(
-        color: gGlass.value ? Colors.white.withValues(alpha: GlassStyle.fill) : card,
+        color: gGlass.value ? Colors.white.withValues(alpha: light ? 0.86 : GlassStyle.fill) : card,
         elevation: 0, margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: gGlass.value ? BorderSide(color: Colors.white.withValues(alpha: 0.55), width: 1) : BorderSide.none,
+          side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14), width: 1) : BorderSide.none,
         )),
     // في وضع الزجاج: الشرائح والحوارات والشيتس كلها نفس عيلة الزجاج
     chipTheme: ChipThemeData(
-      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: 0.45) : card,
-      selectedColor: gGlass.value ? Colors.white : kPrimary,
-      side: gGlass.value ? BorderSide(color: Colors.black.withValues(alpha: 0.12)) : BorderSide.none,
-      labelStyle: gGlass.value ? const TextStyle(color: GlassStyle.onGlass, fontWeight: FontWeight.w700) : null,
-      secondaryLabelStyle: gGlass.value ? const TextStyle(color: GlassStyle.onGlass) : null,
+      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: light ? 0.80 : GlassStyle.fillLite) : card,
+      selectedColor: kPrimary,
+      side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
@@ -203,19 +199,19 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: gGlass.value
-            ? Colors.white.withValues(alpha: GlassStyle.fill)
+            ? Colors.white.withValues(alpha: 0.07)
             : (dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7)),
-        hintStyle: TextStyle(color: gGlass.value ? GlassStyle.onGlassSoft : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)), fontSize: 14),
-        labelStyle: TextStyle(color: gGlass.value ? GlassStyle.onGlassSoft : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)), fontSize: 13.5),
+        hintStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 14),
+        labelStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 13.5),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(22),
             borderSide: gGlass.value
-                ? BorderSide(color: Colors.white.withValues(alpha: 0.55), width: 1)
+                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
                 : BorderSide.none),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(22),
             borderSide: gGlass.value
-                ? BorderSide(color: Colors.white.withValues(alpha: 0.55), width: 1)
+                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
                 : BorderSide.none),
         disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: kMintText.withValues(alpha: 0.55), width: 1.4)),
@@ -228,11 +224,13 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
         minimumSize: const Size.fromHeight(56),
         backgroundColor: gGlass.value ? Colors.white : kPrimary,
         foregroundColor: gGlass.value ? kOnWhite : kInk,
+        side: gGlass.value ? const BorderSide(color: Color(0xFFCDD3DB)) : BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
     elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
         backgroundColor: gGlass.value ? Colors.white : kPrimary,
         foregroundColor: gGlass.value ? kOnWhite : kInk,
+        side: gGlass.value ? const BorderSide(color: Color(0xFFCDD3DB)) : BorderSide.none,
         elevation: 0)),
     navigationBarTheme: NavigationBarThemeData(
         backgroundColor: dark ? const Color(0xFF14161F) : Colors.white,
