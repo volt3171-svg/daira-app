@@ -4,6 +4,7 @@ import 'daily_verse.dart';
 import '../api.dart';
 import '../widgets.dart';
 import 'search_all.dart';
+import 'announcement_overlay.dart';
 import '../glass_theme.dart';
 import 'daira_now.dart';
 import 'ai.dart';
@@ -32,7 +33,7 @@ class _HomeTabState extends State<HomeTab> {
   Map<String, dynamic>? sum;
   List<Map<String, dynamic>>? chals;
   Map<String, dynamic>? announcement;
-  bool _annClosed = false;
+  bool _annShown = false;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -47,11 +48,26 @@ class _HomeTabState extends State<HomeTab> {
       final c = await s.api.myChallenges();
       if (mounted) setState(() => chals = c);
     } catch (_) {}
-    // أحدث إعلان من لوحة الإدارة: يظهر فوق الرئيسية أول ما التطبيق يفتح.
+    // أحدث إعلان من لوحة الإدارة: بيتفتح في نص الشاشة أول ما التطبيق يفتح.
     try {
       final p = await s.api.posts();
-      if (mounted) setState(() => announcement = p.isEmpty ? null : p.first);
+      if (!mounted) return;
+      setState(() => announcement = p.isEmpty ? null : p.first);
+      _maybeShowAnnouncement();
     } catch (_) {}
+  }
+
+  /// بيفتح الإعلان مرة واحدة في الجلسة، بعد أول إطار عشان الشاشة تكون جاهزة.
+  void _maybeShowAnnouncement() {
+    final a = announcement;
+    if (a == null || _annShown) return;
+    final title = '${a['title'] ?? ''}'.trim();
+    if (title.isEmpty) return;
+    _annShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showAnnouncementOverlay(context, title: title, body: '${a['body'] ?? ''}'.trim());
+    });
   }
 
   void _go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
@@ -68,43 +84,6 @@ class _HomeTabState extends State<HomeTab> {
     if (day == today) return TP('today_at', {'t': hm});
     if (day == today.add(const Duration(days: 1))) return TP('tomorrow_at', {'t': hm});
     return '${_days[t.weekday] ?? ''} $hm';
-  }
-
-  /// إعلان مهم من لوحة الإدارة: كارت فوق الهيدر أول ما التطبيق يفتح،
-  /// والقفل بيقفله للجلسة الحالية بس ويرجع تاني أول فتحة جاية.
-  Widget _announcementCard(ThemeData t) {
-    final a = announcement!;
-    final body = '${a['body'] ?? ''}'.trim();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
-        radius: 18,
-        tint: kMint,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .16), shape: BoxShape.circle),
-              child: Icon(Icons.campaign_rounded, size: 16, color: accentOn(context)),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: Text(T('ann_visible_now'),
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accentOn(context)))),
-            InkWell(
-              borderRadius: BorderRadius.circular(99),
-              onTap: () => setState(() => _annClosed = true),
-              child: Padding(padding: const EdgeInsets.all(4), child: Icon(Icons.close_rounded, size: 16, color: t.hintColor)),
-            ),
-          ]),
-          const SizedBox(height: 8),
-          Text('${a['title'] ?? ''}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-          if (body.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(body, style: TextStyle(fontSize: 13, height: 1.45, color: t.hintColor)),
-          ],
-        ]),
-      ),
-    );
   }
 
   @override
@@ -164,8 +143,6 @@ class _HomeTabState extends State<HomeTab> {
       backgroundColor: Colors.transparent,
       // الخلفية بتغطي الشاشة كلها لتحت الشريط العايم، والحشو بيدخل جواها
       body: GlassBackground(child: SafeArea(child: RefreshIndicator(onRefresh: _load, child: ListView(padding: EdgeInsets.fromLTRB(16, 6, 16, gGlass.value ? 104 + 62 + 16 : 104), children: [
-
-        if (announcement != null && !_annClosed) _announcementCard(t),
 
         // هيدر
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

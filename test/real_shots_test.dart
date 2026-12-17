@@ -4,6 +4,7 @@ import 'package:app/api.dart';
 import 'package:app/screens/chats_list.dart';
 import 'package:app/screens/create_group.dart';
 import 'package:app/screens/search_all.dart';
+import 'package:app/screens/announcement_overlay.dart';
 import 'package:app/screens/home_feed.dart';
 import 'package:app/screens/profile.dart';
 import 'package:app/screens/settings_v2.dart';
@@ -108,6 +109,20 @@ void main() {
     await t.pumpWidget(app(HomeTab()));
     await t.pump(const Duration(milliseconds: 400));
     await shoot(t, 'real_home_412');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('إعلان في النص', (t) async {
+    await boot(t);
+    await t.pumpWidget(app(HomeTab()));
+    await t.pump(const Duration(milliseconds: 400));
+    showAnnouncementOverlay(t.element(find.byType(HomeTab)),
+        title: 'إعلان تجريبي - اختبار تلقائي',
+        body: 'ده إعلان تجربة بيتحذف في نفس الدقيقة. لو شفته يا ريت تقوللي.');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 120));
+    await shoot(t, 'real_ann_mid');
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_ann_open');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('الشات', (t) async {
