@@ -25,7 +25,7 @@ class GlassStyle {
   /// ضباب خفيف للعناصر العائمة والحوارات والشيتس.
   static const double blurSigma = 8;
 
-  static const Color glowGreen = Color(0xFF2FA98A);
+  static const Color glowGreen = Color(0xFF3B5BDB);
   static const Color glowGold = Color(0xFFC9A063);
 
   static Color get white => Colors.white;
