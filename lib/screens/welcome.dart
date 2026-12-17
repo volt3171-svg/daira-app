@@ -80,7 +80,7 @@ class _WelcomeCard extends StatelessWidget {
             children: [
               Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,
-                  style: const TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w800, color: kInk)),
+                  style: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w800, color: inkOn(context))),
               const SizedBox(height: 3),
               Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.start,

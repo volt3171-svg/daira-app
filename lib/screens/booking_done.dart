@@ -74,17 +74,17 @@ class BookingDoneView extends StatelessWidget {
           child: Container(
             width: 116, height: 116,
             decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.16), shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 58, color: kMintText),
+            child: Icon(Icons.check_rounded, size: 58, color: accentOn(context)),
           ),
         ),
         const SizedBox(height: 22),
         Text(T('booking_confirmed_title'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: kInk, height: 1.15)),
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: inkOn(context), height: 1.15)),
         const SizedBox(height: 6),
         Text(T('booking_pending'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kMintText)),
+            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: accentOn(context))),
         const SizedBox(height: 26),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
@@ -154,8 +154,8 @@ class BookingDoneView extends StatelessWidget {
                 final ok = await _call(phone);
                 if (!ok && context.mounted) toast(context, T('copied'), kind: ToastKind.done);
               },
-              icon: const Icon(Icons.phone_outlined, size: 18, color: kMintText),
-              label: Text(phone, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kInk)),
+              icon: Icon(Icons.phone_outlined, size: 18, color: accentOn(context)),
+              label: Text(phone, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: inkOn(context))),
             ),
           ),
         ],
@@ -173,7 +173,7 @@ class BookingDoneView extends StatelessWidget {
               toast(context, T('copied'), kind: ToastKind.done);
             },
             child: Text(T('copy_place_link_short'),
-                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kInk)),
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: inkOn(context))),
           ),
         ),
         const SizedBox(height: 12),
@@ -219,7 +219,7 @@ class BookingDoneView extends StatelessWidget {
               textAlign: TextAlign.left,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: kInk)),
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: inkOn(context))),
         ),
       ]),
     );

@@ -516,10 +516,10 @@ class _StoreScreenState extends State<StoreScreen> {
                   Icon(items[i].$1, size: 16, color: accentOn(context)),
                   const SizedBox(height: 4),
                   Text(items[i].$2,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: kMintText)),
+                          color: accentOn(context))),
                   const SizedBox(height: 2),
                   Text(items[i].$3,
                       textAlign: TextAlign.center,
@@ -538,7 +538,7 @@ class _StoreScreenState extends State<StoreScreen> {
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
         child: Row(
           children: [
-            const Icon(Icons.menu_book_rounded, size: 17, color: kMintText),
+            Icon(Icons.menu_book_rounded, size: 17, color: accentOn(context)),
             const SizedBox(width: 9),
             Expanded(
               child: Text(

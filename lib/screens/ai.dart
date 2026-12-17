@@ -637,7 +637,7 @@ class _AiScreenState extends State<AiScreen> {
               border: Border.all(color: accentOn(context).withValues(alpha: 0.45)),
             ),
             child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: kMintText)),
+                style: TextStyle(fontSize: 12.5, color: accentOn(context))),
           ),
         ),
       );

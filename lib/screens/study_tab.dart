@@ -408,7 +408,7 @@ Widget rankRow(BuildContext context, AppState s, int pos, Map r) {
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
               child: Text(s.t('study_rank_me'), maxLines: 1, softWrap: false,
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: kMintText)),
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accentOn(context))),
             ),
           ],
         ]),

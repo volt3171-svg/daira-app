@@ -197,7 +197,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                     child: Container(
                       width: 38, height: 38,
                       decoration: BoxDecoration(color: kMint, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 3)),
-                      child: const Icon(Icons.photo_camera_rounded, size: 18, color: kInk),
+                      child: Icon(Icons.photo_camera_rounded, size: 18, color: inkOn(context)),
                     ),
                   ),
                 ),
@@ -469,7 +469,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
                 style: primaryButtonStyle(padding: const EdgeInsets.symmetric(vertical: 15)),
                 onPressed: picked.isEmpty || busy ? null : _add,
                 child: busy
-                    ? const BlockWait(size: 20, color: kInk)
+                    ? BlockWait(size: 20, color: inkOn(context))
                     : Text(TP('add_n', {'n': arNum(picked.length)}), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),

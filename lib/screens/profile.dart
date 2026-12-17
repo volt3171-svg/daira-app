@@ -186,7 +186,7 @@ class ProfileTab extends StatelessWidget {
             gradient: const LinearGradient(colors: [kMint, Color(0xFF35B58C)], begin: Alignment.topRight, end: Alignment.bottomLeft),
           ),
           child: Row(children: [
-            const Icon(Icons.workspace_premium_rounded, color: kInk, size: 26),
+            Icon(Icons.workspace_premium_rounded, color: kInk, size: 26),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk)),
