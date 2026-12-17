@@ -208,10 +208,10 @@ class _ChatsTab2State extends State<ChatsTab2> {
           if (!lifted) Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (c['pinned_at'] != null) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.push_pin_rounded, size: 12, color: dim)),
-              Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? kMintText : dim)),
+              Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? accentOn(context) : dim)),
             ]),
             const SizedBox(height: 6),
-            unread > 0 ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle)) : const SizedBox(height: 10),
+            unread > 0 ? Container(width: 10, height: 10, decoration: BoxDecoration(color: accentOn(context), shape: BoxShape.circle)) : const SizedBox(height: 10),
           ]),
         ]),
       ),
@@ -233,10 +233,10 @@ class _ChatsTab2State extends State<ChatsTab2> {
         decoration: BoxDecoration(
           color: t.colorScheme.surfaceContainerHighest.withValues(alpha: on ? 0.8 : 0.5),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? kMint : Colors.transparent, width: 1.4),
+          border: Border.all(color: on ? accentOn(context) : Colors.transparent, width: 1.4),
         ),
         child: Row(children: [
-          Icon(Icons.search_rounded, color: on ? kMintText : t.hintColor, size: 20),
+          Icon(Icons.search_rounded, color: on ? accentOn(context) : t.hintColor, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -244,7 +244,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
               focusNode: _focus,
               onChanged: (_) => setState(() {}),
               style: const TextStyle(fontSize: 14),
-              cursorColor: kMintText,
+              cursorColor: accentOn(context),
               cursorWidth: 2,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
@@ -277,7 +277,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
             child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? accentOn(context).withValues(alpha: 0.18) : Colors.transparent, borderRadius: BorderRadius.circular(16)),
-              child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on ? kMintText : t.hintColor)),
+              child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on ? accentOn(context) : t.hintColor)),
             ),
           ),
         );

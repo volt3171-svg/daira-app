@@ -230,7 +230,7 @@ class _HomeTabState extends State<HomeTab> {
             ],
             if (match != null) ...[
               if (event != null) Divider(height: 1, color: t.dividerColor.withValues(alpha: .5)),
-              row(dot(kMint), '${match['pitch'] ?? ''}', T('football_match'), _when(match['starts_at']), () => _go(const FootballTab())),
+              row(dot(accentOn(context)), '${match['pitch'] ?? ''}', T('football_match'), _when(match['starts_at']), () => _go(const FootballTab())),
             ],
             if (event == null && match == null)
               Padding(padding: const EdgeInsets.symmetric(vertical: 14),
@@ -261,7 +261,7 @@ class _HomeTabState extends State<HomeTab> {
                     Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
                       value: (mine / target).clamp(0.0, 1.0), minHeight: 8,
                       backgroundColor: t.dividerColor.withValues(alpha: .5),
-                      valueColor: const AlwaysStoppedAnimation(kMint)))),
+                      valueColor: AlwaysStoppedAnimation(accentOn(context))))),
                     if (pts != null && pts > 0) ...[
                       const SizedBox(width: 10),
                       Container(

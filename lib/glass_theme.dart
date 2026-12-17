@@ -170,7 +170,7 @@ class GlassCard extends StatelessWidget {
           // الإطار بيترسم على الحرف الخارجي بالظبط، والحشو جواه
           child: glass && rim
               ? CustomPaint(
-                  painter: GlassRimPainter(radius: radius, tint: tint, dark: !light),
+                  painter: GlassRimPainter(radius: radius, tint: glass ? (tint == null ? null : Colors.white) : tint, dark: !light),
                   child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
                 )
               : Padding(padding: padding ?? EdgeInsets.zero, child: child),

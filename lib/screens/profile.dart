@@ -158,7 +158,7 @@ class ProfileTab extends StatelessWidget {
         onTap: onTap,
         child: Column(children: [
           Container(width: 46, height: 46, decoration: BoxDecoration(color: cardColorOf(c), shape: BoxShape.circle),
-              child: Icon(i, size: 21, color: kMintText)),
+              child: Icon(i, size: 21, color: accentOn(c))),
           const SizedBox(height: 6),
           Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
         ]));
@@ -169,7 +169,7 @@ class ProfileTab extends StatelessWidget {
         onTap: onTap,
         child: Column(children: [
           Container(width: 48, height: 48, decoration: BoxDecoration(color: cardColorOf(c), shape: BoxShape.circle),
-              child: Icon(i, color: kMintText, size: 22)),
+              child: Icon(i, color: accentOn(c), size: 22)),
           const SizedBox(height: 6),
           Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
@@ -183,19 +183,21 @@ class ProfileTab extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(colors: [kMint, Color(0xFF35B58C)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            color: gGlass.value ? Colors.white.withValues(alpha: 0.10) : null,
+            border: gGlass.value ? Border.all(color: Colors.white.withValues(alpha: 0.22)) : null,
+            gradient: gGlass.value ? null : const LinearGradient(colors: [kMint, Color(0xFF35B58C)], begin: Alignment.topRight, end: Alignment.bottomLeft),
           ),
           child: Row(children: [
-            Icon(Icons.workspace_premium_rounded, color: kInk, size: 26),
+            Icon(Icons.workspace_premium_rounded, color: gGlass.value ? Colors.white : kInk, size: 26),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kInk)),
+              Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: gGlass.value ? Colors.white : kInk)),
               SizedBox(height: 2),
-              Text(T('more_ai_messages'), style: TextStyle(fontSize: 11.5, color: kInk)),
+              Text(T('more_ai_messages'), style: TextStyle(fontSize: 11.5, color: gGlass.value ? Colors.white70 : kInk)),
             ])),
             Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(99)),
-                child: Text(T('try_7_days'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: kMintText))),
+                decoration: BoxDecoration(color: gGlass.value ? Colors.black.withValues(alpha: 0.45) : kInk, borderRadius: BorderRadius.circular(99)),
+                child: Text(T('try_7_days'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: gGlass.value ? Colors.white : kMintText))),
           ]),
         ),
       );
@@ -212,10 +214,10 @@ class ProfileTab extends StatelessWidget {
           Text(has ? '@$u' : s.t('set_username'),
             textDirection: has ? TextDirection.ltr : null,
             style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600,
-              color: has ? Theme.of(c).hintColor : kMint)),
+              color: has ? Theme.of(c).hintColor : accentOn(c))),
           const SizedBox(width: 5),
           Icon(has ? Icons.edit_rounded : Icons.add_circle_outline_rounded, size: 13,
-            color: has ? Theme.of(c).hintColor : kMint),
+            color: has ? Theme.of(c).hintColor : accentOn(c)),
         ]))));
   }
 }

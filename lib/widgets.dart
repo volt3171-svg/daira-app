@@ -875,7 +875,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState(this.icon, this.text, {super.key});
   @override
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
-    Icon(icon, size: 64, color: kPrimary.withOpacity(0.6)), const SizedBox(height: 14),
+    Icon(icon, size: 64, color: (gGlass.value ? Colors.white : kPrimary).withOpacity(0.6)), const SizedBox(height: 14),
     Text(text, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
   ])));
 }
