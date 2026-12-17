@@ -455,7 +455,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         FilledButton(
           onPressed: busy ? null : _save,
           child: busy
-              ? const BlockWait(size: 20)
+              ? const BlockWait(size: 20, color: kOnWhite)
               : Text(T('save_password'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
         ),
       ]),
@@ -536,7 +536,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
           onPressed: busy ? null : _save,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           child: busy
-              ? const BlockWait(size: 20)
+              ? const BlockWait(size: 20, color: kOnWhite)
               : Text(T('save_word'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
         ),
       ]),

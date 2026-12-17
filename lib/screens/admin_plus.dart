@@ -151,7 +151,7 @@ class _AdminPlusScreenState extends State<AdminPlusScreen> with SingleTickerProv
               Expanded(child: FilledButton(
                 onPressed: busy.contains(id) ? null : () => _approve(r),
                 child: busy.contains(id)
-                    ? const BlockWait(size: 18)
+                    ? const BlockWait(size: 18, color: kOnWhite)
                     : Text(s.t('adm_plus_approve')),
               )),
               const SizedBox(width: 8),

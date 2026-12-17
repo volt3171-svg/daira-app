@@ -555,7 +555,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: mult ? const Color(0xFF06120D) : _ink)),
+                      color: mult ? const Color(0xFF06120D) : accentOn(context))),
             ),
           ],
         ),

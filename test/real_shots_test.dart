@@ -112,6 +112,13 @@ void main() {
     await shoot(t, 'real_group');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  testWidgets('تعديل الحساب', (t) async {
+    await boot(t);
+    await t.pumpWidget(app(const EditProfileScreen()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_edit_profile');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   testWidgets('البحث', (t) async {
     await boot(t);
     await t.pumpWidget(app(const SearchAllScreen()));

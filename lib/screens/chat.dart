@@ -1072,7 +1072,7 @@ class Bubble extends StatelessWidget {
                     Icon(
                       ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? Icons.done_all_rounded : Icons.done_rounded,
                       size: 13,
-                      color: ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? kInk : fg.withOpacity(0.6),
+                      color: ((m['id'] as num?)?.toInt() ?? 0) <= (readUpTo ?? -1) ? fg : fg.withOpacity(0.6),
                     ),
                   ],
                 ]))),

@@ -399,7 +399,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
 const _vBg = Color(0xFF0F131C);
 const _vInk = Color(0xFFF5EFDF);
 const _vDim = Color(0xFFC4C9D4);
-const _vGreen = Color(0xFF1FB386);
+const _vGreen = Color(0xFF64748B);
 const _vRed = Color(0xFFD32F2F);
 const _vGold = Color(0xFFE9B04A);
 const _avBg = [Color(0xFF1D2B45), Color(0xFF173A3D), Color(0xFF3D2230), Color(0xFF2C2547), Color(0xFF17372F), Color(0xFF3B3220)];
@@ -759,7 +759,7 @@ class _ControlBar extends StatelessWidget {
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x33FFFFFF)),
             color: muted ? const Color(0x1AFFFFFF) : null,
             gradient: muted ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-              colors: [Color(0xFF2FD3A0), Color(0xFF1FB386)])),
+              colors: [Color(0xFFE9EDF3), Color(0xFFCBD5E1)])),
           child: Icon(muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: mic < 56 ? 24 : 26,
             color: muted ? const Color(0xFFFF9A9A) : const Color(0xFF04241B), textDirection: TextDirection.ltr))),
         _BarButton(icon: Icons.chat_bubble_outline_rounded, onTap: onChat, badge: chatUnread, size: small),

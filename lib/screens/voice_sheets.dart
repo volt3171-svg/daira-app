@@ -15,7 +15,7 @@ import '../strings.dart';
 const _bg = Color(0xFF0F131C);
 const _ink = Color(0xFFF5EFDF);
 const _dim = Color(0xFFC4C9D4);
-const _green = Color(0xFF1FB386);
+const _green = Color(0xFF64748B);
 const _gold = Color(0xFFE9B04A);
 const _red = Color(0xFFD32F2F);
 /// إطار الشيت: مقبض، عنوان، وقفل.

@@ -185,7 +185,7 @@ class ProfileTab extends StatelessWidget {
             borderRadius: BorderRadius.circular(22),
             color: gGlass.value ? Colors.white.withValues(alpha: 0.10) : null,
             border: gGlass.value ? Border.all(color: Colors.white.withValues(alpha: 0.22)) : null,
-            gradient: gGlass.value ? null : const LinearGradient(colors: [kMint, Color(0xFF35B58C)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            gradient: gGlass.value ? null : const LinearGradient(colors: [kMint, Color(0xFF475569)], begin: Alignment.topRight, end: Alignment.bottomLeft),
           ),
           child: Row(children: [
             Icon(Icons.workspace_premium_rounded, color: gGlass.value ? Colors.white : kInk, size: 26),
@@ -539,7 +539,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final s = context.watch<AppState>();
     return Scaffold(appBar: AppBar(title: Text(s.t('edit_profile'))), body: ListView(padding: const EdgeInsets.all(16), children: [
       Center(child: Stack(children: [Avatar(photo: s.me!['photo'], name: s.me!['name'], size: 100),
-        Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 18, backgroundColor: accentOn(context), child: IconButton(padding: EdgeInsets.zero, onPressed: photo, icon: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white))))])),
+        Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 18, backgroundColor: accentOn(context), child: IconButton(padding: EdgeInsets.zero, onPressed: photo, icon: const Icon(Icons.camera_alt_rounded, size: 18, color: kPrimary))))])),
       TextButton(onPressed: photo, child: Text(s.t('change_photo'))), const SizedBox(height: 8),
       TextField(controller: name, maxLength: 60, decoration: InputDecoration(labelText: s.t('name'), counterText: '')), const SizedBox(height: 12),
       TextField(controller: bio, maxLength: 200, maxLines: 3, decoration: InputDecoration(labelText: s.t('bio'))), const SizedBox(height: 12),

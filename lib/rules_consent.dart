@@ -9,7 +9,7 @@ const kRulesUrl = 'https://dayra-link.surge.sh/rules.html';
 const kPrivacyUrl = 'https://dayra-link.surge.sh/privacy.html';
 
 /// المينت اللي في الشكل اللي اتوافق عليه (أفتح شوية من مينت الزرار).
-const _cardMint = Color(0xFF37D8A0);
+const _cardMint = Color(0xFF94A3B8);
 
 /// كارت الموافقة على قواعد دايرة في شاشة التسجيل.
 ///
