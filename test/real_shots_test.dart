@@ -132,6 +132,35 @@ void main() {
     await shoot(t, 'real_chats');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  testWidgets('قايمة الشات بمعاينة آخر رسالة', (t) async {
+    await boot(t);
+    // صفوف زي اللي my_conversations بيرجّعها بالظبط (أعمدة last_*)، وبتتحوّل
+    // بنفس الدالة اللي التطبيق بيستخدمها.
+    s.convs = [
+      convShape({'id': 33, 'type': 'dm', 'name': 'مساعد دايرة', 'other_id': 'a11a50f0-0000-4000-8000-000000000001',
+        'unread': 0, 'members': 2, 'last_id': 252, 'last_text': 'اباقا', 'last_image': null, 'last_file': null,
+        'last_sender': 'ABDO', 'last_at': '2026-12-16T04:21:09Z', 'pinned_at': '2026-12-16T04:00:00Z'}),
+      convShape({'id': 32, 'type': 'dm', 'name': 'goo', 'other_id': '8a1d5e22-8266-4964-aec2-af8108b133f6',
+        'unread': 2, 'members': 2, 'last_id': 253, 'last_text': 'ahla', 'last_image': null, 'last_file': null,
+        'last_sender': 'goo', 'last_at': '2026-12-17T17:29:31Z', 'pinned_at': null}),
+      convShape({'id': 44, 'type': 'dm', 'name': 'مراجع', 'other_id': '26277193-91c0-4a55-8a00-b0df132763e3',
+        'unread': 0, 'members': 2, 'last_id': 258, 'last_text': '', 'last_image': 'chat/44/x.jpg', 'last_file': null,
+        'last_sender': 'مراجع', 'last_at': '2026-12-17T16:10:00Z', 'pinned_at': null}),
+      convShape({'id': 34, 'type': 'dm', 'name': 'ABDO', 'other_id': '6ff27a5c-db4a-4097-9d21-f7b755aa7cbe',
+        'unread': 0, 'members': 2, 'last_id': null, 'last_text': null, 'last_image': null, 'last_file': null,
+        'last_sender': null, 'last_at': null, 'pinned_at': null}),
+      convShape({'id': 41, 'type': 'group', 'name': 'ععع', 'kind': 'area', 'photo': null,
+        'unread': 4, 'members': 4, 'last_id': 257, 'last_text': '', 'last_image': null, 'last_file': null,
+        'last_sender': 'medo', 'last_at': '2026-12-17T15:30:42Z', 'pinned_at': null}),
+    ];
+    await t.pumpWidget(app(ChatsTab2()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_chats_previews');
+    await t.tap(find.text('مجموعات').first);
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_chats_groups');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   testWidgets('المتجر', (t) async {
     await boot(t);
     await t.pumpWidget(app(const StoreScreen()));

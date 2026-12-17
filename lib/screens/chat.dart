@@ -401,6 +401,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // بعتنا خلاص: الفقاعة تتشال عند الطرف التاني على طول.
       _stopTyping();
       if (!msgs.any((x) => x['id'] == m['id'])) msgs.add(Map<String, dynamic>.from(m));
+      // القايمة توريّ آخر رسالة على طول من غير ما التطبيق يتقفل ويتفتح.
+      s.refreshConvs();
     } catch (e) {
       final code = e is ApiError ? e.code : 'error';
       _refreshPermission();

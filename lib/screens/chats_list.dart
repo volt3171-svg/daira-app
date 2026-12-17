@@ -172,10 +172,26 @@ class _ChatsTab2State extends State<ChatsTab2> {
     final gone = _gone(c);
     final name = _name(c);
     final hasLast = last != null;
-    final photoOnly = hasLast && last['image'] != null && '${last['text'] ?? ''}'.isEmpty;
-    final fileOnly = hasLast && !photoOnly && last['file'] != null && '${last['text'] ?? ''}'.trim().isEmpty;
-    final stickerOnly = hasLast && !photoOnly && !fileOnly && '${last['text'] ?? ''}'.trim().isEmpty;
-    final preview = !hasLast ? '' : (fileOnly ? s.t('file') : (stickerOnly ? s.t('sticker_word') : (photoOnly ? s.t('photo_msg') : '${last['text'] ?? ''}')));
+    final text = '${last?['text'] ?? ''}'.trim();
+    // آخر رسالة: نصها لو ليها نص، وإلا نوعها (صورة/ملف/ستيكر/صوت)،
+    // وأي رسالة مفيهاش نص ولا مرفق (زي رسايل النظام) تبان «رسالة» مش فاضية.
+    final photoOnly = hasLast && text.isEmpty && last['image'] != null;
+    final fileOnly = hasLast && text.isEmpty && !photoOnly && last['file'] != null;
+    final stickerOnly = hasLast && text.isEmpty && !photoOnly && !fileOnly && last['sticker'] != null;
+    final voiceOnly = hasLast && text.isEmpty && !photoOnly && !fileOnly && !stickerOnly && last['voice_ms'] != null;
+    final preview = !hasLast
+        ? ''
+        : text.isNotEmpty
+            ? text
+            : photoOnly
+                ? s.t('photo_msg')
+                : fileOnly
+                    ? s.t('file')
+                    : stickerOnly
+                        ? s.t('sticker_word')
+                        : voiceOnly
+                            ? T('voice_msg')
+                            : s.t('message');
     final mine = hasLast && '${last['sender_name'] ?? ''}' == '${s.me?['name'] ?? '\u0000'}';
     final dim = t.hintColor;
     final Widget avatar = gone

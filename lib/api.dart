@@ -128,13 +128,7 @@ class Api {
     return null;
   }
 
-  Map<String, dynamic> _convShape(dynamic c) {
-    final m = Map<String, dynamic>.from(c);
-    m['last'] = m['last_id'] == null ? null : {
-      'id': m['last_id'], 'text': m['last_text'] ?? '', 'image': m['last_image'], 'sticker': m['last_sticker'], 'file': m['last_file'], 'sender_name': m['last_sender'], 'created_at': m['last_at'],
-    };
-    return m;
-  }
+  Map<String, dynamic> _convShape(dynamic c) => convShape(c);
 
   // ---- REST-style routes used by the screens
   Future<dynamic> get(String path) async {
@@ -1140,7 +1134,9 @@ class Api {
 
   Future<List<Map<String, dynamic>>> listConversations() async {
     final r = await rpc('my_conversations') as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    // my_conversations بيرجّع آخر رسالة في أعمدة last_* — لازم تتحوّل لـ 'last'
+    // وإلا القايمة بتفضل تقرا فاضية وتكتب «مفيش رسايل لسه» على كل صف.
+    return r.map((e) => convShape(e)).toList();
   }
 
   Future<Map<String, dynamic>> updateProfile({String? name, String? bio, String? city, String? school}) async {
@@ -1561,6 +1557,23 @@ class AppState extends ChangeNotifier {
 
   bool get isSuperAdmin => (me?['role'] ?? '') == 'super_admin';
 }
+/// صف محادثة جاي من my_conversations: بيضيف آخر رسالة كـ map جاهز للعرض
+/// (نص/صورة/ستيكر/ملف + وقتها)، وبيتستخدم في القايمة وفي شاشة الشات.
+Map<String, dynamic> convShape(dynamic c) {
+  final m = Map<String, dynamic>.from(c as Map);
+  m['last'] = m['last_id'] == null ? null : {
+    'id': m['last_id'],
+    'text': m['last_text'] ?? '',
+    'image': m['last_image'],
+    'sticker': m['last_sticker'],
+    'file': m['last_file'],
+    'voice_ms': m['last_voice_ms'],
+    'sender_name': m['last_sender'],
+    'created_at': m['last_at'],
+  };
+  return m;
+}
+
 /// ملخص رياكشنز الرسالة: إيموجي -> عدد.
 Map<String, int> rxCounts(dynamic raw) {
   final out = <String, int>{};
