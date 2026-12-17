@@ -102,8 +102,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         SizedBox(
           height: 50,
           child: ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: primaryButtonStyle(),
             onPressed: busy ? null : _create,
             child: Text(busy ? '...' : T('create_group_title'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           ),

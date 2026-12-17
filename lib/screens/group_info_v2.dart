@@ -466,8 +466,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                style: primaryButtonStyle(padding: const EdgeInsets.symmetric(vertical: 15)),
                 onPressed: picked.isEmpty || busy ? null : _add,
                 child: busy
                     ? const BlockWait(size: 20, color: kInk)

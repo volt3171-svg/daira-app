@@ -76,7 +76,7 @@ class _JoinGroupScreenState extends State<JoinGroupScreen> {
         SizedBox(
           height: 48,
           child: ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: primaryButtonStyle(),
             onPressed: busy ? null : _look,
             child: Text(busy ? '...' : T('see_group'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
@@ -104,7 +104,7 @@ class _JoinGroupScreenState extends State<JoinGroupScreen> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  style: primaryButtonStyle(),
                   onPressed: busy ? null : _join,
                   child: Text(joined ? T('open_group') : T('join_group_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),

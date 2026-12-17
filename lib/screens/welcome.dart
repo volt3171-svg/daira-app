@@ -44,15 +44,10 @@ class WelcomeScreen extends StatelessWidget {
                       SizedBox(
                         height: 50,
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: kMint,
-                            foregroundColor: kInk,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
+                          style: primaryButtonStyle(),
                           onPressed: () => s.markWelcomeSeen(),
                           child: Text(T('lets_start'),
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kInk)),
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                         ),
                       ),
                       const Spacer(),

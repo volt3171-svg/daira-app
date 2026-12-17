@@ -49,6 +49,42 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
 }
 
 const kPrimary = Color(0xFF1FA37B);
+
+/// لون النص والعلامة فوق الزر الأبيض في وضع الزجاج.
+const kOnWhite = Color(0xFF14171F);
+
+/// ستايل زر الإجراء الأساسي الكبير.
+/// وضع الزجاج: أبيض بنص غامق. الوضع العادي: نفس اللون القديم بالظبط.
+ButtonStyle primaryButtonStyle({
+  Color bg = kMint,
+  Color fg = kInk,
+  BorderRadius? radius,
+  EdgeInsetsGeometry? padding,
+  Color? disabledBg,
+  Color? disabledFg,
+}) {
+  final glass = gGlass.value;
+  return ButtonStyle(
+    backgroundColor: WidgetStateProperty.resolveWith((st) {
+      if (st.contains(WidgetState.disabled)) {
+        if (disabledBg != null) return disabledBg;
+        // في الزجاج الزر المعطّل بيبقى خفيف مش أبيض
+        return glass ? Colors.white.withValues(alpha: 0.07) : null;
+      }
+      return glass ? Colors.white : bg;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith((st) {
+      if (st.contains(WidgetState.disabled)) {
+        if (disabledFg != null) return disabledFg;
+        return glass ? const Color(0xFF8A93A6) : null;
+      }
+      return glass ? kOnWhite : fg;
+    }),
+    elevation: const WidgetStatePropertyAll(0),
+    padding: padding == null ? null : WidgetStatePropertyAll(padding),
+    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: radius ?? BorderRadius.circular(14))),
+  );
+}
 /// لون أزرار الأيقونات زي المرجع اللي بعته: أخضر فاتح وأيقونة غامقة.
 /// خط النص العادي في التطبيق كله.
 const String kAppFont = 'Tajawal';
@@ -173,7 +209,16 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         // اللابل بيفضل مكانه: مفيش لابل بيطير لفوق وقت الكتابة
         floatingLabelBehavior: FloatingLabelBehavior.never),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: kPrimary, foregroundColor: kInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)), textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(56),
+        backgroundColor: gGlass.value ? Colors.white : kPrimary,
+        foregroundColor: gGlass.value ? kOnWhite : kInk,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
+        backgroundColor: gGlass.value ? Colors.white : kPrimary,
+        foregroundColor: gGlass.value ? kOnWhite : kInk,
+        elevation: 0)),
     navigationBarTheme: NavigationBarThemeData(
         backgroundColor: dark ? const Color(0xFF14161F) : Colors.white,
         indicatorColor: kPrimary, height: 68, elevation: 0,

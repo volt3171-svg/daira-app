@@ -1206,8 +1206,7 @@ class _ForwardSheetState extends State<_ForwardSheet> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  style: primaryButtonStyle(padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: sel.isEmpty ? null : () => Navigator.pop(context, List<int>.from(sel)),
                   child: Text(sel.isEmpty ? T('forward_send') : TP('forward_send_n', {'n': '${sel.length}'})),
                 ),
@@ -1345,8 +1344,7 @@ Future<void> openGroupAssistant(BuildContext c) async {
               style: TextStyle(fontSize: 14, height: 1.6, color: t.hintColor)),
           const SizedBox(height: 16),
           SizedBox(width: double.infinity, child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: kMint, foregroundColor: kInk, padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: primaryButtonStyle(padding: const EdgeInsets.symmetric(vertical: 14)),
             onPressed: () => Navigator.pop(ctx),
             child: Text(T('ok'), style: TextStyle(fontWeight: FontWeight.w800)),
           )),

@@ -474,11 +474,10 @@ class _StoreScreenState extends State<StoreScreen> {
             height: 42,
             child: FilledButton(
               onPressed: canBuy ? () => _buy(p) : null,
-              style: FilledButton.styleFrom(
-                backgroundColor: kMint,
-                disabledBackgroundColor: Colors.white.withValues(alpha: .07),
-                disabledForegroundColor: hint,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+              style: primaryButtonStyle(
+                radius: BorderRadius.circular(99),
+                disabledBg: Colors.white.withValues(alpha: .07),
+                disabledFg: hint,
               ),
               child: Text(
                 canBuy ? TP('store_buy_n', {'n': _n(price)}) : TP('store_short_n', {'n': _n(math.max(0, price - _points))}),
@@ -675,11 +674,10 @@ class _ConfirmSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: enough ? () => Navigator.pop(context, true) : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: kMint,
-                  disabledBackgroundColor: Colors.white.withValues(alpha: .07),
-                  disabledForegroundColor: hint,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+                style: primaryButtonStyle(
+                  radius: BorderRadius.circular(99),
+                  disabledBg: Colors.white.withValues(alpha: .07),
+                  disabledFg: hint,
                 ),
                 child: Text(
                   enough ? TP('store_buy_n', {'n': _n(price)}) : T('store_not_enough'),

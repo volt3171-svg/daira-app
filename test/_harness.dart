@@ -47,6 +47,9 @@ ThemeData harnessTheme({Brightness brightness = Brightness.dark}) {
     appBarTheme: t.appBarTheme.copyWith(
         titleTextStyle: (t.appBarTheme.titleTextStyle ?? const TextStyle())
             .copyWith(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal'], fontWeight: FontWeight.w700)),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(textStyle: ar.copyWith(fontSize: 13))),
+    // من غير ما نلغي ألوان أزرار التطبيق: بنغير الخط بس
+    filledButtonTheme: FilledButtonThemeData(
+        style: (t.filledButtonTheme.style ?? const ButtonStyle()).copyWith(
+            textStyle: WidgetStatePropertyAll(ar.copyWith(fontSize: 13)))),
   );
 }
