@@ -113,7 +113,7 @@ const kCream = Color(0xFFF5EFE2);
 const kAmber = Color(0xFF9DB4D9);
 const kPaidGold = Color(0xFFE3B872);
 /// لون مربع المساعد اللي اتختار (٢): زمردي أغمق شوية.
-const kAssistantCube = Color(0xFF158552);
+const kAssistantCube = Color(0xFF4353C9);
 
 /// شكل زر المساعد دلوقتي. غيّر السطر ده لوحده لو عايز ترجّع مكعب الجلي الأخضر.
 const JellyLook kJellyLook = JellyLook.dark;
@@ -660,7 +660,7 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    final colors = [kPrimary, kMint, kPink, const Color(0xFFFFB020), const Color(0xFF3B9BFF)];
+    const colors = [Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFF59E0B), Color(0xFF0EA5E9)];
     final c = colors[(name.isEmpty ? 0 : name.runes.first) % colors.length];
     final initial = name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
     final fallback = Container(width: size, height: size, alignment: Alignment.center,

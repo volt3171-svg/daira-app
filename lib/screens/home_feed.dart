@@ -14,6 +14,9 @@ import 'need.dart';
 import 'groups.dart';
 import 'places.dart';
 import 'store.dart';
+import 'people.dart';
+import 'profile.dart';
+import 'study_tab.dart';
 import 'news.dart';
 import '../strings.dart';
 
@@ -188,9 +191,11 @@ class _HomeTabState extends State<HomeTab> {
 
         // خمس دواير: كل واحدة بتفتح نفس الشاشة اللي كان بيفتحها المربع القديم
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _HomeCircle(Icons.place_rounded, T('places'), () => _go(const PlacesScreen())),
-          _HomeCircle(Icons.groups_rounded, T('group_plural'), () => _go(const GroupsTab())),
-          _HomeCircle(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
+          _HomeCircle(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
+          _HomeCircle(Icons.storefront_rounded, T('store_word'), () => _go(const StoreScreen())),
+          _HomeCircle(Icons.people_alt_rounded, T('my_friends'), () => _go(const PeopleScreen())),
+          _HomeCircle(Icons.leaderboard_rounded, T('rank_word'), () => _go(const StudyRankScreen())),
+          _HomeCircle(Icons.stars_rounded, T('your_points'), () => _go(const PointsLogScreen())),
         ]),
         const SizedBox(height: 14),
 
@@ -227,9 +232,9 @@ class _HomeTabState extends State<HomeTab> {
 
         // كرتين جنب بعض زي الرندر: فعاليات وناقصنا لعب
         Row(children: [
-          _HomeWideCard(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
+          _HomeWideCard(Icons.place_rounded, T('places'), () => _go(const PlacesScreen())),
           const SizedBox(width: 10),
-          _HomeWideCard(Icons.storefront_rounded, T('store_word'), () => _go(const StoreScreen())),
+          _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
         ]),
         const SizedBox(height: 12),
 

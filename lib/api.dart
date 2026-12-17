@@ -1121,7 +1121,7 @@ class Api {
 
 
   Future<List<Map<String, dynamic>>> posts() async {
-    final r = await sb.from('posts').select().order('created_at', ascending: false).limit(50);
+    final r = await sb.from('posts').select().eq('deleted', false).order('created_at', ascending: false).limit(50);
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
