@@ -9,6 +9,7 @@ import '../share_sheet.dart';
 import '../strings.dart';
 import '../place_names.dart';
 import '../venue_map_card.dart';
+import '../glass_theme.dart';
 
 /// نقطة فاصلة مرسومة. النقطة الوسطى (·) والنجمة (★) مش موجودين في خط النص
 /// العربي اللي التطبيق بيستخدمه، فبيطلعوا مربع فاضي، فبنرسمهم ويدجت.
@@ -250,7 +251,7 @@ class _SpotScreenState extends State<SpotScreen> {
     final s = context.read<AppState>();
     if (picked < 1) { toast(context, s.t('rate_spot'), kind: ToastKind.error); return; }
     final c = TextEditingController(text: '${d?['my_rating']?['comment'] ?? ''}');
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text(s.t('rate_spot')),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [for (var i = 1; i <= 5; i++) IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: Icon(i <= picked ? Icons.star_rounded : Icons.star_border_rounded, color: const Color(0xFFFFB020), size: 30),
@@ -273,7 +274,7 @@ class _SpotScreenState extends State<SpotScreen> {
   Future<void> _report(int ratingId) async {
     final s = context.read<AppState>();
     final c = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text(s.t('report_rating')),
       content: TextField(controller: c, maxLength: 500, maxLines: 3, autofocus: true, decoration: InputDecoration(hintText: s.t('report_reason'))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))),

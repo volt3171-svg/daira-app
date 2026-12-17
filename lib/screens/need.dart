@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
+import '../glass_theme.dart';
 
 String _d(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String _day(AppState s, dynamic d) {
@@ -227,7 +228,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
   Future<void> _ask() async {
     final s = context.read<AppState>();
     final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(s.t('join_request')), content: TextField(controller: ctrl, maxLength: 200, decoration: InputDecoration(hintText: s.t('req_msg'))),
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(s.t('join_request')), content: TextField(controller: ctrl, maxLength: 200, decoration: InputDecoration(hintText: s.t('req_msg'))),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(s.t('join_request')))]));
     if (ok != true) return;
     try { await s.api.requestJoin(widget.id, ctrl.text.trim()); if (mounted) { toast(context, s.t('request_sent'), kind: ToastKind.done); load(); } }

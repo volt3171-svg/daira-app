@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 
 /// إدارة البلص والنقط: مراجعة طلبات الاشتراك، وزيادة أو خصم نقاط لأي حساب.
 /// الشاشة دي للسوبر أدمن بس، والصلاحية بتتحاسب على السيرفر كمان.
@@ -57,7 +58,7 @@ class _AdminPlusScreenState extends State<AdminPlusScreen> with SingleTickerProv
     final id = (r['id'] as num?)?.toInt();
     if (id == null) return;
     final ctl = TextEditingController();
-    final note = await showDialog<String>(context: context, builder: (c) => AlertDialog(
+    final note = await showGlassDialog<String>(context: context, builder: (c) => AlertDialog(
       title: Text(s.t('adm_plus_reject')),
       content: TextField(controller: ctl, autofocus: true, maxLines: 2,
         decoration: InputDecoration(hintText: s.t('adm_plus_reason'))),
@@ -244,7 +245,7 @@ class _PointsTabState extends State<_PointsTab> {
     if (id.isEmpty) return;
     final delta = TextEditingController();
     final reason = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text('${u['name'] ?? ''}'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: delta, keyboardType: const TextInputType.numberWithOptions(signed: true),

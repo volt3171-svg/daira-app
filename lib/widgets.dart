@@ -127,21 +127,21 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
         )),
     // في وضع الزجاج: الشرائح والحوارات والشيتس كلها نفس عيلة الزجاج
     chipTheme: ChipThemeData(
-      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: light ? 0.80 : 0.06) : card,
+      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: light ? 0.80 : GlassStyle.fillLite) : card,
       selectedColor: kPrimary,
       side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: gGlass.value ? (light ? const Color(0xFFFDFBF5) : const Color(0xF20C1114)) : card,
+      backgroundColor: gGlass.value ? Colors.transparent : card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: gGlass.value ? (light ? const Color(0xFFFDFBF5) : const Color(0xF20C1114)) : card,
+      backgroundColor: gGlass.value ? Colors.transparent : card,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
@@ -156,8 +156,16 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
             : (dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7)),
         hintStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 14),
         labelStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 13.5),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(22),
+            borderSide: gGlass.value
+                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
+                : BorderSide.none),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(22),
+            borderSide: gGlass.value
+                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
+                : BorderSide.none),
         disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: kMintText.withValues(alpha: 0.55), width: 1.4)),
         errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: kPink, width: 1.2)),
@@ -689,7 +697,7 @@ class Time12Field extends StatelessWidget {
     var m = int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0;
     var pm = h >= 12;
     var h12 = h % 12 == 0 ? 12 : h % 12;
-    final ok = await showDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) {
+    final ok = await showGlassDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) {
       Widget chip(String txt, bool on, VoidCallback tap) => Padding(
         padding: const EdgeInsets.all(4),
         child: InkWell(borderRadius: BorderRadius.circular(12), onTap: tap,
@@ -779,7 +787,7 @@ String fmtTime(String? s, {bool full = false}) {
 }
 
 Future<bool> confirmDialog(BuildContext c, AppState s, String text) async =>
-    await showDialog<bool>(context: c, builder: (_) => AlertDialog(content: Text(text), actions: [
+    await showGlassDialog<bool>(context: c, builder: (_) => AlertDialog(content: Text(text), actions: [
       TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
       TextButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('ok'))),
     ])) ?? false;
@@ -788,7 +796,7 @@ Future<bool> confirmDialog(BuildContext c, AppState s, String text) async =>
 Future<void> reportDialog(BuildContext c, AppState s, String type, Object id) async {
   final ctrl = TextEditingController();
   final title = {'user': 'report_user', 'message': 'report_msg', 'group': 'report_group'}[type]!;
-  final ok = await showDialog<bool>(context: c, builder: (_) => AlertDialog(
+  final ok = await showGlassDialog<bool>(context: c, builder: (_) => AlertDialog(
     title: Text(s.t(title)),
     content: TextField(controller: ctrl, maxLines: 3, maxLength: 500, decoration: InputDecoration(hintText: s.t('report_reason'))),
     actions: [

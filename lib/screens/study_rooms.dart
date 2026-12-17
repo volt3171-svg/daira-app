@@ -6,6 +6,7 @@ import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
 import 'voice_live.dart';
+import '../glass_theme.dart';
 
 /// رسالة خطأ مفهومة لأخطاء الغرف.
 String roomErr(AppState s, Object e) {
@@ -88,7 +89,7 @@ class _StudyRoomsScreenState extends State<StudyRoomsScreen> {
   Future<void> _joinByCode() async {
     final s = context.read<AppState>();
     final code = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text(s.t('room_join_code')),
       content: TextField(controller: code, autofocus: true, textCapitalization: TextCapitalization.characters,
         textDirection: TextDirection.ltr, decoration: InputDecoration(hintText: s.t('room_join_code_hint'))),

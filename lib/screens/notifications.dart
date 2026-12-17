@@ -5,6 +5,7 @@ import '../widgets.dart';
 import 'chat.dart';
 import 'people.dart';
 import 'profile.dart';
+import '../glass_theme.dart';
 
 const _chatNotificationKinds = {'message', 'group_message', 'group_mention'};
 
@@ -111,7 +112,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final s = context.read<AppState>();
     final id = (n['id'] as num?)?.toInt();
     if (id == null) return;
-    final pick = await showModalBottomSheet<bool>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final pick = await showGlassSheet<bool>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
       ListTile(
         leading: const Icon(Icons.delete_outline_rounded),
         title: Text(s.t('notif_delete')),

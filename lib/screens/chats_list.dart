@@ -8,6 +8,7 @@ import 'people.dart';
 import 'groups.dart';
 import 'notifications.dart';
 import '../strings.dart';
+import '../glass_theme.dart';
 
 /// قايمة المحادثات: محادثات / مجموعات، صفوف بصور واسم وآخر رسالة ووقت وعدّاد.
 class ChatsTab2 extends StatefulWidget {
@@ -138,7 +139,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
       }
       return;
     }
-    final yes = await showDialog<bool>(
+    final yes = await showGlassDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text(T('clear_chat_q')),

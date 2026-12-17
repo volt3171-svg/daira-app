@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
+import '../glass_theme.dart';
 
 /// المشرفين: ناس من المجتمع بتساعد في المواد، والطالب بيبعت طلب والمشرف بيقبل أو يعتذر.
 class MentorsScreen extends StatefulWidget {
@@ -73,7 +74,7 @@ class _MentorsScreenState extends State<MentorsScreen> {
   Future<void> _apply() async {
     final s = context.read<AppState>();
     final hl = TextEditingController(), bio = TextEditingController(), exp = TextEditingController(), area = TextEditingController(), grade = TextEditingController();
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (c) => Padding(
+    final ok = await showGlassSheet<bool>(context: context, isScrollControlled: true, builder: (c) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
       child: SingleChildScrollView(child: Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(T('become_mentor'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -121,7 +122,7 @@ class _MentorScreenState extends State<MentorScreen> {
   Future<void> _request() async {
     final s = context.read<AppState>();
     final ctl = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text(T('mentor_send_request')),
       content: TextField(controller: ctl, maxLines: 3, maxLength: 400, decoration: InputDecoration(hintText: T('help_with_what'))),
       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(T('cancel'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(T('ai_send')))],
@@ -140,7 +141,7 @@ class _MentorScreenState extends State<MentorScreen> {
 
   Future<void> _remove() async {
     final s = context.read<AppState>();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text(T('mentor_delete')),
       content: Text(T('mentor_delete_q')),
       actions: [

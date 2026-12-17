@@ -116,7 +116,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   Future<void> _buy(Map<String, dynamic> product) async {
     if (buying) return;
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showGlassSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

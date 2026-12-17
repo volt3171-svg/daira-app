@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 
 Future<bool?> showPushPermission(BuildContext context, AppState s) =>
-    showDialog<bool>(context: context, builder: (_) => PushPermissionDialog(state: s));
+    showGlassDialog<bool>(context: context, builder: (_) => PushPermissionDialog(state: s));
 
 class PushPermissionDialog extends StatelessWidget {
   const PushPermissionDialog({super.key, required this.state});

@@ -18,12 +18,12 @@ class GlassStyle {
   static const double tileRadius = 18;
   static const double pillRadius = 99;
 
-  /// تعبئة بيضاء شفافة: ٦٪ للكروت، ٤٪ للعناصر الأصغر.
-  static const double fill = 0.06;
-  static const double fillLite = 0.045;
+  /// الشدة المختارة: زجاج خفيف. تعبئة بيضاء ٥٪، إطار ١ بكسل، وضباب هادي.
+  static const double fill = 0.05;
+  static const double fillLite = 0.04;
 
-  /// الضباب الحقيقي للعناصر العائمة بس (مش للعناصر اللي في القوايم).
-  static const double blurSigma = 18;
+  /// ضباب خفيف للعناصر العائمة والحوارات والشيتس.
+  static const double blurSigma = 8;
 
   static const Color glowGreen = Color(0xFF2FA98A);
   static const Color glowGold = Color(0xFFC9A063);
@@ -295,5 +295,77 @@ BoxDecoration glassCardDecoration(BuildContext context, double radius, {double f
     color: Colors.white.withValues(alpha: fill),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 1),
+  );
+}
+
+/// زجاج الحوارات والشيتس: نفس شدة الزجاج المختارة، على أي محتوى جواه.
+class GlassPane extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  const GlassPane({super.key, required this.child, this.radius = 22});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gGlass,
+      builder: (c, glass, _) {
+        if (!glass) return child;
+        final light = glassLight(c);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: GlassStyle.blurSigma, sigmaY: GlassStyle.blurSigma),
+            child: Container(
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.82 : GlassStyle.fill)),
+              child: CustomPaint(painter: GlassRimPainter(radius: radius, dark: !light), child: child),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// بديل showDialog: نفس الحوار بس على زجاج. في الوضع العادي هو هو الحوار القديم.
+Future<T?> showGlassDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    builder: (c) => GlassPane(child: builder(c)),
+  );
+}
+
+/// بديل showModalBottomSheet: نفس الشيت بس على زجاج، والقوس العلوي نفسه.
+Future<T?> showGlassSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool showDragHandle = false,
+  bool useSafeArea = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool opaque = false,
+  Color? backgroundColor,
+  ShapeBorder? shape,
+}) {
+  final glass = gGlass.value;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    showDragHandle: showDragHandle,
+    useSafeArea: useSafeArea,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    backgroundColor: glass ? Colors.transparent : backgroundColor,
+    shape: glass ? null : shape,
+    elevation: 0,
+    // بعض الشيتس بتجيب خلفيتها بنفسها (opaque) فمابنحطلهاش زجاج تاني
+    builder: (c) => opaque
+        ? builder(c)
+        : GlassPane(radius: 26, child: SizedBox(width: double.infinity, child: builder(c))),
   );
 }

@@ -13,6 +13,7 @@ import '../room_session.dart';
 import '../widgets.dart';
 import 'voice_sheets.dart';
 import '../strings.dart';
+import '../glass_theme.dart';
 
 /// شخص في المكالمة: الاسم والصورة وهل بيتكلم وهل المايك مقفول.
 class VoicePerson {
@@ -229,7 +230,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   }
 
   void _sheet(Widget child) {
-    showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+    showGlassSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
       useSafeArea: false,
       builder: (c) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
@@ -244,7 +245,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     _chatUpdates.value = _notes;
     unawaited(_loadDetail());
     try {
-      await showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+      await showGlassSheet<void>(context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
         builder: (context) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
           child: ValueListenableBuilder(valueListenable: _chatUpdates, builder: (_, notes, __) => VoiceChatSheet(
             notes: notes, roomId: widget.roomId, onSend: _sendNote,

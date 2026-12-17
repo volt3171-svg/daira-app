@@ -10,6 +10,7 @@ import '../maps_link.dart';
 import 'chat.dart';
 import 'notifications.dart';
 import 'booking_done.dart';
+import '../glass_theme.dart';
 
 String _dateKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String _dayLabel(AppState s, DateTime d) {
@@ -205,7 +206,7 @@ class _PitchScreenState extends State<PitchScreen> {
     var players = int.tryParse('${p['pitch_type']}') ?? 10;
     var vis = 'public';
     final note = TextEditingController();
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (c) => StatefulBuilder(builder: (c, setSheet) {
+    final ok = await showGlassSheet<bool>(context: context, isScrollControlled: true, builder: (c) => StatefulBuilder(builder: (c, setSheet) {
       final per = (total / players).ceil();
       return Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom), child: SingleChildScrollView(child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -369,7 +370,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final s = context.read<AppState>();
     var stars = 5;
     final ctl = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) => AlertDialog(
       title: Text('${b['pitch_name']}'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [

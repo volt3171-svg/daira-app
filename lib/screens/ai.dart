@@ -9,6 +9,7 @@ import '../ai_memory.dart';
 import 'ai_persona.dart';
 import 'chat.dart' show ChatWallpaper;
 import '../strings.dart';
+import '../glass_theme.dart';
 
 
 /// Minimal markdown: bold, italic, code, bullets and numbered lines. Nothing renders as raw asterisks.
@@ -149,7 +150,7 @@ class _AiScreenState extends State<AiScreen> {
     final s = context.read<AppState>();
     if (s.prefs.getBool('ai_notice_v1') == true) return;
     if (!mounted) return;
-    await showDialog(context: context, builder: (c) => AlertDialog(
+    await showGlassDialog(context: context, builder: (c) => AlertDialog(
       title: Text(s.t('ai_notice_title')),
       content: Text(s.t('ai_notice'), style: const TextStyle(height: 1.5)),
       actions: [TextButton(onPressed: () { s.prefs.setBool('ai_notice_v1', true); Navigator.pop(c); }, child: Text(s.t('ai_notice_ok')))],
@@ -285,7 +286,7 @@ class _AiScreenState extends State<AiScreen> {
       showToast(context, T('ai_max_att'));
       return;
     }
-    final pick = await showModalBottomSheet<String>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final pick = await showGlassSheet<String>(context: context, builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
       ListTile(leading: const Icon(Icons.image_outlined), title: Text(s.t('ai_pick_img')), onTap: () => Navigator.pop(c, 'img')),
       ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(s.t('ai_pick_pdf')), onTap: () => Navigator.pop(c, 'pdf')),
     ])));
@@ -338,7 +339,7 @@ class _AiScreenState extends State<AiScreen> {
   Future<void> _report(int msgId) async {
     final s = context.read<AppState>();
     final ctl = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text(s.t('ai_report_answer')),
       content: TextField(controller: ctl, maxLines: 3, decoration: InputDecoration(hintText: s.t('report_reason'))),
       actions: [

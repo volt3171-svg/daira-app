@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../daily_message.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 
 class DailyVerseLine extends StatefulWidget {
   const DailyVerseLine({
@@ -67,7 +68,7 @@ class _DailyVerseLineState extends State<DailyVerseLine>
     super.dispose();
   }
 
-  Future<void> _showSource(DailyMessage verse) => showModalBottomSheet<void>(
+  Future<void> _showSource(DailyMessage verse) => showGlassSheet<void>(
     context: context,
     builder: (c) => SafeArea(
       child: Padding(

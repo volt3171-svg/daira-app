@@ -600,7 +600,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           tooltip: s.t('adm_user_actions'),
           icon: const Icon(Icons.admin_panel_settings_rounded),
           onPressed: () async {
-            final done = await showModalBottomSheet<bool>(
+            final done = await showGlassSheet<bool>(
               context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
               builder: (_) => AdminUserActions(userId: widget.userId, name: '${u!['name'] ?? ''}'));
             if (done == true) load();
@@ -666,7 +666,7 @@ class _AdminUserActionsState extends State<AdminUserActions> {
     final s = context.read<AppState>();
     final amount = TextEditingController();
     final reason = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text(s.t(give ? 'adm_give_points' : 'adm_take_points')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: amount, autofocus: true, keyboardType: TextInputType.number,

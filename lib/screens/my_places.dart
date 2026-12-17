@@ -9,6 +9,7 @@ import '../strings.dart';
 import '../ink_switch.dart';
 import '../location_picker.dart';
 import '../venue_map_card.dart';
+import '../glass_theme.dart';
 
 /// تاريخ قصير: 11/12
 String _dmy(dynamic d) {
@@ -29,7 +30,7 @@ Color _statusColor(String st) => st == 'confirmed'
 /// إضافة وحدة جديدة للمكان. بتستخدمها شاشة المكان وشاشة صاحب المكان.
 Future<bool> promptNewUnit(BuildContext context, Map<String, dynamic> place) async {
   final s = context.read<AppState>();
-  final res = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => const NewUnitDialog());
+  final res = await showGlassDialog<Map<String, dynamic>>(context: context, builder: (_) => const NewUnitDialog());
   if (res == null) return false;
   try {
     await s.api.saveUnit({'establishment_id': place['id'], 'name': res['name'], 'unit_kind': res['kind'],
@@ -149,7 +150,7 @@ class _MyPlacesScreenState extends State<MyPlacesScreen> {
 
   Future<void> _deletePlace(Map<String, dynamic> p) async {
     final s = context.read<AppState>();
-    final ok = await showDialog<bool>(context: context, builder: (_) => DeletePlaceDialog(name: '${p['name'] ?? ''}'));
+    final ok = await showGlassDialog<bool>(context: context, builder: (_) => DeletePlaceDialog(name: '${p['name'] ?? ''}'));
     if (ok != true) return;
     try {
       await s.api.deletePlace((p['id'] as num).toInt());
@@ -273,7 +274,7 @@ class _OwnerPlaceScreenState extends State<OwnerPlaceScreen> {
 
   Future<void> _deleteUnit(Map<String, dynamic> u) async {
     final s = context.read<AppState>();
-    final ok = await showDialog<bool>(context: context, builder: (_) => DeleteUnitDialog(name: '${u['name'] ?? ''}'));
+    final ok = await showGlassDialog<bool>(context: context, builder: (_) => DeleteUnitDialog(name: '${u['name'] ?? ''}'));
     if (ok != true) return;
     try {
       await s.api.deleteUnit((u['id'] as num).toInt());
@@ -288,7 +289,7 @@ class _OwnerPlaceScreenState extends State<OwnerPlaceScreen> {
 
   Future<void> _weekUnit(Map<String, dynamic> u) async {
     final s = context.read<AppState>();
-    final ok = await showDialog<bool>(context: context,
+    final ok = await showGlassDialog<bool>(context: context,
       builder: (_) => WeekSlotsDialog(table: '${u['unit_kind']}' == 'table'));
     if (ok != true) return;
     try {
@@ -501,7 +502,7 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
     final raw = '${slot?['start_time'] ?? '18:00'}';
     var timeText = raw.length >= 5 ? raw.substring(0, 5) : raw;
     final price = TextEditingController(text: slot?['price_per_hour'] == null ? '' : '${slot!['price_per_hour']}');
-    final res = await showDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) => AlertDialog(
+    final res = await showGlassDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) => AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 32),
       contentPadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       title: Text(s.t(slot == null ? 'slot_new' : 'slot_edit'),
@@ -563,7 +564,7 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
 
   Future<void> _week() async {
     final s = context.read<AppState>();
-    final ok = await showDialog<bool>(context: context,
+    final ok = await showGlassDialog<bool>(context: context,
       builder: (_) => WeekSlotsDialog(table: '${widget.unit['unit_kind']}' == 'table'));
     if (ok != true) return;
     try {
@@ -762,7 +763,7 @@ class _OwnerRequestsScreenState extends State<OwnerRequestsScreen> {
     final reason = TextEditingController();
     final deposit = (b['deposit'] as num?)?.toInt();
     final total = (b['total'] as num?)?.toInt() ?? 0;
-    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true,
+    final ok = await showGlassSheet<bool>(context: context, isScrollControlled: true,
       backgroundColor: Theme.of(context).cardTheme.color,
       builder: (c) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
         child: StatefulBuilder(builder: (c, setD) {

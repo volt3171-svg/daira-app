@@ -78,9 +78,11 @@ class AssistantButton extends StatelessWidget {
         valueListenable: gGlass,
         builder: (c, glass, _) {
           if (!glass) return const AssistantFace(size: size);
+          // شفاف زي باقي الزجاج: نفس الشدة المختارة، والشكل والحجم واللمعة زي ما هما.
           return GlassBlur(
             radius: size / 2,
-            fill: 0.10,
+            fill: GlassStyle.fill,
+            sigma: GlassStyle.blurSigma,
             child: SizedBox(width: size, height: size, child: Center(child: MarkGlyph(size: size * 0.62))),
           );
         },

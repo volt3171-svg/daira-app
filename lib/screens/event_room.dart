@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
+import '../glass_theme.dart';
 
 /// One room per event: the event chat and, for tournaments, the bracket.
 class EventRoomScreen extends StatefulWidget {
@@ -171,7 +172,7 @@ class _EventRoomScreenState extends State<EventRoomScreen> with SingleTickerProv
   Future<void> _score(Map m) async {
     final s = context.read<AppState>();
     final a = TextEditingController(), b = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+    final ok = await showGlassDialog<bool>(context: context, builder: (c) => AlertDialog(
       title: Text('${m['a']} × ${m['b']}'),
       content: Row(children: [
         Expanded(child: TextField(controller: a, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: '${m['a']}'))),

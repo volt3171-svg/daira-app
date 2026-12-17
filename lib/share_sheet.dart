@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'strings.dart';
 import 'widgets.dart';
+import 'glass_theme.dart';
 
 /// صفحة المشاركة العامة: بتفتح من غير حساب وبتعرض الجروب أو الفعالية أو المكان
 /// أو الحساب، والكود بيتحط لوحده وقت التسجيل.
@@ -31,7 +32,7 @@ Future<void> showShareSheet(BuildContext context, {required String kind, require
     link,
     TP('share_download', {'url': kShareBase}),
   ].join('\n');
-  await showModalBottomSheet<void>(
+  await showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

@@ -47,7 +47,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
   }
 
   Future<void> _addMembers(BuildContext c) async {
-    final n = await showModalBottomSheet<int>(
+    final n = await showGlassSheet<int>(
       context: c,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -80,7 +80,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
   Future<void> _editBio() async {
     final s = context.read<AppState>();
     final c = TextEditingController(text: '${g?['description'] ?? ''}');
-    final v = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+    final v = await showGlassDialog<String>(context: context, builder: (ctx) => AlertDialog(
       title: Text(T('group_desc')),
       content: TextField(controller: c, maxLines: 4, maxLength: 300, decoration: InputDecoration(hintText: T('write_group_desc'))),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(T('cancel'))), TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(T('save')))],
@@ -314,7 +314,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
       );
 
   void _mediaSheet(BuildContext context, List media) {
-    showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => media.isEmpty
+    showGlassSheet(context: context, showDragHandle: true, builder: (_) => media.isEmpty
         ? Padding(padding: EdgeInsets.all(30), child: Text(T('no_photos_yet')))
         : GridView.count(
             crossAxisCount: 3, padding: const EdgeInsets.all(12), mainAxisSpacing: 8, crossAxisSpacing: 8,

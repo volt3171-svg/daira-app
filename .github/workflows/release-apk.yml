@@ -34,7 +34,7 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos || true
       - name: Tests
-        run: flutter test test/typing_bubble_test.dart test/rules_consent_test.dart test/quran_asset_test.dart test/daily_message_test.dart test/licenses_test.dart
+        run: flutter test test/typing_bubble_test.dart test/rules_consent_test.dart test/quran_asset_test.dart test/daily_message_test.dart test/licenses_test.dart test/glass_style_test.dart
       - run: >
           flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons
           --dart-define=SUPABASE_URL=https://nwcbwtfwxbiyyqmkcwtk.supabase.co

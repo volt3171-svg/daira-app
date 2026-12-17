@@ -499,7 +499,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final pick = rect != null
         ? await showMessageContextMenu(context, anchor: rect, mine: mine, hasText: hasText, hasImage: hasImg,
             bubble: Bubble(m: m, mine: mine, showName: showName, readUpTo: _readUpTo, onLong: () {}))
-        : await showModalBottomSheet<String>(
+        : await showGlassSheet<String>(
             context: context,
             backgroundColor: Colors.transparent,
             builder: (_) => MessageActionsSheet(mine: mine, hasText: hasText, hasImage: hasImg, onPick: (v) => Navigator.pop(context, v)),
@@ -742,7 +742,7 @@ class ChatSysLine extends StatelessWidget {
 /// شيت المرفقات: صورة من المعرض أو ملف من الجهاز. بيرجّع 'image' أو 'file'.
 Future<String?> attachSheet(BuildContext context) {
   final s = context.read<AppState>();
-  return showModalBottomSheet<String>(context: context, builder: (c) {
+  return showGlassSheet<String>(context: context, builder: (c) {
     final t = Theme.of(c);
     Widget item(IconData ic, String label, String v) => InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -776,7 +776,7 @@ Future<String?> attachSheet(BuildContext context) {
 /// شيت الستيكرات: الحزمة اللي على السيرفر، والصورة من جوه التطبيق.
 Future<void> stickerSheet(BuildContext context, void Function(String code) onPick) async {
   final s = context.read<AppState>();
-  final code = await showModalBottomSheet<String>(context: context, builder: (c) {
+  final code = await showGlassSheet<String>(context: context, builder: (c) {
     final t = Theme.of(c);
     return SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Row(children: [
@@ -1122,7 +1122,7 @@ const int kForwardMax = 5;
 /// اختيار الشات (أو أكتر، لحد 5) وإعادة توجيه الرسالة ليهم. من غير علامة «محوّلة»، بتتبعت كرسالة عادية منه.
 Future<void> pickForwardTargets(BuildContext context, Map<String, dynamic> m, {int? exceptConv}) async {
   final s = context.read<AppState>();
-  final picked = await showModalBottomSheet<List<int>>(
+  final picked = await showGlassSheet<List<int>>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
@@ -1323,7 +1323,7 @@ Future<void> openGroupAssistant(BuildContext c) async {
     Navigator.push(c, MaterialPageRoute(builder: (_) => const AiScreen()));
     return;
   }
-  await showModalBottomSheet(
+  await showGlassSheet(
     context: c,
     backgroundColor: Colors.transparent,
     builder: (ctx) {
