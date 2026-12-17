@@ -7,6 +7,7 @@ import 'package:app/screens/search_all.dart';
 import 'package:app/screens/announcement_overlay.dart';
 import 'package:app/screens/home_feed.dart';
 import 'package:app/screens/profile.dart';
+import 'package:app/screens/profile_info.dart';
 import 'package:app/screens/settings_v2.dart';
 import 'package:app/screens/store.dart';
 import 'package:app/widgets.dart';
@@ -174,6 +175,21 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await shoot(t, 'real_profile');
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('بلوك بيانات الحساب - ٣ تصاميم', (t) async {
+    await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
+    for (final d in [1, 2, 3]) {
+      kProfileInfoDesign = d;
+      await t.pumpWidget(app(ProfileTab(key: ValueKey('p$d'))));
+      await t.pump(const Duration(milliseconds: 400));
+      await shoot(t, 'real_profile_d$d');
+    }
+    kProfileInfoDesign = 0;
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('الإعدادات', (t) async {
     await boot(t);

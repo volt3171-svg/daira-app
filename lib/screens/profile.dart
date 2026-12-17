@@ -27,6 +27,7 @@ import 'spots.dart';
 import '../strings.dart';
 import '../maps_link.dart';
 import 'friend_profile.dart';
+import 'profile_info.dart';
 import '../ink_switch.dart';
 
 class ProfileTab extends StatelessWidget {
@@ -60,26 +61,38 @@ class ProfileTab extends StatelessWidget {
                 child: DairaAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 95))),
             const SizedBox(height: 14),
             Text('${me['name'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-            if (where.isNotEmpty)
-              Padding(padding: const EdgeInsets.only(top: 4),
-                  child: Center(child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => openInMaps(context, address: where),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(where, style: TextStyle(fontSize: 13, color: t.hintColor)),
-                        const SizedBox(width: 4),
-                        Icon(Icons.north_east_rounded, size: 12, color: t.hintColor),
-                      ]),
-                    ),
-                  ))),
-            const SizedBox(height: 2),
-            _usernameLine(context, s, me),
-            if (bio.isNotEmpty)
-              Padding(padding: const EdgeInsets.only(top: 6),
-                  child: Text(bio, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor))),
+            if (kProfileInfoDesign == 0) ...[
+              if (where.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(top: 4),
+                    child: Center(child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => openInMaps(context, address: where),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(where, style: TextStyle(fontSize: 13, color: t.hintColor)),
+                          const SizedBox(width: 4),
+                          Icon(Icons.north_east_rounded, size: 12, color: t.hintColor),
+                        ]),
+                      ),
+                    ))),
+              const SizedBox(height: 2),
+              _usernameLine(context, s, me),
+              if (bio.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(top: 6),
+                    child: Text(bio, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor))),
+            ] else
+              Padding(padding: const EdgeInsets.only(top: 10),
+                  child: ProfileInfoDesign(
+                    design: kProfileInfoDesign,
+                    username: '${me['username'] ?? ''}'.trim(),
+                    school: '${me['school'] ?? ''}'.trim(),
+                    city: '${me['city'] ?? ''}'.trim(),
+                    bio: bio,
+                    onUsername: () async { if (await showUsernameDialog(context)) s.refreshMe(); },
+                    onMap: () => openInMaps(context, address: where),
+                  )),
             const SizedBox(height: 16),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _action(context, Icons.edit_rounded, T('edit_word'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),
