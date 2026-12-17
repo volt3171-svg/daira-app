@@ -5,7 +5,7 @@ import '../strings.dart';
 
 /// تصميم بلوك بيانات الحساب في شاشة «حسابي».
 /// 0 = الشكل الحالي (سطور مبعثرة)، و1/2/3 = تصاميم معاينة للاختيار.
-int kProfileInfoDesign = 0;
+int kProfileInfoDesign = 2;
 
 /// بلوك واحد بيرتّب: المعرّف @، المدرسة، المنطقة، والنبذة.
 class ProfileInfoDesign extends StatelessWidget {
@@ -130,7 +130,11 @@ class _Chips extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(color: cardColorOf(c), borderRadius: BorderRadius.circular(99),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.8)),
+            border: Border.all(
+                color: Theme.of(c).brightness == Brightness.dark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.07),
+                width: 0.8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 13, color: t.hintColor),
           const SizedBox(width: 5),
@@ -145,20 +149,16 @@ class _Chips extends StatelessWidget {
     final t = Theme.of(context);
     final a = accentOn(context);
     return Column(children: [
+      // المعرّف نص عادي: من غير إطار ولا قلم — التعديل من زرار «تعديل» تحت.
       InkWell(
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(8),
         onTap: onUsername,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(color: a.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: a.withValues(alpha: 0.35), width: 0.9)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(username.isEmpty ? T('set_username') : '@$username',
-                textDirection: username.isEmpty ? null : TextDirection.ltr,
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: a)),
-            const SizedBox(width: 6),
-            Icon(username.isEmpty ? Icons.add_circle_outline_rounded : Icons.edit_rounded, size: 13, color: a),
-          ]),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Text(username.isEmpty ? T('set_username') : '@$username',
+              textDirection: username.isEmpty ? null : TextDirection.ltr,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800,
+                  color: username.isEmpty ? a : null, letterSpacing: 0.2)),
         ),
       ),
       if (school.isNotEmpty || city.isNotEmpty) ...[
@@ -173,7 +173,12 @@ class _Chips extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: cardColorOf(context), borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.07),
+                  width: 0.8)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.format_quote_rounded, size: 18, color: a.withValues(alpha: 0.9)),
             const SizedBox(width: 6),

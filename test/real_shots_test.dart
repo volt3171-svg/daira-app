@@ -92,6 +92,10 @@ void main() {
 
   testWidgets('الفاتح - حسابي', (t) async {
     await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
     await t.pumpWidget(appLight(const ProfileTab()));
     await t.pump(const Duration(milliseconds: 400));
     await shoot(t, 'real_light_profile');
@@ -171,6 +175,10 @@ void main() {
 
   testWidgets('حسابي', (t) async {
     await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
     await t.pumpWidget(app(const ProfileTab()));
     await t.pump(const Duration(milliseconds: 400));
     await shoot(t, 'real_profile');
@@ -188,7 +196,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       await shoot(t, 'real_profile_d$d');
     }
-    kProfileInfoDesign = 0;
+    kProfileInfoDesign = 2;
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('الإعدادات', (t) async {
