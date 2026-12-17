@@ -48,7 +48,7 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
   Widget build(BuildContext context) => widget.child;
 }
 
-const kPrimary = Color(0xFF1FA37B);
+const kPrimary = Color(0xFF334155);
 
 /// لون النص فوق الزر الأبيض في وضع الزجاج.
 const kOnWhite = Color(0xFF14171F);
@@ -100,9 +100,9 @@ ButtonStyle primaryButtonStyle({
 const String kAppFont = 'Tajawal';
 /// خط العناوين: أسماء الشاشات، عناوين الأقسام، الأرقام الكبيرة، واسم التطبيق.
 const String kHeadFont = 'Changa';
-const kFabGreen = Color(0xFF21C063);
+const kFabGreen = Color(0xFFE9EDF3);
 const kFabInk = Color(0xFF0C1512);
-const kMint = Color(0xFF1FA37B);
+const kMint = Color(0xFF64748B);
 const kPink = Color(0xFFE0A63C);
 const kDanger = Color(0xFFE5484D);
 const kInk = Color(0xFFF4FBF7);
@@ -119,7 +119,7 @@ const kAssistantCube = Color(0xFF4353C9);
 const JellyLook kJellyLook = JellyLook.dark;
 
 enum JellyLook { dark, green }
-const kMintText = Color(0xFF4FD1A5);
+const kMintText = Color(0xFF64748B);
 const kCardDark = Color(0xFF1B2030);
 const kBgDark = Color(0xFF0E1119);
 const kBgSteps = [Color(0xFFF7F4EC), Color(0xFF0E1119), Color(0xFF06080D)];
@@ -277,7 +277,7 @@ class FrameStyle {
 }
 
 const kFrames = <String, FrameStyle>{
-  'mint': FrameStyle(Color(0xFF1FA37B), Color(0xFF4FD1A5)),
+  'mint': FrameStyle(Color(0xFF64748B), Color(0xFF94A3B8)),
   'gold': FrameStyle(Color(0xFFE0A63C), Color(0xFFF2CE84)),
   'ink': FrameStyle(Color(0xFFF4FBF7), Color(0xFF9DB4D9)),
   'owner': FrameStyle(Color(0xFF1FA37B), Color(0xFFE0A63C), crown: true),
