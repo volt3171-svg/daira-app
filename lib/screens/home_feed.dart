@@ -15,7 +15,6 @@ import 'groups.dart';
 import 'places.dart';
 import 'store.dart';
 import 'news.dart';
-import 'study.dart';
 import '../strings.dart';
 
 /// الرئيسية: الهيدر، مساعد دايرا، الأربع مربعات، يومك النهاردة، وتحدي الأسبوع.
@@ -191,9 +190,7 @@ class _HomeTabState extends State<HomeTab> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _HomeCircle(Icons.place_rounded, T('places'), () => _go(const PlacesScreen())),
           _HomeCircle(Icons.groups_rounded, T('group_plural'), () => _go(const GroupsTab())),
-          _HomeCircle(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
-          _HomeCircle(Icons.menu_book_rounded, T('study'), () => _go(const StudyTimerScreen())),
-          _HomeCircle(Icons.sports_soccer_rounded, T('football_word'), () => _go(const FootballTab())),
+          _HomeCircle(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
         ]),
         const SizedBox(height: 14),
 
@@ -230,7 +227,7 @@ class _HomeTabState extends State<HomeTab> {
 
         // كرتين جنب بعض زي الرندر: فعاليات وناقصنا لعب
         Row(children: [
-          _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
+          _HomeWideCard(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
           const SizedBox(width: 10),
           _HomeWideCard(Icons.storefront_rounded, T('store_word'), () => _go(const StoreScreen())),
         ]),
