@@ -156,12 +156,12 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
           const SizedBox(height: 6),
           Row(children: [
             Expanded(child: OutlinedButton(onPressed: () async {
-              final r = await showDatePicker(context: context, initialDate: day, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)));
+              final r = await showDatePicker(context: context, initialDate: day, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)), builder: _pickerSurface);
               if (r != null) setState(() => day = r);
             }, child: Text('${day.day}/${day.month}/${day.year}'))),
             const SizedBox(width: 10),
             Expanded(child: OutlinedButton(onPressed: () async {
-              final r = await showTimePicker(context: context, initialTime: time);
+              final r = await showTimePicker(context: context, initialTime: time, builder: _pickerSurface);
               if (r != null) setState(() => time = r);
             }, child: Text(hm12(time.hour, time.minute)))),
           ]),
@@ -369,4 +369,20 @@ class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
           })),
     );
   }
+}
+
+
+/// منتقي التاريخ والوقت بتاع Material مش زجاج: بيدّي خلفية صلبة عشان يفضل مقروء
+/// في وضع الزجاج (الحوارات العادية بتاخد الزجاج من showGlassDialog).
+Widget _pickerSurface(BuildContext context, Widget? child) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return Theme(
+    data: Theme.of(context).copyWith(
+      dialogTheme: DialogThemeData(
+        backgroundColor: dark ? const Color(0xFF14171F) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+    ),
+    child: child!,
+  );
 }
