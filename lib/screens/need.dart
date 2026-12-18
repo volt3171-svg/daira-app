@@ -354,7 +354,7 @@ class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
             Text(s.t('error_generic'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
             const SizedBox(height: 14),
             OutlinedButton(onPressed: load, child: Text(s.t('retry'))),
-          ])))])
+          ]))))])
         : list == null
         ? const Center(child: DairaLoader())
         : list!.isEmpty
