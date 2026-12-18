@@ -16,7 +16,7 @@ bool get voiceNotesSupported =>
 
 /// مفتاح الرسايل الصوتية في نسخة النشر: التسجيل كله لسه في الكود، بس الزر
 /// والكارت مقفولين هنا. رجّعها true والتسجيل يرجع زي ما هو.
-const voiceNotesInBuild = false;
+const voiceNotesInBuild = true;
 
 /// الزر بيظهر لما الشرط ده يبقى true بس.
 bool get voiceNotesEnabled => voiceNotesInBuild && voiceNotesSupported;

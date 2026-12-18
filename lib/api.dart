@@ -1033,14 +1033,24 @@ class Api {
     try {
       await sb.storage.from('chat').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'audio/mp4'));
     } on StorageException catch (e) {
-      if (e.statusCode != '409' && !e.message.toLowerCase().contains('already exists')) rethrow;
+      final m = e.message.toLowerCase();
+      if (e.statusCode != '409' && !m.contains('already exists')) {
+        // سبب حقيقي بدل «حصل خطأ»: رفض صلاحيات، حجم، أو الشبكة قطعت.
+        if (m.contains('row-level security') || e.statusCode == '403') {
+          throw ApiError('voice_upload_denied');
+        }
+        if (m.contains('too large') || e.statusCode == '413') {
+          throw ApiError('voice_note_too_large');
+        }
+        throw ApiError('voice_upload_failed');
+      }
     }
-    final row = await sb.from('messages').insert({
+    final row = await _run(() => sb.from('messages').insert({
       'conv_id': cid, 'sender_id': sender, 'text': '', 'file_path': path,
       'file_size': bytes.length, 'file_name': 'voice-note.m4a', 'voice_id': draft.id,
       'voice_ms': draft.durationMs, 'voice_levels': draft.levels,
       if (draft.replyTo != null) 'reply_to': draft.replyTo,
-    }).select().single();
+    }).select().single());
     return Map<String, dynamic>.from(row);
   }
 
