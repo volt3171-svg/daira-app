@@ -298,6 +298,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     await shoot(t, 'real_bar_light_sel2');
     gTab.value = 0;
+    // نفس الشاشة في الغامق، للتأكيد إن الوضع الغامق زي ما هو
+    await t.pumpWidget(app(Builder(key: const ValueKey('darkbar'), builder: (c) => Stack(children: [
+      const Positioned.fill(child: ProfileTab()),
+      Positioned(left: 0, right: 0, bottom: 0,
+          child: Align(alignment: Alignment.bottomCenter, child: floatingTabBar(c))),
+    ]))));
+    await t.pump(const Duration(milliseconds: 600));
+    await shoot(t, 'real_bar_dark');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('الإعدادات', (t) async {
