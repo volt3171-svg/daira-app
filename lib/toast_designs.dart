@@ -5,6 +5,9 @@ import 'widgets.dart';
 /// 0 = الشكل الحالي، و1/2/3 = تصاميم معاينة للاختيار.
 int kToastStyle = 1; // الكبسولة هي الافتراضي في كل رسايل التطبيق
 
+/// شكل علامة الصح في الكبسولة: 1 = صح عادية، 2 = صح تقيلة بذيل أطول.
+int kCheckShape = 1;
+
 /// مسافة الرسالة فوق الشريط العايم: عمرها ما تغطّيه.
 double toastBottom(BuildContext c) =>
     MediaQuery.of(c).padding.bottom + GlassTabBar.totalHeight + 14;
@@ -74,10 +77,12 @@ class ToastDesign extends StatelessWidget {
         ],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 22, height: 22,
-            decoration: BoxDecoration(color: a.withValues(alpha: dark ? 0.20 : 0.14), shape: BoxShape.circle),
-            child: Icon(_icon(), size: 14, color: a)),
-        const SizedBox(width: 8),
+        // علامة الصح لوحدها، من غير أي دايرة وراها.
+        if (kind == ToastKind.done)
+          _CheckMark(shape: kCheckShape, color: a)
+        else
+          Icon(_icon(), size: 15, color: a),
+        const SizedBox(width: 7),
         Flexible(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12.5, height: 1.4, color: fg, fontWeight: FontWeight.w600))),
         if (actionLabel != null) ...[
@@ -196,4 +201,49 @@ class _CountdownState extends State<_Countdown> with SingleTickerProviderStateMi
           ),
         ),
       );
+}
+
+
+/// علامة الصح: شكلين للاختيار بينهم، الاتنين من غير دايرة.
+class _CheckMark extends StatelessWidget {
+  final int shape;
+  final Color color;
+  const _CheckMark({required this.shape, required this.color});
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size(shape == 2 ? 20 : 18, shape == 2 ? 20 : 18),
+        painter: _CheckPainter(color: color, bold: shape == 2),
+      );
+}
+
+class _CheckPainter extends CustomPainter {
+  final Color color;
+  final bool bold;
+  _CheckPainter({required this.color, required this.bold});
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = bold ? 3.0 : 2.1
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = s.width, h = s.height;
+    final path = Path();
+    if (bold) {
+      // صح منحنية: الذيل الطويل بيتقوّس لأعلى بدل ما يكون خط مستقيم
+      path.moveTo(w * 0.08, h * 0.50);
+      path.lineTo(w * 0.36, h * 0.84);
+      path.quadraticBezierTo(w * 0.74, h * 0.44, w * 0.96, h * 0.10);
+    } else {
+      // صح عادية
+      path.moveTo(w * 0.18, h * 0.52);
+      path.lineTo(w * 0.42, h * 0.76);
+      path.lineTo(w * 0.84, h * 0.26);
+    }
+    c.drawPath(path, p);
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) => old.color != color || old.bold != bold;
 }

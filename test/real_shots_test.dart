@@ -230,7 +230,16 @@ void main() {
       await t.pump(const Duration(milliseconds: 320));
       await shoot(t, 'real_toast_$d');
     }
-    // الشكل النهائي المختار (١) في الوضعين
+    // شكلين علامة الصح للاختيار (من غير دايرة)
+    kCheckShape = 1;
+    await t.pumpWidget(app(shell(1)));
+    await t.pump(const Duration(milliseconds: 320));
+    await shoot(t, 'real_toast_check_1');
+    kCheckShape = 2;
+    await t.pumpWidget(app(shell(1)));
+    await t.pump(const Duration(milliseconds: 320));
+    await shoot(t, 'real_toast_check_2');
+    kCheckShape = 1;
     await t.pumpWidget(app(shell(1)));
     await t.pump(const Duration(milliseconds: 320));
     await shoot(t, 'real_toast_final_dark');
