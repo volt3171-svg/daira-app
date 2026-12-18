@@ -3,7 +3,7 @@ import 'widgets.dart';
 
 /// ستايل رسايل الأسفل (تم الحفظ، اتنسخ، الأخطاء).
 /// 0 = الشكل الحالي، و1/2/3 = تصاميم معاينة للاختيار.
-int kToastStyle = 0;
+int kToastStyle = 1; // الكبسولة هي الافتراضي في كل رسايل التطبيق
 
 /// مسافة الرسالة فوق الشريط العايم: عمرها ما تغطّيه.
 double toastBottom(BuildContext c) =>
@@ -33,7 +33,7 @@ class ToastDesign extends StatelessWidget {
 
   Color _accent(BuildContext c) => switch (kind) {
         ToastKind.error => kDanger,
-        _ => kToastAccent,
+        _ => Theme.of(c).brightness == Brightness.dark ? kToastAccent : const Color(0xFF4C5BD4),
       };
 
   IconData _icon() => switch (kind) {
@@ -54,24 +54,32 @@ class ToastDesign extends StatelessWidget {
     }
   }
 
-  // ١) كبسولة صغيرة في النص: أيقونة دايرية + نص، إطار رفيع وظل خفيف.
+  // ١) كبسولة في النص: تعبئة ناعمة وظل بس، من غير أي إطار أو حرف باين.
   Widget _pill(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final a = _accent(context);
+    final bg = dark ? const Color(0xFF151B25) : Colors.white;
+    final fg = dark ? const Color(0xFFEDF1F7) : const Color(0xFF14171F);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF11161F),
+        color: bg,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 0.9),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+            color: dark ? const Color(0x73000000) : const Color(0x24000000),
+            blurRadius: dark ? 20 : 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 22, height: 22,
-            decoration: BoxDecoration(color: a.withValues(alpha: 0.18), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: a.withValues(alpha: dark ? 0.20 : 0.14), shape: BoxShape.circle),
             child: Icon(_icon(), size: 14, color: a)),
         const SizedBox(width: 8),
         Flexible(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFEDF1F7), fontWeight: FontWeight.w600))),
+            style: TextStyle(fontSize: 12.5, height: 1.4, color: fg, fontWeight: FontWeight.w600))),
         if (actionLabel != null) ...[
           const SizedBox(width: 8),
           GestureDetector(

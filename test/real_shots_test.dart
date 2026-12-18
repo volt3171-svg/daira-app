@@ -230,7 +230,41 @@ void main() {
       await t.pump(const Duration(milliseconds: 320));
       await shoot(t, 'real_toast_$d');
     }
+    // الشكل النهائي المختار (١) في الوضعين
+    await t.pumpWidget(app(shell(1)));
+    await t.pump(const Duration(milliseconds: 320));
+    await shoot(t, 'real_toast_final_dark');
+    await t.pumpWidget(appLight(shell(1)));
+    await t.pump(const Duration(milliseconds: 900));
+    await shoot(t, 'real_toast_final_light_switch');
   }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('رسالة الحفظ - فاتح', (t) async {
+    await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
+    await t.pumpWidget(appLight(Builder(builder: (c) => Stack(children: [
+      const Positioned.fill(child: ProfileTab()),
+      Positioned(left: 0, right: 0, bottom: 0,
+          child: Align(alignment: Alignment.bottomCenter, child: floatingTabBar(c))),
+      Positioned(left: 18, right: 18, bottom: toastBottom(c),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 330),
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Material(color: Colors.transparent,
+                    child: ToastDesign(style: 1, message: 'تم الحفظ', kind: ToastKind.done, onClose: () {})),
+              ),
+            ),
+          )),
+    ]))));
+    await t.pump(const Duration(milliseconds: 500));
+    await shoot(t, 'real_toast_final_light');
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('الإعدادات', (t) async {
     await boot(t);

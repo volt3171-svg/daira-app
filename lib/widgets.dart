@@ -1633,7 +1633,13 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
     };
     // فوق الشريط العايم على طول: الرسالة عمرها ما تغطّيه.
     final bottom = toastBottom(context);
-    return Positioned(
+    return Stack(children: [
+      // ضغطة بره الرسالة تقفلها على طول (والضغطة بتوصل للزرار اللي وراها كمان).
+      Positioned.fill(child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () { _timer?.cancel(); _close(); },
+      )),
+      Positioned(
       left: 18, right: 18, bottom: bottom,
       child: FadeTransition(
         opacity: _c,
@@ -1693,7 +1699,8 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
           ),
         ),
       ),
-    );
+      ),
+    ]);
   }
 }
 
