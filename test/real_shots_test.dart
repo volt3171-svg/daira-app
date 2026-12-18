@@ -8,6 +8,7 @@ import 'package:app/screens/announcement_overlay.dart';
 import 'package:app/screens/home_feed.dart';
 import 'package:app/screens/profile.dart';
 import 'package:app/screens/profile_info.dart';
+import 'package:app/toast_designs.dart';
 import 'package:app/screens/settings_v2.dart';
 import 'package:app/screens/store.dart';
 import 'package:app/widgets.dart';
@@ -197,6 +198,38 @@ void main() {
       await shoot(t, 'real_profile_d$d');
     }
     kProfileInfoDesign = 2;
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('رسايل الأسفل - ٣ ستايلات', (t) async {
+    await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
+    Widget shell(int style) => Builder(builder: (c) => Stack(children: [
+      const Positioned.fill(child: ProfileTab()),
+      Positioned(left: 0, right: 0, bottom: 0,
+          child: Align(alignment: Alignment.bottomCenter, child: floatingTabBar(c))),
+      Positioned(left: 18, right: 18, bottom: toastBottom(c),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 330),
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Material(
+                  color: Colors.transparent,
+                  child: ToastDesign(style: style, message: 'تم الحفظ', kind: ToastKind.done, onClose: () {}),
+                ),
+              ),
+            ),
+          )),
+    ]));
+    for (final d in [1, 2, 3]) {
+      await t.pumpWidget(app(shell(d)));
+      await t.pump(const Duration(milliseconds: 320));
+      await shoot(t, 'real_toast_$d');
+    }
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('الإعدادات', (t) async {

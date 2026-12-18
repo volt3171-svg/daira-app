@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'api.dart';
 import 'glass_theme.dart';
 import 'strings.dart';
+import 'toast_designs.dart';
 
 
 /// Wraps the app so a window size change (split screen, freeform, rotation,
@@ -1630,7 +1631,8 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
       ToastKind.error => Icons.close_rounded,
       ToastKind.info => Icons.info_outline_rounded,
     };
-    final bottom = MediaQuery.of(context).padding.bottom + 26;
+    // فوق الشريط العايم على طول: الرسالة عمرها ما تغطّيه.
+    final bottom = toastBottom(context);
     return Positioned(
       left: 18, right: 18, bottom: bottom,
       child: FadeTransition(
@@ -1646,7 +1648,16 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
                 alignment: Alignment.bottomCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 330),
-                  child: Container(
+                  child: kToastStyle != 0
+                      ? ToastDesign(
+                          style: kToastStyle,
+                          message: widget.message,
+                          kind: widget.kind,
+                          actionLabel: widget.actionLabel,
+                          onAction: widget.onAction,
+                          onClose: () { _timer?.cancel(); _close(); },
+                        )
+                      : Container(
                     padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
                     decoration: BoxDecoration(
                       color: const Color(0xFF121A17),

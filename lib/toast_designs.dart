@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'widgets.dart';
+
+/// ستايل رسايل الأسفل (تم الحفظ، اتنسخ، الأخطاء).
+/// 0 = الشكل الحالي، و1/2/3 = تصاميم معاينة للاختيار.
+int kToastStyle = 0;
+
+/// مسافة الرسالة فوق الشريط العايم: عمرها ما تغطّيه.
+double toastBottom(BuildContext c) =>
+    MediaQuery.of(c).padding.bottom + GlassTabBar.totalHeight + 14;
+
+/// لون الرسالة: إنديجو (نفس لون التطبيق) للنجاح والمعلومة، وأحمر للخطأ. مفيش أخضر.
+const kToastAccent = Color(0xFF7C93E8);
+
+/// جسم الرسالة حسب الستايل المختار.
+class ToastDesign extends StatelessWidget {
+  final int style;
+  final String message;
+  final ToastKind kind;
+  final VoidCallback? onClose;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const ToastDesign({
+    super.key,
+    required this.style,
+    required this.message,
+    required this.kind,
+    this.onClose,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  Color _accent(BuildContext c) => switch (kind) {
+        ToastKind.error => kDanger,
+        _ => kToastAccent,
+      };
+
+  IconData _icon() => switch (kind) {
+        ToastKind.done => Icons.check_rounded,
+        ToastKind.error => Icons.close_rounded,
+        ToastKind.info => Icons.info_outline_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    switch (style) {
+      case 1:
+        return _pill(context);
+      case 2:
+        return _card(context);
+      default:
+        return _strip(context);
+    }
+  }
+
+  // ١) كبسولة صغيرة في النص: أيقونة دايرية + نص، إطار رفيع وظل خفيف.
+  Widget _pill(BuildContext context) {
+    final a = _accent(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF11161F),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10), width: 0.9),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 22, height: 22,
+            decoration: BoxDecoration(color: a.withValues(alpha: 0.18), shape: BoxShape.circle),
+            child: Icon(_icon(), size: 14, color: a)),
+        const SizedBox(width: 8),
+        Flexible(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFEDF1F7), fontWeight: FontWeight.w600))),
+        if (actionLabel != null) ...[
+          const SizedBox(width: 8),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () { onAction?.call(); onClose?.call(); },
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(actionLabel!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: a))),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  // ٢) كارت بعرض الشاشة: أيقونة في مربع، نص، و× للإغلاق، وشريط وقت بيروح لوحده.
+  Widget _card(BuildContext context) {
+    final a = _accent(context);
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFF121722),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.09), width: 0.9),
+        boxShadow: const [BoxShadow(color: Color(0x73000000), blurRadius: 20, offset: Offset(0, 10))],
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(children: [
+            Container(width: 30, height: 30,
+                decoration: BoxDecoration(color: a.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
+                child: Icon(_icon(), size: 17, color: a)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, height: 1.45, color: Color(0xFFEDF1F7), fontWeight: FontWeight.w600))),
+            if (actionLabel != null)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () { onAction?.call(); onClose?.call(); },
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    child: Text(actionLabel!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: a))),
+              )
+            else
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onClose,
+                child: Padding(padding: const EdgeInsets.all(4),
+                    child: Icon(Icons.close_rounded, size: 16, color: Theme.of(context).hintColor)),
+              ),
+          ]),
+        ),
+        // مؤشر الوقت: بيقصر على مدى kToastHold
+        SizedBox(height: 2.5, child: _Countdown(accent: a)),
+      ]),
+    );
+  }
+
+  // ٣) شريط بشريط لون جانبي: حواف أقل، نص أعرض، و× صغيرة في الطرف.
+  Widget _strip(BuildContext context) {
+    final a = _accent(context);
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1319),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 0.8),
+        boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 14, offset: Offset(0, 6))],
+      ),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(width: 3.5, color: a),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+              child: Row(children: [
+                Icon(_icon(), size: 16, color: a),
+                const SizedBox(width: 8),
+                Expanded(child: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFFEDF1F7), fontWeight: FontWeight.w700))),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClose,
+                  child: Padding(padding: const EdgeInsets.all(3),
+                      child: Icon(Icons.close_rounded, size: 15, color: Theme.of(context).hintColor)),
+                ),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// شريط بيروح من الآخر للأول على مدى مدة الرسالة.
+class _Countdown extends StatefulWidget {
+  final Color accent;
+  const _Countdown({required this.accent});
+  @override
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: kToastHold)..forward();
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: FractionallySizedBox(
+            widthFactor: (1 - _c.value).clamp(0.0, 1.0),
+            child: Container(color: widget.accent.withValues(alpha: 0.85)),
+          ),
+        ),
+      );
+}
