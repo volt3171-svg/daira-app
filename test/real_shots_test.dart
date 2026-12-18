@@ -275,6 +275,31 @@ void main() {
     await shoot(t, 'real_toast_final_light');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  testWidgets('الشريط - فاتح', (t) async {
+    await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
+    await t.pumpWidget(appLight(Builder(builder: (c) => Stack(children: [
+      const Positioned.fill(child: ProfileTab()),
+      Positioned(left: 0, right: 0, bottom: 0,
+          child: Align(alignment: Alignment.bottomCenter, child: floatingTabBar(c))),
+    ]))));
+    await t.pump(const Duration(milliseconds: 600));
+    await shoot(t, 'real_bar_light');
+    // نفس الشريط وتاب تاني محدد، عشان الشكلين يبانوا
+    gTab.value = 1;
+    await t.pumpWidget(appLight(Builder(key: const ValueKey('sel2'), builder: (c) => Stack(children: [
+      const Positioned.fill(child: ProfileTab()),
+      Positioned(left: 0, right: 0, bottom: 0,
+          child: Align(alignment: Alignment.bottomCenter, child: floatingTabBar(c))),
+    ]))));
+    await t.pump(const Duration(milliseconds: 600));
+    await shoot(t, 'real_bar_light_sel2');
+    gTab.value = 0;
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   testWidgets('الإعدادات', (t) async {
     await boot(t);
     await t.pumpWidget(app(SettingsV2()));

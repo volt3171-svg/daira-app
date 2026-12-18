@@ -2588,9 +2588,12 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                     final mag = 1 + (_splitMagnify - 1) * lift;
                     final lensC = lensRect.center;
 
+                    // في الفاتح الشريط أبيض، فأسماء التابات لازم تكون غامقة عشان تبان.
+                    final fgSel = dark ? Colors.white : const Color(0xFF1B2230);
+                    final fgIdle = dark ? Colors.white.withValues(alpha: 0.80) : const Color(0xFF5C6675);
                     Widget cell(int i, bool sel) {
-                      final fg = sel ? Colors.white : Colors.white.withValues(alpha: 0.80);
-                      final sh = sel ? null : const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))];
+                      final fg = sel ? fgSel : fgIdle;
+                      final sh = sel ? null : (dark ? const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))] : null);
                       return Stack(clipBehavior: Clip.none, children: [
                         PositionedDirectional(
                           top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
