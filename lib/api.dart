@@ -629,7 +629,10 @@ class Api {
 
   Future<void> requestJoin(int post, [String message = '']) => rpc('request_join', {'p_post': post, 'p_message': message});
 
-  Future<dynamic> myNeedRequests() => rpc('my_need_requests');
+  Future<List<Map<String, dynamic>>> myNeedRequests() async {
+    final r = await rpc('my_need_requests') as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
 
   Future<List<Map<String, dynamic>>> challenges() async {
     final r = await rpc('list_study_challenges') as List;

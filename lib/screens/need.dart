@@ -125,20 +125,15 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
   int minutes = 90;
   bool busy = false;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (area.text.isEmpty) area.text = (context.read<AppState>().me?['city'] ?? '').toString();
-  }
-
   Future<void> save() async {
     final s = context.read<AppState>();
+    if (area.text.trim().isEmpty) { toast(context, s.t('area_required'), kind: ToastKind.error); return; }
     setState(() => busy = true);
     try {
       await s.api.createNeedPost({
         'play_date': _d(day), 'start_time': '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
         'minutes': minutes, 'spots': spots, 'positions': positions.toList(), 'skill': skill, 'visibility': visibility,
-        'area': area.text.trim(), 'city': area.text.trim(), 'note': note.text.trim(),
+        'area': area.text.trim(), 'note': note.text.trim(),
       });
       if (mounted) Navigator.pop(context, true);
     } catch (e) { if (mounted) toast(context, s.err(e), kind: ToastKind.error); }
@@ -150,7 +145,7 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
     final s = context.watch<AppState>();
     return Scaffold(
       appBar: AppBar(title: Text(s.t('new_need'))),
-      body: ListView(padding: const EdgeInsets.all(14), children: [
+      body: ListView(padding: EdgeInsets.fromLTRB(14, 14, 14, 14 + MediaQuery.of(context).padding.bottom), children: [
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.t('date'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
@@ -158,7 +153,7 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
             Expanded(child: OutlinedButton(onPressed: () async {
               final r = await showDatePicker(context: context, initialDate: day, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 60)), builder: _pickerSurface);
               if (r != null) setState(() => day = r);
-            }, child: Text('${day.day}/${day.month}/${day.year}'))),
+            }, child: Text('${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}'))),
             const SizedBox(width: 10),
             Expanded(child: OutlinedButton(onPressed: () async {
               final r = await showTimePicker(context: context, initialTime: time, builder: _pickerSurface);
@@ -167,18 +162,19 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
           ]),
           const SizedBox(height: 14),
           TextField(controller: area, decoration: InputDecoration(labelText: s.t('area'))),
+          const SizedBox(height: 12),
           TextField(controller: pitch, decoration: InputDecoration(labelText: s.t('pitch_optional'))),
           const SizedBox(height: 10),
           Text(s.t('positions'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Wrap(spacing: 8, children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
             for (final p in _posKeys) FilterChip(label: Text(s.t('pos_$p')), selected: positions.contains(p),
               onSelected: (v) => setState(() => v ? positions.add(p) : positions.remove(p))),
           ]),
           const SizedBox(height: 10),
           Text(s.t('skill'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Wrap(spacing: 8, children: [for (final k in _skillKeys) ChoiceChip(label: Text(s.t('sk_$k')), selected: skill == k, onSelected: (_) => setState(() => skill = k))]),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final k in _skillKeys) ChoiceChip(label: Text(s.t('sk_$k')), selected: skill == k, onSelected: (_) => setState(() => skill = k))]),
           const SizedBox(height: 10),
           Row(children: [
             Text(s.t('spots'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -190,12 +186,12 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
           Row(children: [
             Text(s.t('minutes'), style: const TextStyle(fontWeight: FontWeight.w700)),
             const Spacer(),
-            for (final m in [60, 90, 120]) Padding(padding: const EdgeInsets.only(left: 6), child: ChoiceChip(label: Text('$m'), selected: minutes == m, onSelected: (_) => setState(() => minutes = m))),
+            for (final m in [60, 90, 120]) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: ChoiceChip(label: Text('$m'), selected: minutes == m, onSelected: (_) => setState(() => minutes = m))),
           ]),
           const SizedBox(height: 10),
           Text(s.t('visibility'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Wrap(spacing: 8, children: [for (final v in ['public', 'friends', 'invite']) ChoiceChip(label: Text(s.t('vis_$v')), selected: visibility == v, onSelected: (_) => setState(() => visibility = v))]),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final v in ['public', 'friends', 'invite']) ChoiceChip(label: Text(s.t('vis_$v')), selected: visibility == v, onSelected: (_) => setState(() => visibility = v))]),
           const SizedBox(height: 10),
           TextField(controller: note, maxLength: 200, decoration: InputDecoration(labelText: s.t('note_opt'))),
         ]))),
@@ -331,14 +327,19 @@ class MyNeedRequestsScreen extends StatefulWidget {
 
 class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
   List<Map<String, dynamic>>? list;
+  bool failed = false;
 
   @override
   void initState() { super.initState(); load(); }
 
   Future<void> load() async {
     final s = context.read<AppState>();
-    try { final r = await s.api.myNeedRequests(); if (mounted) setState(() => list = r); }
-    catch (e) { if (mounted) { setState(() => list ??= []); toast(context, s.err(e), kind: ToastKind.error); } }
+    try {
+      final r = await s.api.myNeedRequests();
+      if (mounted) setState(() { list = r; failed = false; });
+    } catch (e) {
+      if (mounted) { setState(() => failed = true); toast(context, s.err(e), kind: ToastKind.error); }
+    }
   }
 
   @override
@@ -346,7 +347,15 @@ class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
     final s = context.watch<AppState>();
     return Scaffold(
       appBar: AppBar(title: Text(s.t('my_requests'))),
-      body: RefreshIndicator(onRefresh: load, child: list == null
+      body: RefreshIndicator(onRefresh: load, child: (failed && (list == null || list!.isEmpty))
+        ? ListView(children: [SizedBox(height: 380, child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.cloud_off, size: 64, color: (gGlass.value ? Colors.white : kPrimary).withOpacity(0.6)),
+            const SizedBox(height: 14),
+            Text(s.t('error_generic'), textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
+            const SizedBox(height: 14),
+            OutlinedButton(onPressed: load, child: Text(s.t('retry'))),
+          ])))])
+        : list == null
         ? const Center(child: DairaLoader())
         : list!.isEmpty
           ? ListView(children: [SizedBox(height: 380, child: EmptyState(Icons.assignment_outlined, s.t('no_need')))])

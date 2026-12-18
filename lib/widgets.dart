@@ -1753,7 +1753,8 @@ class _AppBgPainter extends CustomPainter {
     for (final r in [w * 0.19, w * 0.29, w * 0.40]) {
       c.drawCircle(o, r, ring);
     }
-    c.drawCircle(Offset(o.dx + w * 0.147, o.dy - w * 0.0825), 4.5, Paint()..color = const Color(0xFFC8A464).withValues(alpha: 0.75));
+    // النقطة الدهبي اللي كانت على الحلقة اتشالت: كانت بتقع تحت سهم الرجوع
+    // وبتتبان كأنها حاجة زيادة في الشريط.
     final box = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.05);
     // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
     // وبيبان كأنه كارت مقطوع ورا شريط التابات.
