@@ -2308,10 +2308,10 @@ class GlassTabBar extends StatefulWidget {
   static const double itemPerSlot = 1.0659; // tabBar.itemWidth.perSlot
   static const double itemPerBar = 0.0436; // tabBar.itemWidth.perBar
   static const double itemOffset = -14.61; // tabBar.itemWidth.offset
-  static const double badgeHeight = 18.333;
-  static const double badgeFont = 12;
-  static const double badgeOffsetX = 9;
-  static const double badgeOffsetY = 2;
+  static const double badgeHeight = 15.5;
+  static const double badgeFont = 10;
+  static const double badgeOffsetX = 8;
+  static const double badgeOffsetY = 3;
 
   /// المسافة المحجوزة تحت: ٦٢ ارتفاع + ٢١ هامش = ٨٣ (زي ملف الستوري).
   static const double totalHeight = 83;
@@ -2703,13 +2703,16 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                                 child: Container(
                                   height: GlassTabBar.badgeHeight,
                                   constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFE2445C),
                                     borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
+                                    // حافة رفيعة بلون الشريط، عشان الشارة تنفصل عن الأيقونة والزجاج
+                                    border: Border.all(color: dark ? const Color(0xFF111620) : Colors.white, width: 1),
                                   ),
-                                  child: Text('${widget.items[i].badge}',
+                                  // أرقام عربية، وبعد ٩٩ بتقف عند ٩٩+ بدل ما البِليه يكبر ويخش في التاب اللي جنبه
+                                  child: Text(widget.items[i].badge > 99 ? '٩٩+' : arNum(widget.items[i].badge),
                                       style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
                                 ),
                               ),
