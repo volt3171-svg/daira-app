@@ -434,13 +434,14 @@ class Api {
   }
 
   Future<void> sendRoomVoice(int room, VoiceDraft draft) async {
-    final path = '$room/${uid!}_voice_${draft.id}.m4a';
-    final bytes = await File(draft.path).readAsBytes();
+    final ext = draft.mime.contains('webm') ? 'webm' : 'm4a';
+    final path = '$room/${uid!}_voice_${draft.id}.$ext';
+    final bytes = draft.bytes ?? await File(draft.path).readAsBytes();
     if (bytes.isEmpty || bytes.length > voiceNoteMaxBytes || draft.durationMs < 300 || draft.durationMs > voiceNoteMaxMs) {
       throw ApiError('voice_note_too_large');
     }
     try {
-      await sb.storage.from('room-voice').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'audio/mp4'));
+      await sb.storage.from('room-voice').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: draft.mime));
     } on StorageException catch (e) {
       if (e.statusCode != '409' && !e.message.toLowerCase().contains('already exists')) rethrow;
     }
@@ -1025,16 +1026,16 @@ class Api {
 
   Future<Map<String, dynamic>> sendVoiceNote(int cid, VoiceDraft draft) async {
     final sender = uid!;
-    final file = File(draft.path);
-    final bytes = await file.readAsBytes();
+    final bytes = draft.bytes ?? await File(draft.path).readAsBytes();
     if (bytes.isEmpty || bytes.length > voiceNoteMaxBytes || draft.durationMs < 300 || draft.durationMs > voiceNoteMaxMs) {
       throw ApiError('voice_note_too_large');
     }
-    final path = '$cid/${sender}_voice_${draft.id}.m4a';
+    final ext = draft.mime.contains('webm') ? 'webm' : 'm4a';
+    final path = '$cid/${sender}_voice_${draft.id}.$ext';
     final existing = await sb.from('messages').select().eq('sender_id', sender).eq('voice_id', draft.id).maybeSingle();
     if (existing != null) return Map<String, dynamic>.from(existing);
     try {
-      await sb.storage.from('chat').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'audio/mp4'));
+      await sb.storage.from('chat').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: draft.mime));
     } on StorageException catch (e) {
       final m = e.message.toLowerCase();
       if (e.statusCode != '409' && !m.contains('already exists')) {
@@ -1050,7 +1051,7 @@ class Api {
     }
     final row = await _run(() => sb.from('messages').insert({
       'conv_id': cid, 'sender_id': sender, 'text': '', 'file_path': path,
-      'file_size': bytes.length, 'file_name': 'voice-note.m4a', 'voice_id': draft.id,
+      'file_size': bytes.length, 'file_name': 'voice-note.$ext', 'voice_id': draft.id,
       'voice_ms': draft.durationMs, 'voice_levels': draft.levels,
       if (draft.replyTo != null) 'reply_to': draft.replyTo,
     }).select().single());

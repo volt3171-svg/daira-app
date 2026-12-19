@@ -1,6 +1,8 @@
 import 'package:permission_handler/permission_handler.dart' as ph;
 import '../push.dart';
 import 'push_permission.dart';
+import 'web_push_tile.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -115,6 +117,7 @@ class SettingsV2 extends StatelessWidget {
         // في وضع الزجاج: مجموعتين كروت. في العادي: صفوف عادية زي الأول.
         GlassGroup(child: Column(children: [
           toggle('notif_enabled', T('notif_title'), T('notif_sub')),
+          if (kIsWeb) const WebPushTile(),
           if (push != null && PushService.supported && on('notif_enabled'))
             FutureBuilder<ph.PermissionStatus>(
               future: ph.Permission.notification.status,

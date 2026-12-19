@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -11,8 +13,9 @@ import 'package:uuid/uuid.dart';
 
 const voiceNoteMaxMs = 60000;
 const voiceNoteMaxBytes = 1048576;
+// الويب بقى بيسجل كمان: record بيستخدم MediaRecorder في المتصفح.
 bool get voiceNotesSupported =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    kIsWeb || defaultTargetPlatform == TargetPlatform.android;
 
 /// مفتاح الرسايل الصوتية في نسخة النشر: التسجيل كله لسه في الكود، بس الزر
 /// والكارت مقفولين هنا. رجّعها true والتسجيل يرجع زي ما هو.
@@ -22,11 +25,15 @@ const voiceNotesInBuild = true;
 bool get voiceNotesEnabled => voiceNotesInBuild && voiceNotesSupported;
 
 class VoiceDraft {
-  VoiceDraft(this.id, this.path, this.durationMs, this.levels, this.replyTo);
+  VoiceDraft(this.id, this.path, this.durationMs, this.levels, this.replyTo,
+      {this.bytes, this.mime = 'audio/mp4'});
   final String id, path;
   final int durationMs;
   final List<double> levels;
   final int? replyTo;
+  /// على الويب التسجيل بيقعد في الذاكرة (blob) مش في ملف على الديسك.
+  final Uint8List? bytes;
+  final String mime;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -49,6 +56,7 @@ Future<Directory> voiceDraftFolder(
 
 Future<List<VoiceDraft>> loadVoiceDrafts(Directory dir) async {
   final drafts = <VoiceDraft>[];
+  if (kIsWeb) return drafts;
   await for (final file in dir.list().where(
     (f) => f is File && f.path.endsWith('.json'),
   )) {
@@ -73,6 +81,7 @@ Future<List<VoiceDraft>> loadVoiceDrafts(Directory dir) async {
 }
 
 Future<void> removeVoiceDraft(VoiceDraft draft) async {
+  if (kIsWeb) return;
   for (final path in [
     draft.path.replaceFirst(RegExp(r'\.m4a$'), '.json'),
     draft.path,
@@ -90,6 +99,7 @@ class VoiceCapture extends ChangeNotifier {
   final _clock = Stopwatch();
   final _samples = <double>[];
   String? _id, _path;
+  String _webMime = 'audio/mp4';
   bool recording = false,
       starting = false,
       stopping = false,
@@ -104,7 +114,7 @@ class VoiceCapture extends ChangeNotifier {
     return j < 0 ? 0 : _samples[j];
   });
 
-  Future<bool> start(Directory dir, VoidCallback onLimit) async {
+  Future<bool> start(Directory? dir, VoidCallback onLimit) async {
     if (_disposed || busy) return false;
     starting = true;
     cancelArmed = false;
@@ -124,16 +134,32 @@ class VoiceCapture extends ChangeNotifier {
       if (_disposed || !starting) return false;
       _samples.clear();
       _id = const Uuid().v4();
-      _path = '${dir.path}/$_id.m4a';
-      await r.start(
-        const RecordConfig(
-          encoder: AudioEncoder.aacLc,
-          bitRate: 48000,
-          sampleRate: 24000,
-          numChannels: 1,
-        ),
-        path: _path!,
-      );
+      if (kIsWeb) {
+        // كروم بيسجل webm/opus وهو الأضمن، وسفاري mp4/aac.
+        // التخزين بيرفض أي نوع فيه معاملات (؛codecs=) فالاسم بيتبعت نضيف.
+        final opus = await r.isEncoderSupported(AudioEncoder.opus);
+        _webMime = opus ? 'audio/webm' : 'audio/mp4';
+        await r.start(
+          RecordConfig(
+            encoder: opus ? AudioEncoder.opus : AudioEncoder.aacLc,
+            bitRate: 48000,
+            sampleRate: 24000,
+            numChannels: 1,
+          ),
+          path: '',
+        );
+      } else {
+        _path = '${dir!.path}/$_id.m4a';
+        await r.start(
+          const RecordConfig(
+            encoder: AudioEncoder.aacLc,
+            bitRate: 48000,
+            sampleRate: 24000,
+            numChannels: 1,
+          ),
+          path: _path!,
+        );
+      }
       if (_disposed || !starting) {
         await r.cancel();
         return false;
@@ -190,16 +216,26 @@ class VoiceCapture extends ChangeNotifier {
       }
       final path = await r.stop();
       if (path == null || _id == null) return null;
-      final file = File(path);
-      if (await file.length() > voiceNoteMaxBytes) {
-        await file.delete();
-        throw StateError('voice_note_too_large');
-      }
       final bins = List<double>.generate(27, (i) {
         final start = i * _samples.length ~/ 27;
         final end = (i + 1) * _samples.length ~/ 27;
         return _samples.skip(start).take(end - start).fold<double>(0, math.max);
       });
+      if (kIsWeb) {
+        // المتصفح بيرجّع blob URL، فبنقرا البايتس منه وبنسيبه في الذاكرة.
+        final res = await http.get(Uri.parse(path));
+        final bytes = res.bodyBytes;
+        if (bytes.isEmpty || bytes.length > voiceNoteMaxBytes) {
+          throw StateError('voice_note_too_large');
+        }
+        return VoiceDraft(_id!, path, ms, bins, replyTo,
+            bytes: bytes, mime: _webMime);
+      }
+      final file = File(path);
+      if (await file.length() > voiceNoteMaxBytes) {
+        await file.delete();
+        throw StateError('voice_note_too_large');
+      }
       final draft = VoiceDraft(_id!, path, ms, bins, replyTo);
       await File(
         path.replaceFirst(RegExp(r'\.m4a$'), '.json'),
@@ -252,7 +288,7 @@ class VoicePlayback {
       }
       if (key != next) return;
       try {
-        if (local) {
+        if (local && !kIsWeb) {
           await p.setFilePath(src);
         } else {
           await p.setUrl(src);

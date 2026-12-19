@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../voice_notes.dart';
 import 'voice_note_controls.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../widgets.dart';
@@ -71,6 +72,7 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
   final capture = VoiceCapture();
   final playback = VoicePlayback();
   Directory? draftFolder;
+  bool ready = false;
   final drafts = <VoiceDraft>[];
   final uploading = <String>{};
   bool holding = false;
@@ -87,10 +89,14 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
     if (id == null || !voiceNotesSupported) return;
     final uid = context.read<AppState>().me?['id'];
     if (uid is! String || uid.isEmpty) return;
+    if (kIsWeb) {
+      if (mounted) setState(() => ready = true);
+      return;
+    }
     try {
       final folder = await voiceDraftFolder(uid, id, room: true);
       final stored = await loadVoiceDrafts(folder);
-      if (mounted) setState(() { draftFolder = folder; drafts.addAll(stored); });
+      if (mounted) setState(() { draftFolder = folder; ready = true; drafts.addAll(stored); });
     } catch (_) {}
   }
 
@@ -100,16 +106,15 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
   }
 
   Future<void> _start() async {
-    if (draftFolder == null) await _setupVoice();
-    final folder = draftFolder;
-    if (folder == null || capture.busy) return;
+    if (!ready) await _setupVoice();
+    if (!ready || capture.busy) return;
     if (widget.canRecord?.call() != true) {
       toast(context, T('room_voice_mute_first'));
       return;
     }
     holding = true;
     try {
-      final recorded = await capture.start(folder, () => unawaited(_finish()));
+      final recorded = await capture.start(draftFolder, () => unawaited(_finish()));
       if (!mounted) return;
       if (capture.permissionDenied) {
         final m = ScaffoldMessenger.maybeOf(context);

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:flutter/services.dart';
@@ -84,6 +85,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _drafts = <VoiceDraft>[];
   final _uploading = <String>{};
   Directory? _voiceDir;
+  bool _voiceReady = false;
   bool _holdingVoice = false;
 
   @override
@@ -140,26 +142,30 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (!voiceNotesEnabled) return;
     final user = st.me?['id'];
     if (user is! String || user.isEmpty) return;
+    if (kIsWeb) {
+      // الويب مالوش مسودات على الديسك: التسجيل بيعيش في الذاكرة لحد الإرسال.
+      if (mounted) setState(() => _voiceReady = true);
+      return;
+    }
     try {
       final dir = await voiceDraftFolder(user, cid);
       final drafts = await loadVoiceDrafts(dir);
       if (!mounted) return;
-      setState(() { _voiceDir = dir; _drafts.addAll(drafts); });
+      setState(() { _voiceDir = dir; _voiceReady = true; _drafts.addAll(drafts); });
     } catch (_) {}
   }
 
   Future<void> _startVoice() async {
     if (_readOnly || _voice.busy) return;
-    if (_voiceDir == null) await _loadVoiceDrafts(context.read<AppState>());
-    final dir = _voiceDir;
-    if (dir == null || !_holdingVoice || _readOnly || _voice.busy) return;
+    if (!_voiceReady) await _loadVoiceDrafts(context.read<AppState>());
+    if (!_voiceReady || !_holdingVoice || _readOnly || _voice.busy) return;
     if (RoomSession.active && !RoomSession.muted) {
       toast(context, T('room_voice_mute_first'));
       return;
     }
     inputFocus.unfocus();
     try {
-      final ok = await _voice.start(dir, () => unawaited(_finishVoice()));
+      final ok = await _voice.start(_voiceDir, () => unawaited(_finishVoice()));
       if (!mounted) return;
       if (_voice.permissionDenied) {
         _micDeniedHint();
