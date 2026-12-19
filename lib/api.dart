@@ -687,6 +687,14 @@ class Api {
     return h.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  // ---- شات البلاغات (شات مستقل عن المساعد)
+  Future<int> supportConversation() async =>
+      ((await rpc('ai_support_conversation', {'p_user': uid})) as num).toInt();
+
+  /// بيسجل البلاغ ويحفظ رسالة العضو في شات البلاغات، ويرجع {conversation_id, report_id}.
+  Future<Map<String, dynamic>> supportSend(String text) async =>
+      Map<String, dynamic>.from((await rpc('support_file_report', {'p_text': text})) as Map);
+
   Future<List<Map<String, dynamic>>> aiConversations() async {
     final r = await sb.from('ai_conversations').select('id, title, updated_at').order('updated_at', ascending: false).limit(60);
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();

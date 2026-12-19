@@ -15,8 +15,9 @@ const json = (b: unknown, s = 200) =>
 const HOLD_AR = "شكرًا إنك بلّغت. حد من فريق دايرة هيراجع الحاجة دي وهيكلمك في أقرب وقت.";
 
 // أي رد فيه وعد بحاجة مش من حق المساعد: فلوس، نقاط، خطة، حظر، تعويض. الحارس ده مش رأي الموديل.
+// ممنوع الوعد مش مجرد الكلام: الأفعال اللي بتوعد بنتيجة، أو رقم جنب نقاط/رصيد.
 const FORBIDDEN =
-  /(نقط|رصيد|فلوس|جنيه|مبلغ|استرداد|تعويض|بلس|برو|اشتراك|خطة|ترقية|ترفيع|حظر|محظور|فك الحظر|هيتشال|هيتقفل|هيتوقف)/;
+  /(هتاخد|هياخد|هتضاف|هيضاف|هنضيف|هنرجع|هيرجعلك|هنعوض|هعوضك|تعويض|هندفع|هنديك|هيتغير|هتترقى|هيترقى|هنرقّي|هتفك|هيتفك|هنفك|هنحظر|هيتحظر|مرتجع|استرداد|(نقط|رصيد)[^\n]{0,20}\d|\d[^\n]{0,10}(نقطة|نقاط|جنيه))/;
 
 const SYSTEM = [
   "أنت مساعد مراجعة داخل تطبيق دايرة، تطبيق مجتمعي للشباب في مصر.",
@@ -93,13 +94,21 @@ Deno.serve(async (req) => {
 
   const typeList = (types || []).map((t: any) => `${t.code} = ${t.label_ar}`).join(" / ");
   const snap = rep.snapshot ?? {};
+  const probe = [rep.reason, snap?.text, snap?.name].filter(Boolean).join(" ");
+  // قاعدة المعرفة: قواعد التطبيق الحقيقية اللي الأدمن بيحررها. بنحمّل العام + اللي ليه علاقة بالبلاغ بس.
+  let kb = "";
+  try {
+    const { data } = await db.rpc("ai_knowledge_for", { p_text: probe, p_limit: 14 });
+    kb = typeof data === "string" ? data : "";
+  } catch { /* من غير قاعدة معرفة برضه بنكمل */ }
   const user = [
     `نوع الهدف: ${rep.target_type}`,
     `السبب اللي كتبه العضو: ${rep.reason || "(فاضي)"}`,
     snap?.text ? `نص المحتوى: ${String(snap.text).slice(0, 600)}` : "",
     snap?.name ? `الاسم: ${snap.name}` : "",
     `الأنواع المعروفة: ${typeList || "other = حاجة تانية"}`,
-    "قواعد التطبيق: البلاغات بتراجعها لجنة من الفريق، ومفيش رد آلي بيمنح نقاط أو فلوس أو بيغيّر خطة أو بيحظر حد.",
+    kb ? `قواعد التطبيق الحقيقية (استخدمها زي ما هي، ومتخترعش غيرها):\n${kb}` : "",
+    "قواعد ثابتة: البلاغات بتراجعها لجنة من الفريق، ومفيش رد آلي بيمنح نقاط أو فلوس أو بيغيّر خطة أو بيحظر حد.",
   ].filter(Boolean).join("\n");
 
   let out: any = null, used: string | null = null;
@@ -153,6 +162,21 @@ Deno.serve(async (req) => {
     needs_human: needsHuman || !resolves,
   }).eq("id", reportId);
 
+  // التوصيل: الرد بيوصل للعضو كرسالة من حساب المساعد في نفس محادثة المساعد، بنفس مسار ai-chat.
+  let delivered = false;
+  if (reply && autoReply && guard !== "blocked") {
+    try {
+      const q = String(rep.reason || "").slice(0, 300);
+      const { error: e2 } = await db.rpc("ai_save_support_turn", {
+        p_user: rep.reporter_id, p_question: q, p_answer: reply, p_provider: "report-triage",
+      });
+      if (!e2) {
+        delivered = true;
+        await db.from("reports").update({ ai_replied_at: new Date().toISOString() }).eq("id", reportId);
+      }
+    } catch { /* لو التوصيل وقع، الرد محفوظ على البلاغ والأدمن بيشوفه */ }
+  }
+
   if (newType && out.new_type_label) {
     const code = "proposed_" + reportId;
     await db.from("report_types").upsert(
@@ -161,5 +185,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, auto_reply: autoReply, model: used });
+  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, auto_reply: autoReply, delivered, model: used, kb_chars: kb.length });
 });
