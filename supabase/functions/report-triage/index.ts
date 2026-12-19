@@ -1,0 +1,165 @@
+// report-triage: بيقرا البلاغ، يصنّفه على نوع من الأنواع المعروفة، يكتب ملخص سطر للأدمن،
+// يقترح الإجراء، ويكتب رد للعضو. مفيش أدوات ومفيش كتابة على بيانات حد: الناتج نص وتصنيف بس.
+// حارس الرد بيشتغل بعد الموديل، فأي وعد بفلوس أو نقاط أو خطة أو حظر بيتشال والرد بيتستبدل بجملة التحويل.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+// جملة التحويل: بتتقال للعضو لما الرد مش مسموح أو لما الحاجة محتاجة قرار من حد.
+const HOLD_AR = "شكرًا إنك بلّغت. حد من فريق دايرة هيراجع الحاجة دي وهيكلمك في أقرب وقت.";
+
+// أي رد فيه وعد بحاجة مش من حق المساعد: فلوس، نقاط، خطة، حظر، تعويض. الحارس ده مش رأي الموديل.
+const FORBIDDEN =
+  /(نقط|رصيد|فلوس|جنيه|مبلغ|استرداد|تعويض|بلس|برو|اشتراك|خطة|ترقية|ترفيع|حظر|محظور|فك الحظر|هيتشال|هيتقفل|هيتوقف)/;
+
+const SYSTEM = [
+  "أنت مساعد مراجعة داخل تطبيق دايرة، تطبيق مجتمعي للشباب في مصر.",
+  "بتقرا بلاغ واحد وترجّع JSON بس، من غير أي كلام حواليه.",
+  "الشكل المطلوب بالظبط:",
+  '{"type":"كود النوع من القائمة أو new","severity":"low|normal|high","summary":"سطر عربي قصير للأدمن","action":"اقتراح إجراء قصير","reply":"رد للعضو بالعامية المصرية أو فراغ","resolves":true|false,"needs_human":true|false,"new_type_label":"اسم النوع الجديد لو type=new"}',
+  "قواعد:",
+  "1. العامية المصرية بس في summary و action و reply. ممنوع الفصحى. ممنوع أي إيموجي.",
+  "2. summary سطر واحد، حد أقصى ١٢ كلمة، يقول المشكلة مش النوع.",
+  "3. reply للعضو اللي بلّغ: يشرح، يعتذر لو مناسب، ويدّي توجيه. من غير أي وعد بنتيجة.",
+  "4. ممنوع تمامًا إنك توعد أو تمنح: نقاط، فلوس، تعويض، تغيير خطة أو اشتراك، حظر أو فك حظر. لو البلاغ محتاج حاجة من دي: needs_human=true، وreply يقول إن حد من الفريق هيتواصل، وresolves=false.",
+  "5. ممنوع تخترع سياسة مش موجودة في قواعد التطبيق اللي تحت. لو مش عارف الإجابة: needs_human=true وreply جملة التحويل.",
+  "6. resolves=true بس لو الرد لوحده بيحل المشكلة فعلاً (توضيح، اعتذار، توجيه). أي حاجة محتاجة إجراء إداري: resolves=false.",
+  "7. لو البلاغ مش داخل في أي نوع من القائمة: type=new و new_type_label اسم قصير بالعامية.",
+].join("\n");
+
+function stripFence(s: string): string {
+  const t = (s || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  return a >= 0 && b > a ? t.slice(a, b + 1) : t;
+}
+
+async function callProvider(p: any, user: string): Promise<{ txt: string | null; err?: string }> {
+  const key = Deno.env.get(p.secret_name);
+  if (!key) return { txt: null, err: "no_key" };
+  const base = String(p.base_url || "").replace(/\/+$/, "");
+  const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: user }];
+  // مش كل المزوّدين بيقبلوا response_format، فبنحاول بيها الأول وبعدين من غيرها.
+  for (const rf of [{ type: "json_object" }, null]) {
+    try {
+      const body: any = { model: p.model, temperature: 0.2, max_tokens: 600, messages };
+      if (rf) body.response_format = rf;
+      const r = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) { if (rf) continue; return { txt: null, err: `${r.status}` }; }
+      const d = await r.json();
+      const txt = d?.choices?.[0]?.message?.content;
+      if (typeof txt === "string" && txt.trim()) return { txt };
+      if (rf) continue;
+      return { txt: null, err: "empty" };
+    } catch (e) {
+      if (rf) continue;
+      return { txt: null, err: String(e).slice(0, 80) };
+    }
+  }
+  return { txt: null, err: "failed" };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  let reportId: number | null = null;
+  try {
+    const body = await req.json();
+    reportId = Number(body?.report_id ?? body?.record?.id ?? 0) || null;
+  } catch { /* ignore */ }
+  if (!reportId) return json({ error: "report_id required" }, 400);
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  const { data: rep, error } = await db.from("reports")
+    .select("id,reporter_id,target_type,target_id,reason,snapshot,status,created_at").eq("id", reportId).maybeSingle();
+  if (error || !rep) return json({ error: "report_not_found" }, 404);
+
+  const { data: setting } = await db.from("app_settings").select("value").eq("key", "ai_report_auto_reply").maybeSingle();
+  const autoReply = String(setting?.value ?? "1") !== "0";
+
+  const { data: types } = await db.from("report_types").select("code,label_ar,severity_default,action_ar").eq("active", true);
+  const { data: provs } = await db.from("ai_providers").select("*").eq("enabled", true).order("priority");
+  // Anthropic مسارها مختلف، وبنستبعدها من السلسلة دي.
+  const chain = (provs || []).filter((p: any) => !String(p.name).includes("anthropic"));
+
+  const typeList = (types || []).map((t: any) => `${t.code} = ${t.label_ar}`).join(" / ");
+  const snap = rep.snapshot ?? {};
+  const user = [
+    `نوع الهدف: ${rep.target_type}`,
+    `السبب اللي كتبه العضو: ${rep.reason || "(فاضي)"}`,
+    snap?.text ? `نص المحتوى: ${String(snap.text).slice(0, 600)}` : "",
+    snap?.name ? `الاسم: ${snap.name}` : "",
+    `الأنواع المعروفة: ${typeList || "other = حاجة تانية"}`,
+    "قواعد التطبيق: البلاغات بتراجعها لجنة من الفريق، ومفيش رد آلي بيمنح نقاط أو فلوس أو بيغيّر خطة أو بيحظر حد.",
+  ].filter(Boolean).join("\n");
+
+  let out: any = null, used: string | null = null;
+  const errors: string[] = [];
+  for (const p of chain) {
+    const res = await callProvider(p, user);
+    if (!res.txt) { errors.push(`${p.name}:${res.err ?? ""}`); continue; }
+    try {
+      const parsed = JSON.parse(stripFence(res.txt));
+      if (parsed && typeof parsed === "object") { out = parsed; used = p.name; break; }
+      errors.push(`${p.name}:bad_json`);
+    } catch { errors.push(`${p.name}:parse`); }
+  }
+
+  if (!out) {
+    // المزوّدين كلهم وقعوا: البلاغ محفوظ زي ما هو، وبيتسجل إنه محتاج مراجعة يدوية.
+    await db.from("reports").update({ ai_status: "failed", ai_checked_at: new Date().toISOString(), needs_human: true }).eq("id", reportId);
+    return json({ ok: false, reason: "provider_unavailable", errors }, 200);
+  }
+
+  const known = new Set((types || []).map((t: any) => t.code));
+  let type = String(out.type || "other").trim();
+  let newType = false;
+  if (type === "new") newType = true;
+  else if (!known.has(type)) type = "other";
+
+  const severity = ["low", "normal", "high"].includes(String(out.severity)) ? String(out.severity) : "normal";
+  const summary = String(out.summary || "").slice(0, 200).trim();
+  const action = String(out.action || "").slice(0, 200).trim();
+  let reply = String(out.reply || "").trim();
+  let needsHuman = out.needs_human === true;
+  let resolves = out.resolves === true;
+
+  // حارس الرد: مش قرار الموديل. أي وعد أو أي كلمة من القائمة بتلغي الرد كله.
+  let guard = "ok";
+  if (reply && FORBIDDEN.test(reply)) { reply = HOLD_AR; needsHuman = true; resolves = false; guard = "blocked"; }
+  if (needsHuman && !reply) reply = HOLD_AR;
+  // لو الرد الآلي متقفل من الإعدادات: التصنيف والملخص بيفضلوا، والرد مبيتبعتش.
+  if (!autoReply) { reply = ""; resolves = false; guard = "off"; }
+
+  await db.from("reports").update({
+    ai_type: type,
+    ai_severity: severity,
+    ai_summary: summary,
+    ai_action: action,
+    ai_reply: reply || null,
+    ai_model: used,
+    ai_status: guard === "blocked" ? "held" : (guard === "off" ? "draft" : "done"),
+    ai_checked_at: new Date().toISOString(),
+    ai_new_type: newType,
+    needs_human: needsHuman || !resolves,
+  }).eq("id", reportId);
+
+  if (newType && out.new_type_label) {
+    const code = "proposed_" + reportId;
+    await db.from("report_types").upsert(
+      { code, label_ar: String(out.new_type_label).slice(0, 60), proposed: true, active: false },
+      { onConflict: "code" },
+    );
+  }
+
+  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, auto_reply: autoReply, model: used });
+});
