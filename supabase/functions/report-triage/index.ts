@@ -12,7 +12,16 @@ const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 // جملة التحويل: بتتقال للعضو لما الرد مش مسموح أو لما الحاجة محتاجة قرار من حد.
-const HOLD_AR = "شكرًا إنك بلّغت. حد من فريق دايرة هيراجع الحاجة دي وهيكلمك في أقرب وقت.";
+const HOLD_AR = "شكرًا إنك بلّغت. البلاغ اتسجل وفريق الدعم بيراجعه.";
+
+// رد محايد لما الرد بيحاول يشرح سبب المشكلة من دمّه: مفيش تشخيص، بنطلب تفاصيل بس.
+const NEUTRAL_AR = "شكرًا إنك بلّغت. البلاغ اتسجل وفريق الدعم بيراجعه. لو عندك تفاصيل زيادة اكتبها هنا.";
+
+// بلاغات جدية: تهديد، إيذاء، تحرش، حساب اتخترق. دي بتفضل مفتوحة لمراجعة بشرية ومفيش رد آلي عليها.
+const SERIOUS = /(تهديد|ههدد|هيقتل|هيضرب|هيأذي|يأذي|تحرش|شتيمة|شتايم|محتوى مؤذي|مخدرات|سلاح|هاك|هاكر|اتخترق|اتسرق|حسابي اتسرق|انتحار|صور خاصة|تشهير|ابتزاز)/;
+
+// أي رد بيدّعي سبب أو تشخيص بيتستبدل بالرد المحايد. الحارس ده مش رأي الموديل.
+const DIAGNOSIS = /(السبب|بسبب|عشان كده|عشان كدا|غالبًا|غالبا|ممكن يكون|بيحصل لما|بيوقف لو|المشكلة إن|المشكلة ان)/;
 
 // أي رد فيه وعد بحاجة مش من حق المساعد: فلوس، نقاط، خطة، حظر، تعويض. الحارس ده مش رأي الموديل.
 // ممنوع الوعد مش مجرد الكلام: الأفعال اللي بتوعد بنتيجة، أو رقم جنب نقاط/رصيد.
@@ -27,11 +36,12 @@ const SYSTEM = [
   "قواعد:",
   "1. العامية المصرية بس في summary و action و reply. ممنوع الفصحى. ممنوع أي إيموجي.",
   "2. summary سطر واحد، حد أقصى ١٢ كلمة، يقول المشكلة مش النوع.",
-  "3. reply للعضو اللي بلّغ: يشرح، يعتذر لو مناسب، ويدّي توجيه. من غير أي وعد بنتيجة.",
-  "4. ممنوع تمامًا إنك توعد أو تمنح: نقاط، فلوس، تعويض، تغيير خطة أو اشتراك، حظر أو فك حظر. لو البلاغ محتاج حاجة من دي: needs_human=true، وreply يقول إن حد من الفريق هيتواصل، وresolves=false.",
+  "3. reply للعضو اللي بلّغ: يعتذر لو مناسب، ويقول إن البلاغ اتسجل وفريق الدعم بيراجعه. ممنوع تشرح سبب المشكلة أو تدّي تشخيص من عندك، وممنوع توعد بتواصل أو وقت أو نتيجة. لو محتاج تفاصيل اطلبها في سطر واحد.",
+  "4. ممنوع تمامًا إنك توعد أو تمنح: نقاط، فلوس، تعويض، تغيير خطة أو اشتراك، حظر أو فك حظر. لو البلاغ محتاج حاجة من دي: needs_human=true، وreply يقول إن البلاغ اتسجل وفريق الدعم بيراجعه، وresolves=false.",
   "5. ممنوع تخترع سياسة مش موجودة في قواعد التطبيق اللي تحت. لو مش عارف الإجابة: needs_human=true وreply جملة التحويل.",
   "6. resolves=true بس لو الرد لوحده بيحل المشكلة فعلاً (توضيح، اعتذار، توجيه). أي حاجة محتاجة إجراء إداري: resolves=false.",
   "7. لو البلاغ مش داخل في أي نوع من القائمة: type=new و new_type_label اسم قصير بالعامية.",
+  "8. لو البلاغ فيه تهديد أو إيذاء أو تحرش أو محتوى مؤذي أو حساب اتخترق أو خطر على حد: needs_human=true وresolves=false وreply فراغ.",
 ].join("\n");
 
 function stripFence(s: string): string {
@@ -146,6 +156,10 @@ Deno.serve(async (req) => {
   let guard = "ok";
   if (reply && FORBIDDEN.test(reply)) { reply = HOLD_AR; needsHuman = true; resolves = false; guard = "blocked"; }
   if (needsHuman && !reply) reply = HOLD_AR;
+  // بلاغ جدي: مفيش رد آلي خالص، والبلاغ بيفضل مفتوح لحد ما حد من الفريق يبص عليه.
+  const serious = SERIOUS.test(`${rep.reason || ""} ${snap?.text || ""}`);
+  if (serious) { reply = ""; needsHuman = true; resolves = false; guard = "serious"; }
+  else if (reply && DIAGNOSIS.test(reply)) { reply = NEUTRAL_AR; guard = guard === "ok" ? "softened" : guard; }
   // لو الرد الآلي متقفل من الإعدادات: التصنيف والملخص بيفضلوا، والرد مبيتبعتش.
   if (!autoReply) { reply = ""; resolves = false; guard = "off"; }
 
@@ -156,7 +170,7 @@ Deno.serve(async (req) => {
     ai_action: action,
     ai_reply: reply || null,
     ai_model: used,
-    ai_status: guard === "blocked" ? "held" : (guard === "off" ? "draft" : "done"),
+    ai_status: guard === "off" ? "draft" : ((guard === "blocked" || guard === "serious") ? "held" : "done"),
     ai_checked_at: new Date().toISOString(),
     ai_new_type: newType,
     needs_human: needsHuman || !resolves,
@@ -185,5 +199,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, auto_reply: autoReply, delivered, model: used, kb_chars: kb.length });
+  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, kb_chars: kb.length });
 });
