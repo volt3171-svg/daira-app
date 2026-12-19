@@ -701,9 +701,14 @@ class _AdminUserActionsState extends State<AdminUserActions> {
     if (n <= 0 || why.length < 2) { if (mounted) toast(context, s.t('adm_points_reason'), kind: ToastKind.error); return; }
     setState(() => busy = true);
     try {
-      await s.api.adminAdjustPoints(widget.userId, give ? n : -n, why);
-      if (mounted) toast(context, s.t('adm_points_done'), kind: ToastKind.done);
+      final before = (d?['points'] as num?)?.toInt() ?? 0;
+      final after = await s.api.adminAdjustPoints(widget.userId, give ? n : -n, why);
       await load();
+      final now = (d?['points'] as num?)?.toInt();
+      final landed = now == after && after == before + (give ? n : -n);
+      if (!mounted) return;
+      toast(context, s.t(landed ? 'adm_points_done' : 'adm_write_failed'),
+          kind: landed ? ToastKind.done : ToastKind.error);
     } catch (e) {
       if (mounted) toast(context, s.err(e), kind: ToastKind.error);
     } finally {
@@ -715,9 +720,15 @@ class _AdminUserActionsState extends State<AdminUserActions> {
     final s = context.read<AppState>();
     setState(() => busy = true);
     try {
-      await s.api.adminSetPlan(widget.userId, plan, int.tryParse(_days.text.trim()) ?? 30);
-      if (mounted) toast(context, s.t('adm_plan_done'), kind: ToastKind.done);
+      final want = plan;
+      final days = int.tryParse(_days.text.trim()) ?? 30;
+      final r = await s.api.adminSetPlan(widget.userId, want, days);
       await load();
+      // النجاح بيتقال بس لو القراءة بعد الكتابة رجّعت نفس الخطة
+      final landed = r['ok'] == true && d?['plan'] == want;
+      if (!mounted) return;
+      toast(context, s.t(landed ? 'adm_plan_done' : 'adm_write_failed'),
+          kind: landed ? ToastKind.done : ToastKind.error);
     } catch (e) {
       if (mounted) toast(context, s.err(e), kind: ToastKind.error);
     } finally {
@@ -745,7 +756,7 @@ class _AdminUserActionsState extends State<AdminUserActions> {
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: _kv(context, s.t('adm_points_label'), points == null ? '—' : '$points')),
-            Expanded(child: _kv(context, s.t('adm_plan_now'), s.t('adm_plan_$plan'))),
+            Expanded(child: _kv(context, s.t('adm_plan_now'), _planLabel(s, d))),
           ]),
           const SizedBox(height: 14),
           Row(children: [
@@ -777,6 +788,18 @@ class _AdminUserActionsState extends State<AdminUserActions> {
         ]),
       ),
     );
+  }
+
+  /// الخطة زي ما هي محفوظة، ومعاها آخر يوم لو ليها مدة.
+  String _planLabel(AppState s, Map<String, dynamic>? detail) {
+    final p = '${detail?['plan'] ?? 'free'}';
+    final until = detail?['plan_until'];
+    if (until is! String || until.isEmpty) return s.t('adm_plan_$p');
+    final dt = DateTime.tryParse(until)?.toLocal();
+    if (dt == null) return s.t('adm_plan_$p');
+    final d = dt.toIso8601String().substring(0, 10);
+    final expired = dt.isBefore(DateTime.now());
+    return expired ? '${s.t('adm_plan_$p')} · ${s.t('adm_plan_expired')}' : '${s.t('adm_plan_$p')} · ${s.t('adm_plan_until')} $d';
   }
 
   Widget _kv(BuildContext c, String k, String v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
