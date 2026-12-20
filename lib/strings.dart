@@ -168,7 +168,7 @@ const _ar = {
   'open_now': 'مفتوح دلوقتي',
   'participants': 'المشتركين',
   'people': 'الناس',
-  'people_hint': 'ابحث بـ @اسم_المستخدم أو الاسم',
+  'people_hint': 'ابحث باسم المستخدم أو الاسم',
   'pitch_optional': 'المنشأة (اختياري)',
   'place_about': 'نبذة عن المكان',
   'place_address': 'العنوان',

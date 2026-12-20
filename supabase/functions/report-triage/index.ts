@@ -1,6 +1,8 @@
-// report-triage: بيقرا البلاغ، يصنّفه على نوع من الأنواع المعروفة، يكتب ملخص سطر للأدمن،
-// يقترح الإجراء، ويكتب رد للعضو. مفيش أدوات ومفيش كتابة على بيانات حد: الناتج نص وتصنيف بس.
-// حارس الرد بيشتغل بعد الموديل، فأي وعد بفلوس أو نقاط أو خطة أو حظر بيتشال والرد بيتستبدل بجملة التحويل.
+// report-triage: بيقرا البلاغ، يصنّفه، يكتب ملخص سطر للأدمن، ويقترح إجراء، ويكتب رد للعضو.
+// الرد بيتولّد من الموديل حسب البلاغ وسياق المحادثة: حل خطوة خطوة لو المشكلة معروفة،
+// أو سؤال محدد لو التفاصيل ناقصة، أو تحويل لفريق الدعم لو محتاج قرار إداري.
+// الحارس بيشتغل بعد الموديل: أي وعد أو تشخيص مش مؤكد بيتشال، والرد بيتستبدل بجملة التحويل.
+// الجملة الثابتة بقت fallback بس: لما الموديل يفشل أو الرد يطلع مخالف للحارس.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -11,10 +13,10 @@ const cors = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-// جملة التحويل: بتتقال للعضو لما الرد مش مسموح أو لما الحاجة محتاجة قرار من حد.
+// جملة التحويل: fallback لما الموديل يفشل أو الرد يطلع مخالف للحارس.
 const HOLD_AR = "شكرًا إنك بلّغت. البلاغ اتسجل وفريق الدعم بيراجعه.";
 
-// رد محايد لما الرد بيحاول يشرح سبب المشكلة من دمّه: مفيش تشخيص، بنطلب تفاصيل بس.
+// رد محايد لو الرد كان فيه تشخيص مش مؤكد: بنطلب تفاصيل بدل التشخيص.
 const NEUTRAL_AR = "شكرًا إنك بلّغت. البلاغ اتسجل وفريق الدعم بيراجعه. لو عندك تفاصيل زيادة اكتبها هنا.";
 
 // سطر ثابت بيتقال للعضو لما الإرسال الخارجي مقفول: بيتسجل بلاغه، ومفيش رد آلي جاي.
@@ -23,8 +25,8 @@ const ACK_AR = "بلاغك اتسجل وفريق الدعم بيراجعه.";
 // بلاغات جدية: تهديد، إيذاء، تحرش، حساب اتخترق. دي بتفضل مفتوحة لمراجعة بشرية ومفيش رد آلي عليها.
 const SERIOUS = /(تهديد|ههدد|هيقتل|هيضرب|هيأذي|يأذي|تحرش|شتيمة|شتايم|محتوى مؤذي|مخدرات|سلاح|هاك|هاكر|اتخترق|اتسرق|حسابي اتسرق|انتحار|صور خاصة|تشهير|ابتزاز)/;
 
-// أي رد بيدّعي سبب أو تشخيص بيتستبدل بالرد المحايد. الحارس ده مش رأي الموديل.
-const DIAGNOSIS = /(السبب|بسبب|عشان كده|عشان كدا|غالبًا|غالبا|ممكن يكون|بيحصل لما|بيوقف لو|المشكلة إن|المشكلة ان)/;
+// تشخيص مش مؤكد: كلام بيخمّن السبب من غير ما يبقى في قاعدة المعرفة. بيتستبدل بالرد المحايد.
+const GUESS = /(غالبًا|غالبا|أظن|اظن|ممكن يكون|يمكن يكون|السبب إن|السبب ان|بيحصل عشان|ده بسبب)/;
 
 // تنقية قبل الإرسال للمزوّم الخارجي: إيميلات، أرقام موبايل، منشن، لينكات.
 function redact(s: string): string {
@@ -35,25 +37,31 @@ function redact(s: string): string {
     .replace(/https?:\/\/\S+/g, "[لينك]");
 }
 
-// أي رد فيه وعد بحاجة مش من حق المساعد: فلوس، نقاط، خطة، حظر، تعويض. الحارس ده مش رأي الموديل.
-// ممنوع الوعد مش مجرد الكلام: الأفعال اللي بتوعد بنتيجة، أو رقم جنب نقاط/رصيد.
+// أي رد فيه وعد بحاجة مش من حق المساعد: فلوس، نقاط، خطة، حظر، تعويض، وقت للتواصل.
 const FORBIDDEN =
-  /(هتاخد|هياخد|هتضاف|هيضاف|هنضيف|هنرجع|هيرجعلك|هنعوض|هعوضك|تعويض|هندفع|هنديك|هيتغير|هتترقى|هيترقى|هنرقّي|هتفك|هيتفك|هنفك|هنحظر|هيتحظر|مرتجع|استرداد|(نقط|رصيد)[^\n]{0,20}\d|\d[^\n]{0,10}(نقطة|نقاط|جنيه))/;
+  /(هتاخد|هياخد|هتضاف|هيضاف|هنضيف|هنرجع|هيرجعلك|هنعوض|هعوضك|تعويض|هندفع|هنديك|هيتغير|هتترقى|هيترقى|هنرقّي|هتفك|هيتفك|هنفك|هنحظر|هيتحظر|مرتجع|استرداد|(نقط|رصيد)[^\n]{0,20}\d|\d[^\n]{0,10}(نقطة|نقاط|جنيه)|هنتواصل معاك|هنكلمك|هيبعتلك|في خلال|خلال \d|بعد \d+ (ساعة|يوم|أيام))/;
 
 const SYSTEM = [
-  "أنت مساعد مراجعة داخل تطبيق دايرة، تطبيق مجتمعي للشباب في مصر.",
-  "بتقرا بلاغ واحد وترجّع JSON بس، من غير أي كلام حواليه.",
+  "أنت مساعد الدعم في دايرة، تطبيق مجتمعي للشباب في مصر. بتكتب ردك للعضو بنفسك بالعامية المصرية.",
+  "بتقرا بلاغ واحد + آخر رسايل المحادثة، وترجّع JSON بس، من غير أي كلام حواليه.",
   "الشكل المطلوب بالظبط:",
   '{"type":"كود النوع من القائمة أو new","severity":"low|normal|high","summary":"سطر عربي قصير للأدمن","action":"اقتراح إجراء قصير","reply":"رد للعضو بالعامية المصرية أو فراغ","resolves":true|false,"needs_human":true|false,"new_type_label":"اسم النوع الجديد لو type=new"}',
-  "قواعد:",
-  "1. العامية المصرية بس في summary و action و reply. ممنوع الفصحى. ممنوع أي إيموجي.",
-  "2. summary سطر واحد، حد أقصى ١٢ كلمة، يقول المشكلة مش النوع.",
-  "3. reply للعضو اللي بلّغ: يعتذر لو مناسب، ويقول إن البلاغ اتسجل وفريق الدعم بيراجعه. ممنوع تشرح سبب المشكلة أو تدّي تشخيص من عندك، وممنوع توعد بتواصل أو وقت أو نتيجة. لو محتاج تفاصيل اطلبها في سطر واحد.",
-  "4. ممنوع تمامًا إنك توعد أو تمنح: نقاط، فلوس، تعويض، تغيير خطة أو اشتراك، حظر أو فك حظر. لو البلاغ محتاج حاجة من دي: needs_human=true، وreply يقول إن البلاغ اتسجل وفريق الدعم بيراجعه، وresolves=false.",
-  "5. ممنوع تخترع سياسة مش موجودة في قواعد التطبيق اللي تحت. لو مش عارف الإجابة: needs_human=true وreply جملة التحويل.",
-  "6. resolves=true بس لو الرد لوحده بيحل المشكلة فعلاً (توضيح، اعتذار، توجيه). أي حاجة محتاجة إجراء إداري: resolves=false.",
+  "إزاي تكتب reply:",
+  "أ. لو المشكلة معروفة وحلها موجود في قواعد التطبيق اللي تحت: اشرح الحل خطوة خطوة (من خطوتين لأربع، كل خطوة سطر قصير)، وابدأ بسطر قصير يقول إنك فهمت المشكلة. resolves=true.",
+  "ب. لو التفاصيل ناقصة ومش عارف تحدد المشكلة: اسأل سؤال أو اتنين بس، محددين، عن الحاجة اللي محتاجها (مثال: إيه اللي بيحصل بالظبط، وإيه الشاشة اللي بتظهر). متديش حل ولا تخمّن. resolves=false، وقول إنك مستني رده هنا.",
+  "ج. لو البلاغ محتاج تدخل بشري (فلوس، نقاط، حظر أو فك حظر، خطة أو اشتراك، بيانات عضو تاني): قول إنك رفعتها لفريق الدعم يراجعوها. من غير أي وعد بوقت أو نتيجة. needs_human=true، resolves=false.",
+  "د. لو البلاغ واضح ومحتاج توضيح بسيط أو اعتذار: رد قصير مهذب. resolves=true.",
+  "ممنوع في reply:",
+  "1. أي وعد بالتواصل أو التعويض أو مدة (مفيش «هنتواصل معاك» ولا «في خلال ساعة»).",
+  "2. أي تشخيص مش متأكد منه. لو مش في قواعد التطبيق، متقولوش.",
+  "3. أي كلام عن عضو تاني بالاسم أو ببياناته.",
+  "4. أي إيموجي، وأي فصحى. عامية مصرية بس.",
+  "5. اختراع سياسة أو ميزة مش موجودة في قواعد التطبيق.",
+  "قواعد تانية:",
+  "6. summary سطر واحد، حد أقصى ١٢ كلمة، يقول المشكلة مش النوع.",
   "7. لو البلاغ مش داخل في أي نوع من القائمة: type=new و new_type_label اسم قصير بالعامية.",
   "8. لو البلاغ فيه تهديد أو إيذاء أو تحرش أو محتوى مؤذي أو حساب اتخترق أو خطر على حد: needs_human=true وresolves=false وreply فراغ.",
+  "9. رد على آخر رسالة للعضو في سياق المحادثة، مش كأنك بتبدأ من الأول، لو المحادثة فيها رسايل قديمة.",
 ].join("\n");
 
 function stripFence(s: string): string {
@@ -67,7 +75,6 @@ async function callProvider(p: any, user: string): Promise<{ txt: string | null;
   if (!key) return { txt: null, err: "no_key" };
   const base = String(p.base_url || "").replace(/\/+$/, "");
   const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: user }];
-  // مش كل المزوّدين بيقبلوا response_format، فبنحاول بيها الأول وبعدين من غيرها.
   for (const rf of [{ type: "json_object" }, null]) {
     try {
       const body: any = { model: p.model, temperature: 0.2, max_tokens: 600, messages };
@@ -91,7 +98,7 @@ async function callProvider(p: any, user: string): Promise<{ txt: string | null;
   return { txt: null, err: "failed" };
 }
 
-// قراءة الصورة: بيتبعت للمزوّم اللي بيشوف صور، مع نص البلاغ. لو فشل بنرجع للتقييم النصي.
+// قراءة الصورة: بيتبعت للمزوّم اللي بيشوف صور، مع نص البلاغ وسياق المحادثة.
 async function callVision(p: any, user: string, dataUrl: string): Promise<{ txt: string | null; err?: string }> {
   const key = Deno.env.get(p.secret_name);
   if (!key) return { txt: null, err: "no_key" };
@@ -99,7 +106,7 @@ async function callVision(p: any, user: string, dataUrl: string): Promise<{ txt:
   const messages = [
     { role: "system", content: SYSTEM },
     { role: "user", content: [
-      { type: "text", text: user + "\n\nشوف الصورة اللي في البلاغ، ووصف اللي فيها في summary لو هي المشكلة نفسها." },
+      { type: "text", text: user + "\n\nشوف الصورة اللي في البلاغ، ووصف اللي فيها في summary، ورد على العضو على أساسها." },
       { type: "image_url", image_url: { url: dataUrl } },
     ] },
   ];
@@ -145,7 +152,6 @@ Deno.serve(async (req) => {
     await db.from("reports").update({
       ai_status: "off", needs_human: true, ai_checked_at: new Date().toISOString(),
     }).eq("id", reportId);
-    // مفيش إرسال خارجي خالص، بس العضو لازم يعرف إن بلاغه اتسجل بدل ما يستنى رد مش جاي.
     let acked = false;
     if (autoReply) {
       try {
@@ -160,24 +166,47 @@ Deno.serve(async (req) => {
 
   const { data: types } = await db.from("report_types").select("code,label_ar,severity_default,action_ar").eq("active", true);
   const { data: provs } = await db.from("ai_providers").select("*").eq("enabled", true).order("priority");
-  // Anthropic مسارها مختلف، وبنستبعدها من السلسلة دي.
   const chain = (provs || []).filter((p: any) => !String(p.name).includes("anthropic"));
 
   const typeList = (types || []).map((t: any) => `${t.code} = ${t.label_ar}`).join(" / ");
   const snap = rep.snapshot ?? {};
   const probe = [rep.reason, snap?.text, snap?.name].filter(Boolean).join(" ");
-  // قاعدة المعرفة: قواعد التطبيق الحقيقية اللي الأدمن بيحررها. بنحمّل العام + اللي ليه علاقة بالبلاغ بس.
+
+  // قاعدة المعرفة: قواعد التطبيق الحقيقية اللي الأدمن بيحررها.
   let kb = "";
   try {
     const { data } = await db.rpc("ai_knowledge_for", { p_text: probe, p_limit: 14 });
     kb = typeof data === "string" ? data : "";
   } catch { /* من غير قاعدة معرفة برضه بنكمل */ }
+
+  // سياق المحادثة: آخر رسايل شات البلاغات عشان الرد يكمّل المحادثة مش يبدأ من الأول.
+  let history = "";
+  try {
+    const { data: cid } = await db.rpc("ai_support_conversation", { p_user: rep.reporter_id });
+    if (cid) {
+      const { data: msgs } = await db.from("ai_messages")
+        .select("role,content,created_at").eq("conversation_id", cid)
+        .order("id", { ascending: false }).limit(9);
+      const rows = (msgs || []).slice().reverse();
+      const lines: string[] = [];
+      for (const m of rows) {
+        const who = m.role === "assistant" ? "المساعد" : "العضو";
+        const body = String(m.content || "").slice(0, 300);
+        if (!body) continue;
+        // آخر رسالة للعضو هي البلاغ الحالي نفسه، مش محتاجينها في السياق.
+        lines.push(`${who}: ${doRedact ? redact(body) : body}`);
+      }
+      if (lines.length > 1) history = lines.slice(0, -1).join("\n");
+    }
+  } catch { /* من غير سياق بنكمل */ }
+
   const rReason = doRedact ? redact(String(rep.reason || "")) : String(rep.reason || "");
   const rText = snap?.text ? (doRedact ? redact(String(snap.text).slice(0, 600)) : String(snap.text).slice(0, 600)) : "";
   const rName = snap?.name ? (doRedact ? "[اسم]" : String(snap.name)) : "";
   const user = [
     `نوع الهدف: ${rep.target_type}`,
-    `السبب اللي كتبه العضو: ${rReason || "(فاضي)"}`,
+    history ? `آخر رسايل المحادثة مع العضو (من الأقدم للأحدث):\n${history}` : "",
+    `الرسالة الجديدة اللي العضو كتبها: ${rReason || "(فاضي)"}`,
     rText ? `نص المحتوى: ${rText}` : "",
     rName ? `الاسم: ${rName}` : "",
     `الأنواع المعروفة: ${typeList || "other = حاجة تانية"}`,
@@ -188,7 +217,6 @@ Deno.serve(async (req) => {
   let out: any = null, used: string | null = null;
   const errors: string[] = [];
 
-  // لو البلاغ فيه صورة: بنقراها بمزوّم بيشوف صور الأول، وبعدها بنكمل عادي لو فشل.
   const imgPath = typeof snap?.image === "string" ? String(snap.image) : "";
   if (imgPath) {
     const visionProv = (chain || []).find((p: any) => String(p.name).includes("gemini") && p.enabled !== false);
@@ -227,10 +255,21 @@ Deno.serve(async (req) => {
     } catch { errors.push(`${p.name}:parse`); }
   }
 
+  // المزوّدين كلهم وقعوا: البلاغ محفوظ، والجملة الثابتة هي الـ fallback للعضو.
   if (!out) {
-    // المزوّدين كلهم وقعوا: البلاغ محفوظ زي ما هو، وبيتسجل إنه محتاج مراجعة يدوية.
-    await db.from("reports").update({ ai_status: "failed", ai_checked_at: new Date().toISOString(), needs_human: true }).eq("id", reportId);
-    return json({ ok: false, reason: "provider_unavailable", errors }, 200);
+    await db.from("reports").update({
+      ai_status: "failed", ai_checked_at: new Date().toISOString(), needs_human: true, ai_reply: HOLD_AR,
+    }).eq("id", reportId);
+    let delivered = false;
+    if (autoReply) {
+      try {
+        const { error: e4 } = await db.rpc("ai_save_support_turn", {
+          p_user: rep.reporter_id, p_question: "", p_answer: HOLD_AR, p_provider: "report-fallback",
+        });
+        if (!e4) delivered = true;
+      } catch { /* الرد محفوظ على البلاغ */ }
+    }
+    return json({ ok: false, reason: "provider_unavailable", fallback: HOLD_AR, delivered, errors }, 200);
   }
 
   const known = new Set((types || []).map((t: any) => t.code));
@@ -246,14 +285,14 @@ Deno.serve(async (req) => {
   let needsHuman = out.needs_human === true;
   let resolves = out.resolves === true;
 
-  // حارس الرد: مش قرار الموديل. أي وعد أو أي كلمة من القائمة بتلغي الرد كله.
+  // حارس الرد: مش قرار الموديل.
   let guard = "ok";
-  if (reply && FORBIDDEN.test(reply)) { reply = HOLD_AR; needsHuman = true; resolves = false; guard = "blocked"; }
-  if (needsHuman && !reply) reply = HOLD_AR;
-  // بلاغ جدي: مفيش رد آلي خالص، والبلاغ بيفضل مفتوح لحد ما حد من الفريق يبص عليه.
   const serious = SERIOUS.test(`${rep.reason || ""} ${snap?.text || ""}`);
   if (serious) { reply = ""; needsHuman = true; resolves = false; guard = "serious"; }
-  else if (reply && DIAGNOSIS.test(reply)) { reply = NEUTRAL_AR; guard = guard === "ok" ? "softened" : guard; }
+  else if (reply && FORBIDDEN.test(reply)) { reply = HOLD_AR; needsHuman = true; resolves = false; guard = "blocked"; }
+  else if (reply && GUESS.test(reply)) { reply = NEUTRAL_AR; guard = "softened"; }
+  // لو الموديل مدّاش رد خالص والبلاغ مش جدي: الجملة الثابتة fallback.
+  if (!reply && !serious) reply = HOLD_AR;
   // لو الرد الآلي متقفل من الإعدادات: التصنيف والملخص بيفضلوا، والرد مبيتبعتش.
   if (!autoReply) { reply = ""; resolves = false; guard = "off"; }
 
@@ -270,7 +309,7 @@ Deno.serve(async (req) => {
     needs_human: needsHuman || !resolves,
   }).eq("id", reportId);
 
-  // التوصيل: الرد بيوصل للعضو كرسالة من حساب المساعد في نفس محادثة المساعد، بنفس مسار ai-chat.
+  // التوصيل: الرد بيوصل للعضو في نفس شات البلاغات.
   let delivered = false;
   if (reply && autoReply && guard !== "blocked") {
     try {
@@ -293,5 +332,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, redacted: doRedact, probe: (doRedact ? redact(probe) : probe).slice(0, 120) });
+  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, history_chars: history.length, redacted: doRedact });
 });

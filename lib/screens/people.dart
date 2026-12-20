@@ -189,44 +189,57 @@ class _PeopleScreenState extends State<PeopleScreen> {
       extendBody: true,
       bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(
-        titleSpacing: 8,
+        titleSpacing: searchOpen ? 2 : 8,
+        toolbarHeight: searchOpen ? 66 : kToolbarHeight,
+        leadingWidth: searchOpen ? 52 : null,
         title: searchOpen
             ? Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                alignment: Alignment.centerRight,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .55),
-                  borderRadius: BorderRadius.circular(24),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .6),
+                  borderRadius: BorderRadius.circular(28),
                 ),
-                child: Center(
-                  child: TextField(
-                    controller: _q,
-                    autofocus: true,
-                    textInputAction: TextInputAction.search,
-                    style: const TextStyle(fontSize: 16.5, height: 1.3),
-                    decoration: InputDecoration(
-                      hintText: s.t('people_hint'),
-                      hintStyle: const TextStyle(fontSize: 15.5),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    onChanged: (v) {
-                      _t?.cancel();
-                      _t = Timer(const Duration(milliseconds: 350), () => _search(v));
-                    },
+                child: TextField(
+                  controller: _q,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  textAlignVertical: TextAlignVertical.center,
+                  style: const TextStyle(fontSize: 18, height: 1.25),
+                  decoration: InputDecoration(
+                    hintText: s.t('people_hint'),
+                    hintStyle: const TextStyle(fontSize: 16, height: 1.25),
+                    border: InputBorder.none,
+                    isCollapsed: true,
+                    contentPadding: EdgeInsets.zero,
                   ),
+                  onChanged: (v) {
+                    _t?.cancel();
+                    _t = Timer(const Duration(milliseconds: 350), () => _search(v));
+                  },
                 ),
               )
             : Text(s.t('people')),
-        actions: [
-          IconButton(
-            tooltip: searchOpen ? s.t('cancel') : s.t('search'),
-            icon: Icon(searchOpen ? Icons.close_rounded : Icons.search_rounded),
-            onPressed: _toggleSearch,
-          ),
-          const SizedBox(width: 4),
-        ],
+        actions: searchOpen
+            ? [
+                Padding(
+                  padding: const EdgeInsets.only(right: 4, left: 10),
+                  child: IconButton(
+                    tooltip: s.t('cancel'),
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: _toggleSearch,
+                  ),
+                ),
+              ]
+            : [
+                IconButton(
+                  tooltip: s.t('search'),
+                  icon: const Icon(Icons.search_rounded),
+                  onPressed: _toggleSearch,
+                ),
+                const SizedBox(width: 4),
+              ],
       ),
       body: searchOpen
         ? ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, kTabBarListPad), children: [
