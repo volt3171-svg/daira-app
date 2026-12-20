@@ -17,6 +17,9 @@ const HOLD_AR = "شكرًا إنك بلّغت. البلاغ اتسجل وفري�
 // رد محايد لما الرد بيحاول يشرح سبب المشكلة من دمّه: مفيش تشخيص، بنطلب تفاصيل بس.
 const NEUTRAL_AR = "شكرًا إنك بلّغت. البلاغ اتسجل وفريق الدعم بيراجعه. لو عندك تفاصيل زيادة اكتبها هنا.";
 
+// سطر ثابت بيتقال للعضو لما الإرسال الخارجي مقفول: بيتسجل بلاغه، ومفيش رد آلي جاي.
+const ACK_AR = "بلاغك اتسجل وفريق الدعم بيراجعه.";
+
 // بلاغات جدية: تهديد، إيذاء، تحرش، حساب اتخترق. دي بتفضل مفتوحة لمراجعة بشرية ومفيش رد آلي عليها.
 const SERIOUS = /(تهديد|ههدد|هيقتل|هيضرب|هيأذي|يأذي|تحرش|شتيمة|شتايم|محتوى مؤذي|مخدرات|سلاح|هاك|هاكر|اتخترق|اتسرق|حسابي اتسرق|انتحار|صور خاصة|تشهير|ابتزاز)/;
 
@@ -117,7 +120,17 @@ Deno.serve(async (req) => {
     await db.from("reports").update({
       ai_status: "off", needs_human: true, ai_checked_at: new Date().toISOString(),
     }).eq("id", reportId);
-    return json({ ok: true, skipped: "ai_disabled", auto_reply: autoReply });
+    // مفيش إرسال خارجي خالص، بس العضو لازم يعرف إن بلاغه اتسجل بدل ما يستنى رد مش جاي.
+    let acked = false;
+    if (autoReply) {
+      try {
+        const { error: e3 } = await db.rpc("ai_save_support_turn", {
+          p_user: rep.reporter_id, p_question: "", p_answer: ACK_AR, p_provider: "report-ack",
+        });
+        if (!e3) acked = true;
+      } catch { /* لو الحفظ وقع، البلاغ نفسه محفوظ */ }
+    }
+    return json({ ok: true, skipped: "ai_disabled", auto_reply: autoReply, acked });
   }
 
   const { data: types } = await db.from("report_types").select("code,label_ar,severity_default,action_ar").eq("active", true);
