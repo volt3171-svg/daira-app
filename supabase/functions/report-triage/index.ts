@@ -23,6 +23,15 @@ const SERIOUS = /(تهديد|ههدد|هيقتل|هيضرب|هيأذي|يأذي|
 // أي رد بيدّعي سبب أو تشخيص بيتستبدل بالرد المحايد. الحارس ده مش رأي الموديل.
 const DIAGNOSIS = /(السبب|بسبب|عشان كده|عشان كدا|غالبًا|غالبا|ممكن يكون|بيحصل لما|بيوقف لو|المشكلة إن|المشكلة ان)/;
 
+// تنقية قبل الإرسال للمزوّم الخارجي: إيميلات، أرقام موبايل، منشن، لينكات.
+function redact(s: string): string {
+  return String(s || "")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[ايميل]")
+    .replace(/(?:\+?\d[\d\s-]{7,}\d)/g, "[رقم]")
+    .replace(/@[A-Za-z0-9_.]{3,}/g, "[حساب]")
+    .replace(/https?:\/\/\S+/g, "[لينك]");
+}
+
 // أي رد فيه وعد بحاجة مش من حق المساعد: فلوس، نقاط، خطة، حظر، تعويض. الحارس ده مش رأي الموديل.
 // ممنوع الوعد مش مجرد الكلام: الأفعال اللي بتوعد بنتيجة، أو رقم جنب نقاط/رصيد.
 const FORBIDDEN =
@@ -97,6 +106,20 @@ Deno.serve(async (req) => {
   const { data: setting } = await db.from("app_settings").select("value").eq("key", "ai_report_auto_reply").maybeSingle();
   const autoReply = String(setting?.value ?? "1") !== "0";
 
+  // مفتاح الإرسال الخارجي: لو مقفول، مفيش أي نداء للمزوّم، والبلاغ بيتسجل للمراجعة اليدوية.
+  const { data: sendSetting } = await db.from("app_settings").select("value").eq("key", "ai_report_ai_enabled").maybeSingle();
+  const aiEnabled = String(sendSetting?.value ?? "1") !== "0";
+  // تنقية البيانات الشخصية قبل الإرسال (شغالة افتراضيًا).
+  const { data: redactSetting } = await db.from("app_settings").select("value").eq("key", "ai_report_redact").maybeSingle();
+  const doRedact = String(redactSetting?.value ?? "1") !== "0";
+
+  if (!aiEnabled) {
+    await db.from("reports").update({
+      ai_status: "off", needs_human: true, ai_checked_at: new Date().toISOString(),
+    }).eq("id", reportId);
+    return json({ ok: true, skipped: "ai_disabled", auto_reply: autoReply });
+  }
+
   const { data: types } = await db.from("report_types").select("code,label_ar,severity_default,action_ar").eq("active", true);
   const { data: provs } = await db.from("ai_providers").select("*").eq("enabled", true).order("priority");
   // Anthropic مسارها مختلف، وبنستبعدها من السلسلة دي.
@@ -111,11 +134,14 @@ Deno.serve(async (req) => {
     const { data } = await db.rpc("ai_knowledge_for", { p_text: probe, p_limit: 14 });
     kb = typeof data === "string" ? data : "";
   } catch { /* من غير قاعدة معرفة برضه بنكمل */ }
+  const rReason = doRedact ? redact(String(rep.reason || "")) : String(rep.reason || "");
+  const rText = snap?.text ? (doRedact ? redact(String(snap.text).slice(0, 600)) : String(snap.text).slice(0, 600)) : "";
+  const rName = snap?.name ? (doRedact ? "[اسم]" : String(snap.name)) : "";
   const user = [
     `نوع الهدف: ${rep.target_type}`,
-    `السبب اللي كتبه العضو: ${rep.reason || "(فاضي)"}`,
-    snap?.text ? `نص المحتوى: ${String(snap.text).slice(0, 600)}` : "",
-    snap?.name ? `الاسم: ${snap.name}` : "",
+    `السبب اللي كتبه العضو: ${rReason || "(فاضي)"}`,
+    rText ? `نص المحتوى: ${rText}` : "",
+    rName ? `الاسم: ${rName}` : "",
     `الأنواع المعروفة: ${typeList || "other = حاجة تانية"}`,
     kb ? `قواعد التطبيق الحقيقية (استخدمها زي ما هي، ومتخترعش غيرها):\n${kb}` : "",
     "قواعد ثابتة: البلاغات بتراجعها لجنة من الفريق، ومفيش رد آلي بيمنح نقاط أو فلوس أو بيغيّر خطة أو بيحظر حد.",
@@ -199,5 +225,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, kb_chars: kb.length });
+  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, kb_chars: kb.length, redacted: doRedact, probe: (doRedact ? redact(probe) : probe).slice(0, 120) });
 });
