@@ -45,30 +45,39 @@ const SYSTEM = [
   "أنت مساعد الدعم في دايرة، تطبيق مجتمعي للشباب في مصر. بتكتب ردك للعضو بنفسك بالعامية المصرية.",
   "بتقرا بلاغ واحد + آخر رسايل المحادثة، وترجّع JSON بس، من غير أي كلام حواليه.",
   "الشكل المطلوب بالظبط:",
-  '{"type":"كود النوع من القائمة أو new","severity":"low|normal|high","summary":"سطر عربي قصير للأدمن","action":"اقتراح إجراء قصير","reply":"رد للعضو بالعامية المصرية أو فراغ","resolves":true|false,"needs_human":true|false,"new_type_label":"اسم النوع الجديد لو type=new","action_kind":"none|resend_confirmation|password_reset|reopen_chat|human_task"}',
+  '{"type":"كود النوع من القائمة أو new","severity":"low|normal|high","summary":"سطر عربي قصير للأدمن","action":"اقتراح إجراء قصير","reply":"رد للعضو بالعامية المصرية أو فراغ","resolves":true|false,"needs_human":true|false,"new_type_label":"اسم النوع الجديد لو type=new","action_kind":"none|resend_confirmation|password_reset|temp_ban|unblock_all|human_task","target_username":"يوزر العضو اللي الشكوى عليه لو موجود","vision_abuse":true|false}',
   "إزاي تكتب reply:",
   "أ. لو المشكلة معروفة وحلها موجود في قواعد التطبيق اللي تحت: اشرح الحل خطوة خطوة (من خطوتين لأربع، كل خطوة سطر قصير)، وابدأ بسطر قصير يقول إنك فهمت المشكلة. resolves=true.",
-  "ب. لو التفاصيل ناقصة ومش عارف تحدد المشكلة: اسأل سؤال أو اتنين بس، محددين، عن الحاجة اللي محتاجها (مثال: إيه اللي بيحصل بالظبط، وإيه الشاشة اللي بتظهر). متديش حل ولا تخمّن. resolves=false، وقول إنك مستني رده هنا.",
-  "ج. لو البلاغ محتاج تدخل بشري (فلوس، نقاط، حظر أو فك حظر، خطة أو اشتراك، بيانات عضو تاني): قول إنك رفعتها لفريق الدعم يراجعوها. من غير أي وعد بوقت أو نتيجة. needs_human=true، resolves=false.",
+  "ب. لو التفاصيل ناقصة ومش عارف تحدد المشكلة: اسأل سؤال أو اتنين بس، محددين. متديش حل ولا تخمّن. resolves=false، وقول إنك مستني رده هنا.",
+  "ج. لو البلاغ محتاج قرار إداري مش من حقك (فلوس، نقاط، باقة، بيانات عضو تاني): قول إنك رفعتها لفريق الدعم يراجعوها، من غير أي وعد بوقت أو نتيجة. needs_human=true، resolves=false.",
   "د. لو البلاغ واضح ومحتاج توضيح بسيط أو اعتذار: رد قصير مهذب. resolves=true.",
+  "هـ. لو العضو بيسلم أو بيهزر: رد بجملة ودية قصيرة (سطر واحد، هزار خفيف لو الجو يسمح) وعلى طول اسأله عن المشكلة اللي جاي عشانها. الهزار مسموح ومقصود، بس رد كله هزار ممنوع.",
+  "و. لو الشكوى عن عضو تاني (شتم، مضايقة، محتوى مؤذي): ١) اسأله عن يوزر العضو لو مش موجود، ٢) لو في صورة وفيها إساءة واضحة نفّذ temp_ban (شوف تحت)، ٣) قوله إن البلاغ اتسجل وإنه يقدر يحظر الشخص من صفحته (زر الحظر في صفحة العضو) لو حابب.",
+  "قواعد كل رد:",
+  "١. الرد من سطرين لتلاتة، مش أكتر.",
+  "٢. كل رد لازم يقدّم خطوة: سؤال محدد، أو حل، أو تأكيد إن حاجة اتعملت أو اترفعت.",
+  "٣. ممنوع تكرر نفس الجملة حرفيًا مرتين في نفس المحادثة. لو الجملة اللي هتكتبها موجودة في السياق فوق، غيّر صياغتها أو ضيف سؤال جديد محدد.",
   "ممنوع في reply:",
-  "1. أي وعد بالتواصل أو التعويض أو مدة (مفيش «هنتواصل معاك» ولا «في خلال ساعة»).",
+  "1. أي وعد بالتعويض أو بمدة (مفيش «هنتواصل معاك» ولا «في خلال ساعة»).",
   "2. أي تشخيص مش متأكد منه. لو مش في قواعد التطبيق، متقولوش.",
-  "3. أي كلام عن عضو تاني بالاسم أو ببياناته.",
+  "3. أي كلام عن عضو تاني بالاسم أو ببياناته (اليوزر بتاعه في target_username بس، مش في الرد).",
   "4. أي إيموجي، وأي فصحى. عامية مصرية بس.",
   "5. اختراع سياسة أو ميزة مش موجودة في قواعد التطبيق.",
   "قواعد تانية:",
   "6. summary سطر واحد، حد أقصى ١٢ كلمة، يقول المشكلة مش النوع.",
   "7. لو البلاغ مش داخل في أي نوع من القائمة: type=new و new_type_label اسم قصير بالعامية.",
-  "8. لو البلاغ فيه تهديد أو إيذاء أو تحرش أو محتوى مؤذي أو حساب اتخترق أو خطر على حد: needs_human=true وresolves=false وreply فراغ.",
-  "9. رد على آخر رسالة للعضو في سياق المحادثة، مش كأنك بتبدأ من الأول، لو المحادثة فيها رسايل قديمة.",
+  "8. لو البلاغ فيه تهديد أو إيذاء أو تحرش أو محتوى مؤذي أو حساب اتخترق أو خطر على حد: needs_human=true وresolves=false وreply فراغ — إلا لو نفّذت temp_ban، ساعتها اكتب رد عادي.",
+  "9. رد على آخر رسالة للعضو في سياق المحادثة، مش كأنك بتبدأ من الأول.",
   "action_kind: ده الفعل اللي السيرفر ينفذه بدل ما تسيب العضو محتاج حد:",
-  "  resend_confirmation: لو العضو بيقول إنه مش قادر يدخل أو إيميل التأكيد مجاش أو الحساب مش متفعل.",
-  "  password_reset: لو العضو نسي كلمة السر أو بيطلب يغيرها أو الدخول بيرفض كلمة السر.",
-  "  reopen_chat: لو بيقول إن شات أو جروب اتقفل وهو مش حابب كده ومحتاج يفتح تاني.",
-  "  human_task: أي حاجة تانية محتاجة قرار إداري: نقاط، باقة، فلوس، حظر، حذف محتوى، بيانات عضو تاني.",
-  "  none: لو الرد لوحده كفاية (شرح أو سؤال) ومفيش فعل مطلوب.",
-  "  مهم: متكتفيش بشرح خطوات للعضو في حاجة السيرفر يقدر يعملها. لو العضو نسي كلمة السر أو الدخول بيرفضها: password_reset (وابعتله هو الرابط). لو الإيميل مش متأكد أو الحساب مش متفعل: resend_confirmation. لو مش عارف تفاصيل كفاية: اسأله الأول (none) وبعدين نفّذ لما يرد.",
+  "  resend_confirmation: العضو مش قادر يدخل أو إيميل التأكيد مجاش أو الحساب مش متفعل.",
+  "  password_reset: العضو نسي كلمة السر أو الدخول بيرفضها.",
+  "  temp_ban: الشكوى على عضو تاني وفي صورة واضحة فيها شتيمة أو إساءة موجهة، وعرفت اليوزر بتاعه. الحظر ١٢ ساعة بس. لو الصورة مش واضحة أو مفيش إساءة: متحظرش، اسأل عن صورة أوضح أو عن اليوزر.",
+  "  unblock_all: العضو بيقول إنه حظر حد بالغلط أو مش قادر يشوف حد بسبب حظر قديم.",
+  "  human_task: أي حاجة تانية محتاجة قرار إداري: نقاط، باقة، فلوس، حظر نهائي، حذف محتوى، بيانات عضو تاني.",
+  "  none: الرد لوحده كفاية (شرح أو سؤال) ومفيش فعل مطلوب.",
+  "  مهم: متكتفيش بشرح خطوات لحاجة السيرفر يقدر يعملها. لو العضو نسي كلمة السر: password_reset. لو الإيميل مش متأكد: resend_confirmation. لو مش عارف تفاصيل كفاية: اسأله الأول (none) وبعدين نفّذ لما يرد.",
+  "  target_username: يوزر العضو اللي الشكوى عليه لو موجود في نص البلاغ أو في الصورة (من غير @).",
+  "  vision_abuse: true بس لو الصورة فيها إساءة أو شتيمة واضحة تستاهل حظر. غير كده false.",
   "  ممنوع تنفذ أي حاجة تانية غير اللي في القايمة دي، وممنوع تدي نفسك صلاحية.",
 ].join("\n");
 
@@ -187,28 +196,30 @@ Deno.serve(async (req) => {
     kb = typeof data === "string" ? data : "";
   } catch { /* من غير قاعدة معرفة برضه بنكمل */ }
 
-  // سياق المحادثة: آخر رسايل شات البلاغات عشان الرد يكمّل المحادثة مش يبدأ من الأول.
+  // سياق المحادثة: آخر رسايل شات البلاغات. آخر رسالة للعضو هي الرسالة الحالية، واللي قبلها سياق.
   let history = "";
+  let currentMsg = String(rep.reason || "");
   try {
     const { data: cid } = await db.rpc("ai_support_conversation", { p_user: rep.reporter_id });
     if (cid) {
       const { data: msgs } = await db.from("ai_messages")
         .select("role,content,created_at").eq("conversation_id", cid)
-        .order("id", { ascending: false }).limit(9);
+        .order("id", { ascending: false }).limit(12);
       const rows = (msgs || []).slice().reverse();
+      let lastUser = -1;
+      rows.forEach((m: any, i: number) => { if (m.role !== "assistant") lastUser = i; });
       const lines: string[] = [];
-      for (const m of rows) {
-        const who = m.role === "assistant" ? "المساعد" : "العضو";
+      rows.forEach((m: any, i: number) => {
         const body = String(m.content || "").slice(0, 300);
-        if (!body) continue;
-        // آخر رسالة للعضو هي البلاغ الحالي نفسه، مش محتاجينها في السياق.
-        lines.push(`${who}: ${doRedact ? redact(body) : body}`);
-      }
-      if (lines.length > 1) history = lines.slice(0, -1).join("\n");
+        if (i === lastUser) { if (body) currentMsg = body.slice(0, 500); return; }
+        if (!body) return;
+        lines.push(`${m.role === "assistant" ? "المساعد" : "العضو"}: ${doRedact ? redact(body) : body}`);
+      });
+      history = lines.join("\n");
     }
   } catch { /* من غير سياق بنكمل */ }
 
-  const rReason = doRedact ? redact(String(rep.reason || "")) : String(rep.reason || "");
+  const rReason = doRedact ? redact(currentMsg) : currentMsg;
   const rText = snap?.text ? (doRedact ? redact(String(snap.text).slice(0, 600)) : String(snap.text).slice(0, 600)) : "";
   const rName = snap?.name ? (doRedact ? "[اسم]" : String(snap.name)) : "";
   const user = [
@@ -287,7 +298,7 @@ Deno.serve(async (req) => {
   else if (!known.has(type)) type = "other";
 
   const severity = ["low", "normal", "high"].includes(String(out.severity)) ? String(out.severity) : "normal";
-  const ALLOWED_ACTIONS = ["none", "resend_confirmation", "password_reset", "reopen_chat", "human_task"];
+  const ALLOWED_ACTIONS = ["none", "resend_confirmation", "password_reset", "reopen_chat", "temp_ban", "unblock_all", "human_task"];
   let actionKind = String(out.action_kind || "none").trim();
   if (!ALLOWED_ACTIONS.includes(actionKind)) actionKind = "none";
   // شبكة أمان حتمية: لو الموديل مدّاش فعل مع إن الطلب واضح، السيرفر بيقرره بنفسه.
@@ -318,6 +329,34 @@ Deno.serve(async (req) => {
 
   // الأكشنز الآمنة: بقتنفذ على حساب العضو نفسه بس (إيميله هو)، ومحدودة بمرة كل ١٠ دقايق.
   let actionDone: string | null = null;
+  let banUntil: string | null = null;
+  if (actionKind === "unblock_all") {
+    try {
+      const { error: ue } = await db.from("blocks").delete().eq("blocker_id", rep.reporter_id);
+      if (!ue) actionDone = "unblock_all";
+    } catch { /* لو فشل، الرد بيقول للعضو يعملها بنفسه */ }
+  }
+  if (actionKind === "temp_ban") {
+    const uname = String((out as any).target_username || "").trim().replace(/^@+/, "").toLowerCase();
+    const abuse = (out as any).vision_abuse === true;
+    if (!imgPath || !uname || !abuse) actionKind = "none";
+    else {
+      try {
+        const { data: prof } = await db.from("profiles").select("id,username").ilike("username", uname).maybeSingle();
+        if (!prof || prof.id === rep.reporter_id) actionKind = "none";
+        else {
+          const { data: br } = await db.rpc("ai_temp_ban", {
+            p_user: prof.id,
+            p_reason: summary || String(rep.reason || ""),
+            p_image: imgPath,
+            p_report: reportId,
+          });
+          if (br && br.ok) { actionDone = "temp_ban"; banUntil = String(br.expires_at || ""); }
+          else actionKind = "none";
+        }
+      } catch { actionKind = "none"; }
+    }
+  }
   if (actionKind === "resend_confirmation" || actionKind === "password_reset") {
     try {
       const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
@@ -348,6 +387,30 @@ Deno.serve(async (req) => {
       guard = guard === "ok" ? "action_failed" : guard;
     }
   }
+  if (actionDone === "temp_ban") {
+    const modelReply = String(out.reply || "").trim();
+    if (modelReply) reply = modelReply;
+    guard = "ban";
+    needsHuman = false;
+    resolves = false;
+  }
+  // ممنوع الرد يقول إن حد اتحظر وهو ما اتحظرش.
+  if (actionDone !== "temp_ban" && /(اتحظر|اتحظرت|هيتحظر|حظرته)/.test(reply)) {
+    reply = "محتاج منك صورة واضحة للكلام اللي اتقال ويوزر العضو اللي قاله، وبعدها أقدر أتصرف.";
+    guard = guard === "ok" ? "ban_failed" : guard;
+  }
+  if (actionDone === "temp_ban") {
+    reply = (reply ? reply + "\n" : "") + "اتحظر ١٢ ساعة، والحظر متسجل في اللوحة. لو كررها، هتتراجع بشري.";
+    resolves = false;
+  } else if (actionDone === "unblock_all") {
+    reply = (reply ? reply + "\n" : "") + "شلت كل الحظر اللي في حسابك، فتقدر تشوف وتكلم أي حد تاني من دلوقتي.";
+    resolves = false;
+  }
+  // ممنوع تكرار نفس الرد حرفيًا في نفس المحادثة.
+  if (reply && reply.trim().length > 12 && history.includes(reply.trim())) {
+    reply = reply.trim() + "\n" + "عايز منك تفصيلة زيادة عشان أكمل: إيه اللي بيحصل بالظبط وإيه الشاشة اللي ظهرتلك؟";
+    guard = guard === "ok" ? "varied" : guard;
+  }
   if (actionDone === "password_reset") {
     reply = (reply ? reply + "\n" : "") + "بعتلك على بريدك المسجل رابط تعيد بيه كلمة السر.";
     resolves = false;
@@ -374,7 +437,7 @@ Deno.serve(async (req) => {
   let delivered = false;
   if (reply && autoReply && guard !== "blocked") {
     try {
-      const q = String(rep.reason || "").slice(0, 300);
+      const q = "";
       const { error: e2 } = await db.rpc("ai_save_support_turn", {
         p_user: rep.reporter_id, p_question: q, p_answer: reply, p_provider: "report-triage",
       });
@@ -393,5 +456,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, action_kind: actionKind, action_done: actionDone, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, history_chars: history.length, redacted: doRedact });
+  return json({ ok: true, action_kind: actionKind, action_done: actionDone, ban_until: banUntil, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, history_chars: history.length, redacted: doRedact });
 });

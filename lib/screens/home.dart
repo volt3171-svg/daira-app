@@ -26,6 +26,35 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     gTab.addListener(_onTab);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkBan());
+  }
+
+  /// الحظر المؤقت: لو العضو متحظر، بيشوف رسالة واضحة بالسبب وباقي الوقت.
+  Future<void> _checkBan() async {
+    try {
+      final b = await context.read<AppState>().api.myActiveBan();
+      if (b.isEmpty || !mounted) return;
+      final reason = '${b['reason'] ?? ''}'.trim();
+      final until = DateTime.tryParse('${b['expires_at'] ?? ''}')?.toLocal();
+      var left = '';
+      if (until != null) {
+        final d = until.difference(DateTime.now());
+        final h = d.inHours, m = d.inMinutes % 60;
+        left = h > 0 ? '$h ساعة' + (m > 0 ? ' و$m دقيقة' : '') : '$m دقيقة';
+      }
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('حسابك موقوف مؤقتًا'),
+          content: Text(
+            'حسابك واقف ١٢ ساعة' + (reason.isEmpty ? '' : ' بسبب: $reason') +
+            (left.isEmpty ? '.' : '. هيرجع يشتغل بعد $left.'),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(T('ok')))],
+        ),
+      );
+    } catch (_) {}
   }
 
   void _onTab() {

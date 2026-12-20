@@ -80,6 +80,15 @@ class Api {
 
   Future<dynamic> rpc(String fn, [Map<String, dynamic>? p]) => _run(() => sb.rpc(fn, params: p));
 
+  /// الحظر المؤقت على العضو نفسه (لو فيه حظر شغال بترجع السبب وميعاد الانتهاء).
+  Future<Map<String, dynamic>> myActiveBan() async {
+    try {
+      final r = await rpc('my_active_ban');
+      if (r is Map) return Map<String, dynamic>.from(r);
+    } catch (_) {}
+    return const {};
+  }
+
   // ---- images (private buckets, short-lived signed links, cached)
   Future<String?> signedUrl(String bucket, String path) async {
     final k = '$bucket/$path';
