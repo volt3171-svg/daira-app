@@ -10,6 +10,7 @@ import '../api.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
 import 'profile.dart';
+import 'support.dart';
 import 'invite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -144,6 +145,8 @@ class SettingsV2 extends StatelessWidget {
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen()))),
         link(T('blocked_users_2'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlockedScreen()))),
+        link('البلاغات', 'ابعت مشكلتك وهنرد عليك هنا',
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen()))),
         link(T('contact_us'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContactScreen()))),
         link(T('licenses'), null, () => showLicensePage(context: context, applicationName: 'دايرة', applicationVersion: '1.0.0')),

@@ -8,7 +8,6 @@ import 'announcement_overlay.dart';
 import '../glass_theme.dart';
 import 'daira_now.dart';
 import 'ai.dart';
-import 'support.dart';
 import 'challenges.dart';
 import 'events.dart';
 import 'football.dart';
@@ -206,12 +205,6 @@ class _HomeTabState extends State<HomeTab> {
             ]),
           ]),
         ),
-        const SizedBox(height: 12),
-
-        // مدخل شات البلاغات: شات مستقل عن المساعد
-        Row(children: [
-          _HomeWideCard(Icons.support_agent_rounded, 'البلاغات', () => _go(const SupportScreen())),
-        ]),
         const SizedBox(height: 12),
 
         // كرتين جنب بعض زي الرندر: فعاليات وناقصنا لعب
