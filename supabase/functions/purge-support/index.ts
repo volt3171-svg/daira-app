@@ -9,16 +9,12 @@ Deno.serve(async () => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cutoff = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
 
-  // ١) رسايل محادثات الدعم
-  const { data: convs } = await db.from("ai_conversations").select("id").eq("kind", "support");
-  const ids = (convs || []).map((c: any) => c.id);
+  // ١) رسايل محادثات الدعم (الحذف جوه دالة security definer، لأن RLS بيمنع الحذف المباشر)
   let msgs = 0;
-  for (let i = 0; i < ids.length; i += 150) {
-    const chunk = ids.slice(i, i + 150);
-    const { count } = await db.from("ai_messages")
-      .delete({ count: "exact" }).lt("created_at", cutoff).in("conversation_id", chunk);
-    msgs += count || 0;
-  }
+  try {
+    const { data: n } = await db.rpc("purge_support_messages");
+    msgs = Number(n) || 0;
+  } catch { /* لو فشل، الصور بتتمسح لوحدها */ }
 
   // ٢) صور البلاغات الأقدم من ٦ ساعات، ما عدا أدلة الحظر
   const { data: reps } = await db.from("reports")

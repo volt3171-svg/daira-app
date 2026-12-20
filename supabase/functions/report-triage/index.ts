@@ -52,17 +52,20 @@ const SYSTEM = [
   "ج. لو البلاغ محتاج قرار إداري مش من حقك (فلوس، نقاط، باقة، بيانات عضو تاني): قول إنك رفعتها لفريق الدعم يراجعوها، من غير أي وعد بوقت أو نتيجة. needs_human=true، resolves=false.",
   "د. لو البلاغ واضح ومحتاج توضيح بسيط أو اعتذار: رد قصير مهذب. resolves=true.",
   "هـ. لو العضو بيسلم أو بيهزر: رد بجملة ودية قصيرة (سطر واحد، هزار خفيف لو الجو يسمح) وعلى طول اسأله عن المشكلة اللي جاي عشانها. الهزار مسموح ومقصود، بس رد كله هزار ممنوع.",
-  "و. لو الشكوى عن عضو تاني (شتم، مضايقة، محتوى مؤذي): ١) اسأله عن يوزر العضو لو مش موجود، ٢) لو في صورة وفيها إساءة واضحة نفّذ temp_ban (شوف تحت)، ٣) قوله إن البلاغ اتسجل وإنه يقدر يحظر الشخص من صفحته (زر الحظر في صفحة العضو) لو حابب.",
+  "و. لو الشكوى عن عضو تاني (شتم، مضايقة، محتوى مؤذي): ١) اطلب يوزر العضو مرة واحدة بس ولو مش موجود، ٢) لو في صورة وفيها إساءة واضحة نفّذ temp_ban (شوف تحت)، ٣) قوله إن البلاغ اتسجل وإنه يقدر يحظر الشخص من صفحته (زر الحظر في صفحة العضو) لو حابب.",
   "قواعد كل رد:",
   "١. الرد من سطرين لتلاتة، مش أكتر.",
   "٢. كل رد لازم يقدّم خطوة: سؤال محدد، أو حل، أو تأكيد إن حاجة اتعملت أو اترفعت.",
   "٣. ممنوع تكرر نفس الجملة حرفيًا مرتين في نفس المحادثة. لو الجملة اللي هتكتبها موجودة في السياق فوق، غيّر صياغتها أو ضيف سؤال جديد محدد.",
+  "٤. سؤال توضيحي واحد بس لكل معلومة. لو العضو بعت اسم أو يوزر في أي رسالة (حتى من غير @)، اعتبره هو العضو المقصود ومتسألش عنه تاني خالص.",
+  "٥. لو سألت سؤالين ومفيش معلومة جديدة، بطّل تسأل: قول «تمام، رفعت البلاغ للمراجعة» و needs_human=true وresolves=false.",
   "ممنوع في reply:",
   "1. أي وعد بالتعويض أو بمدة (مفيش «هنتواصل معاك» ولا «في خلال ساعة»).",
   "2. أي تشخيص مش متأكد منه. لو مش في قواعد التطبيق، متقولوش.",
   "3. أي كلام عن عضو تاني بالاسم أو ببياناته (اليوزر بتاعه في target_username بس، مش في الرد).",
   "4. أي إيموجي، وأي فصحى. عامية مصرية بس.",
   "5. اختراع سياسة أو ميزة مش موجودة في قواعد التطبيق.",
+  "5ب. ممنوع «هحاول» أو أي وعد بفعل مش مضمون. قول اللي اتعمل فعلًا أو اللي محتاجه بالظبط.",
   "قواعد تانية:",
   "6. summary سطر واحد، حد أقصى ١٢ كلمة، يقول المشكلة مش النوع.",
   "7. لو البلاغ مش داخل في أي نوع من القائمة: type=new و new_type_label اسم قصير بالعامية.",
@@ -198,6 +201,8 @@ Deno.serve(async (req) => {
 
   // سياق المحادثة: آخر رسايل شات البلاغات. آخر رسالة للعضو هي الرسالة الحالية، واللي قبلها سياق.
   let history = "";
+  let recentUser = "";
+  let prevAssistant = "";
   let currentMsg = String(rep.reason || "");
   try {
     const { data: cid } = await db.rpc("ai_support_conversation", { p_user: rep.reporter_id });
@@ -209,13 +214,19 @@ Deno.serve(async (req) => {
       let lastUser = -1;
       rows.forEach((m: any, i: number) => { if (m.role !== "assistant") lastUser = i; });
       const lines: string[] = [];
+      const userMsgs: string[] = [];
+      const asstMsgs: string[] = [];
       rows.forEach((m: any, i: number) => {
         const body = String(m.content || "").slice(0, 300);
+        if (m.role !== "assistant" && body) userMsgs.push(body);
+        if (m.role === "assistant" && body) asstMsgs.push(body);
         if (i === lastUser) { if (body) currentMsg = body.slice(0, 500); return; }
         if (!body) return;
         lines.push(`${m.role === "assistant" ? "المساعد" : "العضو"}: ${doRedact ? redact(body) : body}`);
       });
       history = lines.join("\n");
+      recentUser = userMsgs.slice(-2).join(" | ");
+      prevAssistant = asstMsgs.length ? asstMsgs[asstMsgs.length - 1] : "";
     }
   } catch { /* من غير سياق بنكمل */ }
 
@@ -405,6 +416,20 @@ Deno.serve(async (req) => {
   } else if (actionDone === "unblock_all") {
     reply = (reply ? reply + "\n" : "") + "شلت كل الحظر اللي في حسابك، فتقدر تشوف وتكلم أي حد تاني من دلوقتي.";
     resolves = false;
+  }
+  // حارس الأسئلة: ممنوع يسأل عن معلومة العضو بعتها في آخر رسالتين، وممنوع سؤالين ورا بعض من غير تقدم.
+  const ASK_INFO = /(اسم العضو|اسم الشخص|اليوزر|يوزر|مين اللي|اسمه إيه|رقم|صورة|سكرين)/;
+  const ESCALATE_AR = "تمام، رفعت البلاغ للمراجعة ومعاه التفاصيل اللي بعتها. فريق المراجعة بيشوفه، ولو محتاجين حاجة هيبعتولك هنا.";
+  const identityGiven = /[A-Za-z][A-Za-z0-9_.]{2,}/.test(recentUser) || /(اسمه|اسمو|اليوزر بتاعه|اسم العضو)[^\n]{0,15}[\u0600-\u06FF]{2,}/.test(recentUser);
+  const replyIsAsk = /[؟?]/.test(reply);
+  const askOf = (t: string) => { const m = String(t || "").match(ASK_INFO); return m ? m[0] : ""; };
+  const nowAsk = askOf(reply), prevAsk = askOf(prevAssistant);
+  if (nowAsk && prevAsk && nowAsk === prevAsk) {
+    reply = ESCALATE_AR; needsHuman = true; resolves = false;
+    guard = guard === "ok" ? "asked_twice" : guard;
+  } else if (replyIsAsk && ASK_INFO.test(reply) && identityGiven) {
+    reply = ESCALATE_AR; needsHuman = true; resolves = false;
+    guard = guard === "ok" ? "repeat_ask" : guard;
   }
   // ممنوع تكرار نفس الرد حرفيًا في نفس المحادثة.
   if (reply && reply.trim().length > 12 && history.includes(reply.trim())) {

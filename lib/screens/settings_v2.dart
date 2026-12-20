@@ -11,7 +11,6 @@ import '../widgets.dart';
 import '../glass_theme.dart';
 import 'profile.dart';
 import 'support.dart';
-import 'invite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
@@ -135,14 +134,10 @@ class SettingsV2 extends StatelessWidget {
         link(T('language'), s.lang == 'en' ? 'English' : 'العربية', () => s.setLang(s.lang == 'en' ? 'ar' : 'en')),
         link(T('change_email'), '${s.me?['email'] ?? ''}',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangeEmailScreen()))),
-        link(T('edit_profile'), null,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditProfileScreen()))),
         link(T('change_password'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChangePasswordScreen()))),
         link(T('points_history'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => PointsLogScreen()))),
-        link(T('share_word'), null,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen()))),
         link(T('blocked_users_2'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlockedScreen()))),
         link('البلاغات', 'ابعت مشكلتك وهنرد عليك هنا',
