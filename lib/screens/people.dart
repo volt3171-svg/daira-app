@@ -189,20 +189,34 @@ class _PeopleScreenState extends State<PeopleScreen> {
       extendBody: true,
       bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(
+        titleSpacing: 8,
         title: searchOpen
-            ? TextField(
-                controller: _q,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: s.t('people_hint'),
-                  border: InputBorder.none,
-                  isDense: true,
+            ? Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .55),
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                onChanged: (v) {
-                  _t?.cancel();
-                  _t = Timer(const Duration(milliseconds: 350), () => _search(v));
-                },
+                child: Center(
+                  child: TextField(
+                    controller: _q,
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    style: const TextStyle(fontSize: 16.5, height: 1.3),
+                    decoration: InputDecoration(
+                      hintText: s.t('people_hint'),
+                      hintStyle: const TextStyle(fontSize: 15.5),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onChanged: (v) {
+                      _t?.cancel();
+                      _t = Timer(const Duration(milliseconds: 350), () => _search(v));
+                    },
+                  ),
+                ),
               )
             : Text(s.t('people')),
         actions: [

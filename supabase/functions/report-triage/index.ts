@@ -91,6 +91,31 @@ async function callProvider(p: any, user: string): Promise<{ txt: string | null;
   return { txt: null, err: "failed" };
 }
 
+// قراءة الصورة: بيتبعت للمزوّم اللي بيشوف صور، مع نص البلاغ. لو فشل بنرجع للتقييم النصي.
+async function callVision(p: any, user: string, dataUrl: string): Promise<{ txt: string | null; err?: string }> {
+  const key = Deno.env.get(p.secret_name);
+  if (!key) return { txt: null, err: "no_key" };
+  const base = String(p.base_url || "").replace(/\/+$/, "");
+  const messages = [
+    { role: "system", content: SYSTEM },
+    { role: "user", content: [
+      { type: "text", text: user + "\n\nشوف الصورة اللي في البلاغ، ووصف اللي فيها في summary لو هي المشكلة نفسها." },
+      { type: "image_url", image_url: { url: dataUrl } },
+    ] },
+  ];
+  try {
+    const r = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: p.model, temperature: 0.2, max_tokens: 600, messages }),
+    });
+    if (!r.ok) return { txt: null, err: `${r.status}` };
+    const d = await r.json();
+    const txt = d?.choices?.[0]?.message?.content;
+    return typeof txt === "string" && txt.trim() ? { txt } : { txt: null, err: "empty" };
+  } catch (e) { return { txt: null, err: String(e).slice(0, 80) }; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let reportId: number | null = null;
@@ -162,7 +187,37 @@ Deno.serve(async (req) => {
 
   let out: any = null, used: string | null = null;
   const errors: string[] = [];
-  for (const p of chain) {
+
+  // لو البلاغ فيه صورة: بنقراها بمزوّم بيشوف صور الأول، وبعدها بنكمل عادي لو فشل.
+  const imgPath = typeof snap?.image === "string" ? String(snap.image) : "";
+  if (imgPath) {
+    const visionProv = (chain || []).find((p: any) => String(p.name).includes("gemini") && p.enabled !== false);
+    if (visionProv) {
+      try {
+        let blob: any = null, de: any = null;
+        for (const bk of ["reports", "chat"]) {
+          const r = await db.storage.from(bk).download(imgPath);
+          if (!r.error && r.data) { blob = r.data; de = null; break; }
+          de = r.error;
+        }
+        if (!de && blob) {
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          let bin = "";
+          for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+          const mime = blob.type || "image/jpeg";
+          const res = await callVision(visionProv, user, `data:${mime};base64,${btoa(bin)}`);
+          if (res.txt) {
+            try {
+              const parsed = JSON.parse(stripFence(res.txt));
+              if (parsed && typeof parsed === "object") { out = parsed; used = visionProv.name; }
+            } catch { errors.push(`${visionProv.name}:parse`); }
+          } else errors.push(`${visionProv.name}:${res.err ?? ""}`);
+        } else errors.push("vision:download");
+      } catch { errors.push("vision:failed"); }
+    }
+  }
+
+  for (const p of (out ? [] : chain)) {
     const res = await callProvider(p, user);
     if (!res.txt) { errors.push(`${p.name}:${res.err ?? ""}`); continue; }
     try {
@@ -238,5 +293,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, kb_chars: kb.length, redacted: doRedact, probe: (doRedact ? redact(probe) : probe).slice(0, 120) });
+  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, redacted: doRedact, probe: (doRedact ? redact(probe) : probe).slice(0, 120) });
 });

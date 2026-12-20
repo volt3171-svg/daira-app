@@ -8,6 +8,9 @@ import '../strings.dart';
 int kProfileInfoDesign = 2;
 
 /// بلوك واحد بيرتّب: المعرّف @، المدرسة، المنطقة، والنبذة.
+/// البايو اللاتيني بس بيتعرض LTR ومحاذاة شمال، والمختلط عربي يفضل RTL.
+bool bioIsLatin(String s) => s.trim().isNotEmpty && !RegExp(r'[\u0600-\u06FF]').hasMatch(s);
+
 class ProfileInfoDesign extends StatelessWidget {
   final int design;
   final String username;
@@ -104,7 +107,10 @@ class _LabelledCard extends StatelessWidget {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(T('bio_word'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: t.hintColor)),
                 const SizedBox(height: 3),
-                Text(bio, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
+                Text(bio, maxLines: 3, overflow: TextOverflow.ellipsis,
+                    textDirection: bioIsLatin(bio) ? TextDirection.ltr : null,
+                    textAlign: bioIsLatin(bio) ? TextAlign.left : null,
+                    style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
               ])),
             ]),
           ),
@@ -183,6 +189,8 @@ class _Chips extends StatelessWidget {
             Icon(Icons.format_quote_rounded, size: 18, color: a.withValues(alpha: 0.9)),
             const SizedBox(width: 6),
             Expanded(child: Text(bio, maxLines: 3, overflow: TextOverflow.ellipsis,
+                textDirection: bioIsLatin(bio) ? TextDirection.ltr : null,
+                textAlign: bioIsLatin(bio) ? TextAlign.left : null,
                 style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor))),
           ]),
         ),
@@ -263,7 +271,8 @@ class _IdCard extends StatelessWidget {
         if (bio.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
-            child: Text(bio, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
+            child: Text(bio, textAlign: bioIsLatin(bio) ? TextAlign.left : TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
+                textDirection: bioIsLatin(bio) ? TextDirection.ltr : null,
                 style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
           ),
       ]),

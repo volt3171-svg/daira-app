@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../glass_theme.dart';
+import 'package:image_picker/image_picker.dart';
+import 'chat.dart' show ChatComposer;
 
 /// شات البلاغات: شات مستقل عن المساعد. العضو بيكتب مشكلته هنا،
 /// والبلاغ بيتسجل على السيرفر، ورد الـ AI (لو الرد الآلي شغال) بيظهر في نفس الشات.
@@ -22,6 +24,7 @@ class _SupportScreenState extends State<SupportScreen> {
   int? convId;
   bool busy = false;
   String? err;
+  XFile? pending;
 
   @override
   void initState() {
@@ -50,18 +53,31 @@ class _SupportScreenState extends State<SupportScreen> {
     } catch (_) {}
   }
 
+  Future<void> _pick() async {
+    try {
+      final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
+      if (x != null && mounted) setState(() => pending = x);
+    } catch (_) {}
+  }
+
   Future<void> _send() async {
     final s = context.read<AppState>();
     final text = _input.text.trim();
-    if (busy || text.isEmpty) return;
+    final img = pending;
+    if (busy || (text.isEmpty && img == null)) return;
     setState(() { busy = true; err = null; });
     _input.clear();
     try {
-      await s.api.supportSend(text);
+      String? path;
+      if (img != null) path = await s.api.uploadSupportImage(img);
+      if (mounted) setState(() => pending = null);
+      await s.api.supportSend(text, image: path);
       if (!mounted) return;
       setState(() => msgs = [
             ...msgs,
-            {'role': 'user', 'content': text, 'created_at': DateTime.now().toIso8601String()},
+            {'role': 'user', 'content': text.isEmpty ? 'بلاغ بصورة' : text,
+             if (path != null) 'options': {'image': path},
+             'created_at': DateTime.now().toIso8601String()},
           ]);
       _down();
       // الرد الآلي بيتكتب على السيرفر بعد التقييم، فبنستنى شوية ونعيد القراءة.
@@ -96,6 +112,26 @@ class _SupportScreenState extends State<SupportScreen> {
     final t = Theme.of(context);
     final mine = '${m['role']}' == 'user';
     final body = '${m['content'] ?? ''}';
+    final imgPath = (m['options'] is Map) ? '${(m['options'] as Map)['image'] ?? ''}' : '';
+    if (imgPath.isNotEmpty) {
+      final api = context.read<AppState>().api;
+      return Align(
+        alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: FutureBuilder<String?>(
+            future: api.signedUrl('reports', imgPath),
+            builder: (c, snap) {
+              if (snap.data == null) return const SizedBox(height: 60, width: 60);
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network(snap.data!, width: 220, fit: BoxFit.cover),
+              );
+            },
+          ),
+        ),
+      );
+    }
     return Align(
       alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(
@@ -187,36 +223,22 @@ class _SupportScreenState extends State<SupportScreen> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(err!, style: TextStyle(fontSize: 12, color: t.colorScheme.error)),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Row(children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: t.colorScheme.surfaceContainerHighest.withValues(alpha: .55),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      textDirection: TextDirection.rtl,
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        hintText: 'اكتب بلاغك…',
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _send(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: busy ? null : _send,
-                  icon: const Icon(Icons.arrow_upward_rounded),
-                ),
-              ]),
+            if (pending != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: Row(children: [
+                  Icon(Icons.image_rounded, size: 16, color: t.hintColor),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('صورة مرفقة', style: TextStyle(fontSize: 12, color: t.hintColor))),
+                  IconButton(onPressed: () => setState(() => pending = null), icon: const Icon(Icons.close_rounded, size: 16)),
+                ]),
+              ),
+            ChatComposer(
+              controller: _input,
+              sending: busy,
+              hint: 'اكتب بلاغك…',
+              onPick: _pick,
+              onSend: _send,
             ),
           ]),
         ),

@@ -80,7 +80,8 @@ class ProfileTab extends StatelessWidget {
               _usernameLine(context, s, me),
               if (bio.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 6),
-                    child: Text(bio, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    child: Text(bio, textAlign: bioIsLatin(bio) ? TextAlign.left : TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        textDirection: bioIsLatin(bio) ? TextDirection.ltr : null,
                         style: TextStyle(fontSize: 13.5, height: 1.5, color: t.hintColor))),
             ] else
               Padding(padding: const EdgeInsets.only(top: 10),
