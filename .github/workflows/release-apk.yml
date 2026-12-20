@@ -46,12 +46,17 @@ jobs:
           flutter build appbundle --release --target-platform android-arm64 --no-tree-shake-icons
           --dart-define=SUPABASE_URL=https://nwcbwtfwxbiyyqmkcwtk.supabase.co
           --dart-define=SUPABASE_KEY=sb_publishable_dvQYtv956hRCxH8eKg99xg_GGqp_zto
+      # رقم البيلد الحقيقي من pubspec (اللي بعد +)، مش run number، عشان الريليز
+      # مايتصادمش مع ريليز قديم بنفس رقم التشغيل.
+      - name: Version code
+        id: vc
+        run: echo "code=$(grep -E '^version:' pubspec.yaml | sed 's/.*+//' | tr -d ' ')" >> "$GITHUB_OUTPUT"
       # أرتيفاكتس Actions بتقف لما الكوتة تتملي، فالملفات بقت تتنشر على الريلز
       - name: Publish APK and AAB as release assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Daira build ${{ github.run_number }}
+          tag_name: build-${{ steps.vc.outputs.code }}
+          name: Daira build ${{ steps.vc.outputs.code }}
           body: "commit ${{ github.sha }} on ${{ github.ref_name }}"
           files: |
             build/app/outputs/flutter-apk/app-release.apk
