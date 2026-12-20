@@ -798,7 +798,7 @@ Future<void> stickerSheet(BuildContext context, void Function(String code) onPic
           crossAxisCount: 4, padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
           mainAxisSpacing: 6, crossAxisSpacing: 6,
           children: [
-            for (var i = 1; i <= 17; i++)
+            for (var i = 1; i <= 26; i++)
               InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => Navigator.pop(c, 'bear_' + i.toString().padLeft(2, '0')),
