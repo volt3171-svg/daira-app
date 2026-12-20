@@ -189,45 +189,27 @@ class _PeopleScreenState extends State<PeopleScreen> {
       extendBody: true,
       bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(
-        titleSpacing: searchOpen ? 2 : 8,
-        toolbarHeight: searchOpen ? 66 : kToolbarHeight,
-        leadingWidth: searchOpen ? 52 : null,
+        titleSpacing: searchOpen ? 0 : 8,
+        toolbarHeight: searchOpen ? 74 : kToolbarHeight,
+        leadingWidth: searchOpen ? 40 : null,
         title: searchOpen
-            ? Container(
-                height: 56,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                alignment: Alignment.centerRight,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .6),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: TextField(
-                  controller: _q,
-                  autofocus: true,
-                  textInputAction: TextInputAction.search,
-                  textAlignVertical: TextAlignVertical.center,
-                  style: const TextStyle(fontSize: 18, height: 1.25),
-                  decoration: InputDecoration(
-                    hintText: s.t('people_hint'),
-                    hintStyle: const TextStyle(fontSize: 16, height: 1.25),
-                    border: InputBorder.none,
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onChanged: (v) {
-                    _t?.cancel();
-                    _t = Timer(const Duration(milliseconds: 350), () => _search(v));
-                  },
-                ),
+            ? PeopleSearchField(
+                controller: _q,
+                hint: s.t('people_hint'),
+                onChanged: (v) {
+                  _t?.cancel();
+                  _t = Timer(const Duration(milliseconds: 350), () => _search(v));
+                },
               )
             : Text(s.t('people')),
         actions: searchOpen
             ? [
                 Padding(
-                  padding: const EdgeInsets.only(right: 4, left: 10),
+                  padding: const EdgeInsets.only(right: 0, left: 4),
                   child: IconButton(
                     tooltip: s.t('cancel'),
                     icon: const Icon(Icons.close_rounded),
+                    visualDensity: VisualDensity.compact,
                     onPressed: _toggleSearch,
                   ),
                 ),
@@ -392,6 +374,49 @@ class _UsernameScreenState extends State<UsernameScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+
+/// شريط البحث في شاشة الناس/الأصدقائي. ودجت مستقلة عشان تتختبر لوحدها بمقاس موبايل.
+class PeopleSearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final String hint;
+  const PeopleSearchField({super.key, required this.controller, required this.onChanged, required this.hint});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Container(
+      height: 60,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surfaceContainerHighest.withValues(alpha: .62),
+        borderRadius: BorderRadius.circular(29),
+      ),
+      child: Row(children: [Expanded(child: TextField(
+        controller: controller,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center,
+        style: const TextStyle(fontSize: 18, height: 1.2),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(fontSize: 16, height: 1.2),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          filled: false,
+          isCollapsed: true,
+          contentPadding: EdgeInsets.zero,
+          hintMaxLines: 1,
+        ),
+        onChanged: onChanged,
+      ))]),
     );
   }
 }

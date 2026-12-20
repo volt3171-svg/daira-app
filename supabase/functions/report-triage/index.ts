@@ -45,7 +45,7 @@ const SYSTEM = [
   "أنت مساعد الدعم في دايرة، تطبيق مجتمعي للشباب في مصر. بتكتب ردك للعضو بنفسك بالعامية المصرية.",
   "بتقرا بلاغ واحد + آخر رسايل المحادثة، وترجّع JSON بس، من غير أي كلام حواليه.",
   "الشكل المطلوب بالظبط:",
-  '{"type":"كود النوع من القائمة أو new","severity":"low|normal|high","summary":"سطر عربي قصير للأدمن","action":"اقتراح إجراء قصير","reply":"رد للعضو بالعامية المصرية أو فراغ","resolves":true|false,"needs_human":true|false,"new_type_label":"اسم النوع الجديد لو type=new"}',
+  '{"type":"كود النوع من القائمة أو new","severity":"low|normal|high","summary":"سطر عربي قصير للأدمن","action":"اقتراح إجراء قصير","reply":"رد للعضو بالعامية المصرية أو فراغ","resolves":true|false,"needs_human":true|false,"new_type_label":"اسم النوع الجديد لو type=new","action_kind":"none|resend_confirmation|password_reset|reopen_chat|human_task"}',
   "إزاي تكتب reply:",
   "أ. لو المشكلة معروفة وحلها موجود في قواعد التطبيق اللي تحت: اشرح الحل خطوة خطوة (من خطوتين لأربع، كل خطوة سطر قصير)، وابدأ بسطر قصير يقول إنك فهمت المشكلة. resolves=true.",
   "ب. لو التفاصيل ناقصة ومش عارف تحدد المشكلة: اسأل سؤال أو اتنين بس، محددين، عن الحاجة اللي محتاجها (مثال: إيه اللي بيحصل بالظبط، وإيه الشاشة اللي بتظهر). متديش حل ولا تخمّن. resolves=false، وقول إنك مستني رده هنا.",
@@ -62,6 +62,14 @@ const SYSTEM = [
   "7. لو البلاغ مش داخل في أي نوع من القائمة: type=new و new_type_label اسم قصير بالعامية.",
   "8. لو البلاغ فيه تهديد أو إيذاء أو تحرش أو محتوى مؤذي أو حساب اتخترق أو خطر على حد: needs_human=true وresolves=false وreply فراغ.",
   "9. رد على آخر رسالة للعضو في سياق المحادثة، مش كأنك بتبدأ من الأول، لو المحادثة فيها رسايل قديمة.",
+  "action_kind: ده الفعل اللي السيرفر ينفذه بدل ما تسيب العضو محتاج حد:",
+  "  resend_confirmation: لو العضو بيقول إنه مش قادر يدخل أو إيميل التأكيد مجاش أو الحساب مش متفعل.",
+  "  password_reset: لو العضو نسي كلمة السر أو بيطلب يغيرها أو الدخول بيرفض كلمة السر.",
+  "  reopen_chat: لو بيقول إن شات أو جروب اتقفل وهو مش حابب كده ومحتاج يفتح تاني.",
+  "  human_task: أي حاجة تانية محتاجة قرار إداري: نقاط، باقة، فلوس، حظر، حذف محتوى، بيانات عضو تاني.",
+  "  none: لو الرد لوحده كفاية (شرح أو سؤال) ومفيش فعل مطلوب.",
+  "  مهم: متكتفيش بشرح خطوات للعضو في حاجة السيرفر يقدر يعملها. لو العضو نسي كلمة السر أو الدخول بيرفضها: password_reset (وابعتله هو الرابط). لو الإيميل مش متأكد أو الحساب مش متفعل: resend_confirmation. لو مش عارف تفاصيل كفاية: اسأله الأول (none) وبعدين نفّذ لما يرد.",
+  "  ممنوع تنفذ أي حاجة تانية غير اللي في القايمة دي، وممنوع تدي نفسك صلاحية.",
 ].join("\n");
 
 function stripFence(s: string): string {
@@ -279,6 +287,18 @@ Deno.serve(async (req) => {
   else if (!known.has(type)) type = "other";
 
   const severity = ["low", "normal", "high"].includes(String(out.severity)) ? String(out.severity) : "normal";
+  const ALLOWED_ACTIONS = ["none", "resend_confirmation", "password_reset", "reopen_chat", "human_task"];
+  let actionKind = String(out.action_kind || "none").trim();
+  if (!ALLOWED_ACTIONS.includes(actionKind)) actionKind = "none";
+  // شبكة أمان حتمية: لو الموديل مدّاش فعل مع إن الطلب واضح، السيرفر بيقرره بنفسه.
+  if (actionKind === "none") {
+    const probeText = `${rep.reason || ""} ${snap?.text || ""}`;
+    if (/(نسيت|نسيان|مش فاكر)[^\n]{0,20}(كلمة السر|الباسورد|باسورد|الرقم السري)|(كلمة السر|الباسورد|باسورد)[^\n]{0,25}(مش شغال|مش راضي|غلط|بيرفض|مش بتفتح)|مش قادر أدخل|مش عارف أدخل|الدخول بيرفض/.test(probeText)) {
+      actionKind = "password_reset";
+    } else if (/(إيميل|ايميل|بريد)[^\n]{0,20}(التأكيد|التاكيد|التفعيل)[^\n]{0,25}(مجاش|مش جاي|مش مستلم|مش واصل)|(الحساب|حسابي)[^\n]{0,15}(مش متفعل|مش مفعل|مش متأكد)/.test(probeText)) {
+      actionKind = "resend_confirmation";
+    }
+  }
   const summary = String(out.summary || "").slice(0, 200).trim();
   const action = String(out.action || "").slice(0, 200).trim();
   let reply = String(out.reply || "").trim();
@@ -296,7 +316,48 @@ Deno.serve(async (req) => {
   // لو الرد الآلي متقفل من الإعدادات: التصنيف والملخص بيفضلوا، والرد مبيتبعتش.
   if (!autoReply) { reply = ""; resolves = false; guard = "off"; }
 
+  // الأكشنز الآمنة: بقتنفذ على حساب العضو نفسه بس (إيميله هو)، ومحدودة بمرة كل ١٠ دقايق.
+  let actionDone: string | null = null;
+  if (actionKind === "resend_confirmation" || actionKind === "password_reset") {
+    try {
+      const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { data: recent } = await db.from("reports")
+        .select("id").eq("reporter_id", rep.reporter_id).eq("ai_action_done", actionKind)
+        .gte("ai_checked_at", since).limit(1);
+      if (!recent || recent.length === 0) {
+        const { data: u } = await db.auth.admin.getUserById(rep.reporter_id);
+        const email = u?.user?.email;
+        if (email) {
+          if (actionKind === "password_reset") {
+            const { error: ae } = await db.auth.resetPasswordForEmail(email);
+            if (!ae) actionDone = actionKind;
+          } else {
+            const { error: ae } = await db.auth.resend({ type: "signup", email });
+            if (!ae) actionDone = actionKind;
+          }
+        }
+      }
+    } catch { /* لو الإيميل وقع، الرد بيقول للعضو يكتب تاني */ }
+  }
+  // لو الفعل فشل (مثلاً بريد مش صالح)، ممنوع الرد يقول إننا بعتنا حاجة.
+  if (!actionDone && (actionKind === "password_reset" || actionKind === "resend_confirmation")) {
+    if (/(هنبعت|بعتنالك|هيوصلك|هنرسل|هيتبعت|بعتلك)/.test(reply)) {
+      reply = actionKind === "password_reset"
+        ? "تقدر تعيد كلمة السر من صفحة الدخول: دوس «نسيت كلمة السر»، واكتب بريدك، وهيوصلك رابط عليه."
+        : "اتأكد من بريدك ومجلد الرسايل المزعجة، وفعّل الحساب من رابط التأكيد. لو مجاش، اكتب لنا هنا تاني.";
+      guard = guard === "ok" ? "action_failed" : guard;
+    }
+  }
+  if (actionDone === "password_reset") {
+    reply = (reply ? reply + "\n" : "") + "بعتلك على بريدك المسجل رابط تعيد بيه كلمة السر.";
+    resolves = false;
+  } else if (actionDone === "resend_confirmation") {
+    reply = (reply ? reply + "\n" : "") + "بعتلك تاني إيميل التأكيد على بريدك المسجل.";
+    resolves = false;
+  }
+
   await db.from("reports").update({
+    ai_action_done: actionDone,
     ai_type: type,
     ai_severity: severity,
     ai_summary: summary,
@@ -332,5 +393,5 @@ Deno.serve(async (req) => {
     );
   }
 
-  return json({ ok: true, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, history_chars: history.length, redacted: doRedact });
+  return json({ ok: true, action_kind: actionKind, action_done: actionDone, type, severity, summary, action, reply, resolves, needs_human: needsHuman, guard, serious, auto_reply: autoReply, delivered, model: used, vision: !!imgPath, kb_chars: kb.length, history_chars: history.length, redacted: doRedact });
 });
