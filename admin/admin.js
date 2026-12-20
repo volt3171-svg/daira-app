@@ -171,9 +171,26 @@ function paint() {
     .catch(e => { console.error(e); m.innerHTML = '<p class="err">حصل خطأ وأنا بجيب البيانات. جرّب تحدّث الصفحة.</p>'; });
 }
 
+let repTimer = null, lastRepCount = null;
+function startReportWatch() {
+  if (repTimer) return;
+  repTimer = setInterval(async () => {
+    try {
+      const n = Number(await rpc('admin_new_reports_count')) || 0;
+      if (lastRepCount !== null && n > lastRepCount) {
+        const body = 'عندك ' + n + ' بلاغ محتاج مراجعة';
+        if (window.Notification && Notification.permission === 'granted') new Notification('دايرة · بلاغ جديد', { body });
+        toast(body);
+      }
+      lastRepCount = n;
+    } catch {}
+  }, 60000);
+}
+
 async function render() {
   if (!tok) return loginView();
   if (!user) { try { user = await api('GET', '/me'); } catch { return loginView(); } }
+  startReportWatch();
   if (!NAV.includes(page) && !views[page]) page = 'dash';
   root.innerHTML = `<div class="app">
     <aside class="side">
@@ -789,6 +806,13 @@ views.dash = async function (m) {
   rpc('admin_list_mentors').then(r => badge('b-men', (r || []).filter(x => x.status === 'pending').length)).catch(() => {});
   rpc('admin_est_list', { p_status: 'pending' }).then(r => badge('b-est', (r || []).length)).catch(() => {});
   rpc('admin_new_reports_count').then(n => badge('b-rep', Number(n) || 0)).catch(() => {});
+  if (window.Notification && Notification.permission === 'default') {
+    const b = document.createElement('button');
+    b.className = 'rowcard';
+    b.innerHTML = '<div class="nm">فعّل إشعارات البلاغات<small>إشعار على الجهاز أول ما بلاغ جديد يوصل</small></div><span class="chev">‹</span>';
+    b.onclick = () => Notification.requestPermission().then(() => b.remove());
+    document.querySelector('.acts')?.after(b);
+  }
   try {
     const s = await api('GET', '/stats');
     document.getElementById('dstats').innerHTML = [['المستخدمين', s.users], ['الرسايل', s.messages], ['المجموعات', s.groups], ['بلاغات مفتوحة', s.open_reports]]
