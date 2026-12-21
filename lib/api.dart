@@ -19,6 +19,16 @@ const String kSupabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue:
 const String kSupabaseKey = String.fromEnvironment('SUPABASE_KEY', defaultValue: 'CHANGE-ME');
 bool get kConfigured => !kSupabaseUrl.contains('CHANGE-ME') && !kSupabaseKey.contains('CHANGE-ME');
 
+/// نوع شارة التوثيق من صف بروفايل: owner / verified / فاضي.
+String _vkind(dynamic p) {
+  if (p is! Map) return '';
+  final k = '${p['verified_kind'] ?? ''}'.trim().toLowerCase();
+  if (k == 'owner' || k == 'verified') return k;
+  final v = p['verified'];
+  if (v == true || v == 'true' || v == 1) return 'verified';
+  return '';
+}
+
 class ApiError implements Exception {
   final String code;
   ApiError(this.code);
@@ -113,7 +123,7 @@ class Api {
   Future<void> _loadPeople(Iterable<String> ids) async {
     final miss = ids.where((i) => !_people.containsKey(i)).toSet().toList();
     if (miss.isEmpty) return;
-    final r = await sb.from('public_profiles').select('id,name,photo').inFilter('id', miss);
+    final r = await sb.from('public_profiles').select('id,name,photo,verified,verified_kind').inFilter('id', miss);
     for (final p in r) { _people[p['id']] = Map<String, dynamic>.from(p); }
   }
 
@@ -124,6 +134,7 @@ class Api {
       final p = _people[m['sender_id']];
       m['sender_name'] = p?['name'] ?? '?';
       m['sender_photo'] = p?['photo'];
+      m['sender_verified'] = _vkind(p);
       final raw = m['message_reactions'];
       m['rx'] = rxCounts(raw);
       m['my_rx'] = rxMine(raw, uid);
@@ -184,7 +195,7 @@ class Api {
   }
 
   Future<Map<String, dynamic>> me() async {
-    final p = await _run(() => sb.from('profiles').select('id,name,bio,city,school,photo,points,role,phone,email,username').eq('id', uid!).single());
+    final p = await _run(() => sb.from('profiles').select('id,name,bio,city,school,photo,points,role,phone,email,username,verified,verified_kind').eq('id', uid!).single());
     return Map<String, dynamic>.from(p);
   }
 
@@ -957,7 +968,7 @@ class Api {
 
   Future<List<Map<String, dynamic>>> messages(int convId, {int? before, int limit = 40}) async {
     var q = sb.from('messages')
-        .select('*, sender:profiles!sender_id(name, username, plan), message_reactions(emoji, user_id)')
+        .select('*, sender:profiles!sender_id(name, username, plan, verified, verified_kind), message_reactions(emoji, user_id)')
         .eq('conv_id', convId).eq('deleted', false);
     if (before != null) q = q.lt('id', before);
     List<dynamic> r;
@@ -966,7 +977,7 @@ class Api {
     } catch (_) {
       // لو العلاقة مع message_reactions مش متاحة لأي سبب، الشات مايقفش: نجيب الرسايل لوحدها.
       final plain = sb.from('messages')
-          .select('*, sender:profiles!sender_id(name, username, plan)')
+          .select('*, sender:profiles!sender_id(name, username, plan, verified, verified_kind)')
           .eq('conv_id', convId).eq('deleted', false);
       final q2 = before != null ? plain.lt('id', before) : plain;
       r = await q2.order('id', ascending: false).limit(limit) as List;
@@ -974,7 +985,7 @@ class Api {
     final list = r.map((e) {
       final m = Map<String, dynamic>.from(e as Map);
       final snd = m['sender'];
-      if (snd is Map) m['sender_plan'] = '${snd['plan'] ?? 'free'}';
+      if (snd is Map) { m['sender_plan'] = '${snd['plan'] ?? 'free'}'; m['sender_verified'] = _vkind(snd); }
       final raw = m['message_reactions'];
       m['rx'] = rxCounts(raw);
       m['my_rx'] = rxMine(raw, uid);

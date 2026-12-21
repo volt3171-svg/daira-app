@@ -657,6 +657,74 @@ class PlanBadge extends StatelessWidget {
   }
 }
 
+/// شارة التوثيق: نجمة-سيل فيها علامة صح. دهبي #E9A93B للمالك، نعناعي #37D8A0 للموثق،
+/// من غير أي توهج أو هالة حواليها.
+String verifiedKindOf(dynamic p) {
+  if (p is! Map) return '';
+  final k = '${p['verified_kind'] ?? ''}'.trim().toLowerCase();
+  if (k == 'owner' || k == 'verified') return k;
+  final v = p['verified'];
+  if (v == true || v == 'true' || v == 1) return 'verified';
+  return '';
+}
+
+/// اسم وتحته/جنبه شارة التوثيق لو الحساب موثّق.
+Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
+    int maxLines = 1, TextAlign? align}) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
+      VerifiedBadge(kind: kind, size: badge),
+    ]);
+
+class VerifiedBadge extends StatelessWidget {
+  final String kind;
+  final double size;
+  const VerifiedBadge({super.key, required this.kind, this.size = 15});
+  @override
+  Widget build(BuildContext context) {
+    final k = kind.trim().toLowerCase();
+    if (k != 'owner' && k != 'verified') return const SizedBox.shrink();
+    final c = k == 'owner' ? const Color(0xFFE9A93B) : const Color(0xFF37D8A0);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: SizedBox(width: size, height: size, child: CustomPaint(painter: _SealPainter(c))),
+    );
+  }
+}
+
+/// يرسم السيل: دايرة بحواف مموّجة (١٠ فصوص) وعلامة صح في النص.
+class _SealPainter extends CustomPainter {
+  final Color color;
+  _SealPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final cx = w / 2, cy = h / 2;
+    const lobes = 12;
+    final ring = w * 0.355;
+    final bump = w * 0.115;
+    final paint = Paint()..color = color..isAntiAlias = true;
+    // سيل مموّج: دايرة في النص وحواليها ١٢ كرة صغيرة، الاتحاد بيدي الحواف المدوّرة.
+    canvas.drawCircle(Offset(cx, cy), w * 0.40, paint);
+    for (var i = 0; i < lobes; i++) {
+      final a = 2 * math.pi * i / lobes - math.pi / 2;
+      canvas.drawCircle(Offset(cx + ring * math.cos(a), cy + ring * math.sin(a)), bump, paint);
+    }
+    final check = Path()
+      ..moveTo(w * 0.29, h * 0.53)
+      ..lineTo(w * 0.43, h * 0.67)
+      ..lineTo(w * 0.72, h * 0.36);
+    canvas.drawPath(check, Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.135
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true);
+  }
+  @override
+  bool shouldRepaint(covariant _SealPainter old) => old.color != color;
+}
+
 class Avatar extends StatelessWidget {
   final String? photo;
   final String name;
@@ -895,7 +963,9 @@ class DairaAvatar extends StatelessWidget {
   final String name;
   final double size;
   final String? frame;
-  const DairaAvatar({super.key, this.photo, required this.name, this.size = 95, this.frame});
+  /// بديل للصورة نفسها (بيتستخدم في الاختبارات عشان نرسم صورة حقيقية).
+  final Widget? photoWidget;
+  const DairaAvatar({super.key, this.photo, required this.name, this.size = 95, this.frame, this.photoWidget});
   @override
   Widget build(BuildContext context) {
     // الحلقة لازقة في الصورة: فاصل صغير واحد حواليها على نفس المسافة في كل الاتجاهات،
@@ -905,10 +975,12 @@ class DairaAvatar extends StatelessWidget {
     final midR = size / 2 + gap + stroke / 2;
     final dotR = math.max(5.0, size * 0.055);
     final box = 2 * (midR + dotR) + 4;
-    return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
+    // الترتيب هو الإصلاح: الصورة، بعدها الإطار، والنقطة آخر حاجة بتترسم فوق الاتنين.
+    // مفيش أي clip على الستاك، فالنقطة بتطلع دايرة كاملة مهما كانت الصورة أو الإطار.
+    return SizedBox(width: box, height: box, child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
       Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR, stroke: stroke))),
-      FramedAvatar(photo: photo, name: name, size: size, frame: frame),
-      // النقطة فوق الصورة والإطار مع بعض: بترسم بعدهم عشان متتغطاش.
+      photoWidget ?? FramedAvatar(photo: photo, name: name, size: size, frame: frame),
+      // النقطة آخر عنصر في الشجرة: فوق الصورة وفوق الإطار وفوق أي زخرفة.
       Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _DairaDotPainter(midR: midR, dotR: dotR)))),
     ]));
   }

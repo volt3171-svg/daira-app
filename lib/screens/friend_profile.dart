@@ -103,7 +103,8 @@ class FriendProfileView extends StatelessWidget {
     return [
       Center(child: DairaAvatar(photo: u['photo'], name: name, size: 84)),
       const SizedBox(height: 12),
-      Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+      Center(child: nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', badge: 16, align: TextAlign.center,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
       if (username.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -164,7 +165,7 @@ class FriendProfileView extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', badge: 15,
                     style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                 if (username.isNotEmpty)
                   Padding(
@@ -217,7 +218,7 @@ class FriendProfileView extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', badge: 15,
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 if (username.isNotEmpty)
                   Padding(

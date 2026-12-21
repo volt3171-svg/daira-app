@@ -276,7 +276,8 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
         ...members.map((u) => ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Avatar(photo: u['photo'], name: '${u['name']}', size: 42),
-          title: Text('${u['name']}${u['id'] == s.me?['id'] ? T('you_suffix') : ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          title: nameWithBadge('${u['name']}${u['id'] == s.me?['id'] ? T('you_suffix') : ''}', kind: '${u['verified_kind'] ?? ''}',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           subtitle: u['id'] == ownerId || u['role'] == 'admin'
               ? Text(s.t(u['id'] == ownerId ? 'group_owner_label' : 'admin'), style: TextStyle(color: accentOn(context), fontSize: 12)) : null,
           trailing: admin && !changing && u['id'] != s.me?['id'] && u['id'] != ownerId && (u['role'] != 'admin' || isOwner)

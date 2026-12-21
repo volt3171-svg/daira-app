@@ -33,9 +33,7 @@ class PersonRow extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         leading: Avatar(photo: user['photo'], name: '${user['name'] ?? ''}', size: 44),
-        title: Text('${user['name'] ?? ''}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        title: nameWithBadge('${user['name'] ?? ''}', kind: '${user['verified_kind'] ?? ''}',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
         subtitle: line.isEmpty
             ? null
@@ -245,7 +243,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                         _avatar(r),
                         const SizedBox(width: 10),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${r['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          nameWithBadge('${r['name'] ?? ''}', kind: '${r['verified_kind'] ?? ''}',
                             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                           const SizedBox(height: 2),
                           Text('\u2066@${r['username'] ?? ''}\u2069', maxLines: 1, overflow: TextOverflow.ellipsis,

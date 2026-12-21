@@ -210,8 +210,11 @@ class _ChatsTab2State extends State<ChatsTab2> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15.5, fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w700, color: gone ? dim : null)),
+              Row(children: [
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15.5, fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w700, color: gone ? dim : null))),
+                VerifiedBadge(kind: '${c['verified_kind'] ?? ''}', size: 14),
+              ]),
               if (!lifted) const SizedBox(height: 3),
               if (!lifted) Row(children: [
                 if (mine) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.done_rounded, size: 14, color: dim)),

@@ -128,7 +128,7 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
             style: TextStyle(fontFamily: kHeadFont, fontSize: 12.5, fontWeight: FontWeight.w700, color: Theme.of(context).hintColor)),
       );
 
-  Widget _tile({required Widget leading, required String title, String? sub, required VoidCallback onTap}) => InkWell(
+  Widget _tile({required Widget leading, required String title, String? sub, String kind = '', required VoidCallback onTap}) => InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
@@ -138,7 +138,7 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
             const SizedBox(width: 11),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+                nameWithBadge(title, kind: kind, badge: 14, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                 if (sub != null && sub.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),
@@ -241,6 +241,7 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
                         _tile(
                           leading: Avatar(photo: u['photo'], name: '${u['name'] ?? ''}', size: 40),
                           title: '${u['name'] ?? ''}',
+                          kind: '${u['verified_kind'] ?? ''}',
                           sub: '${u['username'] == null ? '' : '@${u['username']}'}',
                           onTap: () => _openPerson(u),
                         ),

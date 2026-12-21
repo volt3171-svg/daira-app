@@ -60,7 +60,8 @@ class ProfileTab extends StatelessWidget {
                 onTap: () { final ph = '${me['photo'] ?? ''}'; if (ph.isNotEmpty) openImageViewer(context, ph, bucket: 'avatars'); },
                 child: DairaAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 95))),
             const SizedBox(height: 14),
-            Text('${me['name'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+            Center(child: nameWithBadge('${me['name'] ?? ''}', kind: '${me['verified_kind'] ?? ''}', badge: 17,
+                align: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800))),
             if (kProfileInfoDesign == 0) ...[
               if (where.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 4),

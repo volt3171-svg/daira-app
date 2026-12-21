@@ -1037,6 +1037,7 @@ class Bubble extends StatelessWidget {
             if (showName) Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: Text(m['sender_name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: accentOn(context), fontWeight: FontWeight.w700, fontSize: 12))),
+              VerifiedBadge(kind: '${m['sender_verified'] ?? ''}', size: 13),
               PlanBadge(plan: '${m['sender_plan'] ?? ''}'),
             ]),
             if (m['reply_to'] != null && m['deleted'] != true) Padding(
