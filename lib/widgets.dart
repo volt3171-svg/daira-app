@@ -672,25 +672,38 @@ String verifiedKindOf(dynamic p) {
 Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
     int maxLines = 1, TextAlign? align}) {
   final st = style ?? const TextStyle(fontSize: 15);
-  final fs = st.fontSize ?? 15;
-  // العربي والإنجليزي ليهم مقاييس خط مختلفة، فكل واحد له معامل رفع مختلف.
   final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(name);
-  final lift = fs * (arabic ? 0.27 : 0.25);
+  final dir = arabic ? TextDirection.rtl : TextDirection.ltr;
+  // قياس حقيقي للنص بخطه الحقيقي: من مقاييس السطر بنعرف البيزلاين وارتفاع الحروف،
+  // وبكده الشارة بتتمركز على وسط الحروف الظاهرة مش على صندوق السطر.
+  final tp = TextPainter(
+    text: TextSpan(text: name, style: st),
+    textDirection: dir,
+    maxLines: maxLines,
+    textAlign: align ?? TextAlign.start,
+  )..layout();
+  var lift = 0.0;
+  final lm = tp.computeLineMetrics();
+  if (lm.isNotEmpty) {
+    final m = lm.first;
+    // وسط الحروف الظاهرة ≈ البيزلاين ناقص نص ارتفاع الأسننت، ووسط الصندوق = نص ارتفاع السطر.
+    final inkCenter = m.baseline - m.ascent / 2;
+    lift = m.height / 2 - inkCenter;
+  }
   final seal = Transform.translate(
     offset: Offset(0, -lift),
     child: VerifiedBadge(kind: kind, size: badge, pad: 0),
   );
-  final label = Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st));
-  // الشارة على شمال الاسم في العربي والإنجليزي. في العربي ترتيب RTL بيحطها شمال،
-  // وفي الإنجليزي بنقدّمها قبله وبنحط المسافة بينهم.
-  final kids = arabic
-      ? <Widget>[label, Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: seal)]
-      : <Widget>[
-          seal,
-          Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(start: 4),
-              child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st))),
-        ];
-  return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: kids);
+  final label = Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st);
+  // الشارة على شمال الاسم في اللغتين، والترتيب صريح مش معتمد على اتجاه الصفحة.
+  if (arabic) {
+    return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.rtl,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [Flexible(child: label), Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: seal)]);
+  }
+  return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [seal, Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: label))]);
 }
 
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
