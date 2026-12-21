@@ -1,3 +1,4 @@
+import '../calls.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
@@ -30,6 +31,14 @@ Future<bool> openNotification(NavigatorState navigator, AppState state, Map<Stri
     page = const PeopleScreen();
   } else if (kind == 'friend_accepted' && RegExp(r'^[0-9a-f-]{36}$').hasMatch(ref)) {
     page = UserProfileScreen(userId: ref);
+  } else if (kind == 'call' && RegExp(r'^[0-9a-f-]{36}$').hasMatch(ref)) {
+    // دوس على إشعار مكالمة: بيفتح شاشة الرنين لو المكالمة لسه بترن.
+    try {
+      final row = await state.api.sb.from('calls').select().eq('id', ref).maybeSingle();
+      if (row != null && '${row['status']}' == 'ringing' && '${row['callee']}' == state.api.uid) {
+        page = IncomingCallScreen(call: Map<String, dynamic>.from(row));
+      }
+    } catch (_) {}
   }
   if (page == null || !navigator.mounted || !stillActive()) return false;
   navigator.push(MaterialPageRoute(builder: (_) => page!));

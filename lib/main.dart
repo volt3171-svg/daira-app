@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'api.dart';
+import 'calls.dart';
 import 'push.dart';
 import 'screens/auth.dart';
 import 'screens/push_permission.dart';
@@ -137,6 +138,12 @@ void main() {
       if (pushUser != null) pendingPush = null;
       pushUser = uid;
       if (uid != null) push.attach(uid);
+      // مكالمات فردية: بنسمع على صفوف المكالمات اللي بترن علينا.
+      if (uid != null) {
+        unawaited(Calls.i.listen(uid));
+      } else {
+        unawaited(Calls.i.stop());
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(processPush());

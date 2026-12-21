@@ -16,6 +16,7 @@ import '../voice_notes.dart';
 import '../room_session.dart';
 import 'voice_note_controls.dart';
 import '../widgets.dart';
+import '../calls.dart';
 import '../glass_theme.dart';
 import '../typing_bubble.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel, RealtimeChannelConfig;
@@ -580,6 +581,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (pick == 'report') reportDialog(context, s, 'message', m['id']);
   }
 
+  Future<void> _startCall(String kind) async {
+    final s = context.read<AppState>();
+    final c = widget.conv;
+    final peer = '${c['other_id'] ?? ''}';
+    if (peer.isEmpty) {
+      toast(context, 'مش عارف مين الطرف التاني');
+      return;
+    }
+    final id = await Calls.i.start(convId: (c['id'] as num).toInt(), peerId: peer, kind: kind);
+    if (id == null && mounted) toast(context, 'المكالمة مش متاحة دلوقتي');
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -613,6 +626,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 Text(c['name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: onGlass(context))),
                 if (isGroup) Text('${c['members']} ${s.t('members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, fontWeight: FontWeight.normal)),
               ])),
+              if (!isGroup) ...[
+                Tooltip(
+                  message: 'مكالمة صوتية',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: _readOnly ? null : () => _startCall('voice'),
+                    child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
+                        child: Icon(Icons.call_rounded, size: 20, color: onGlass(context))),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Tooltip(
+                  message: 'مكالمة فيديو',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: _readOnly ? null : () => _startCall('video'),
+                    child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
+                        child: Icon(Icons.videocam_rounded, size: 20, color: onGlass(context))),
+                  ),
+                ),
+              ],
               if (isGroup) ...[
                 Tooltip(
                   message: T('group_info_2'),
@@ -1019,6 +1053,9 @@ class Bubble extends StatelessWidget {
   const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact, this.onFileDownload, this.voicePlayer});
   @override
   Widget build(BuildContext context) {
+    if ('${m['event'] ?? ''}' == 'call' && m['payload'] is Map) {
+      return CallLogCard(payload: Map<String, dynamic>.from(m['payload'] as Map), mine: mine);
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     final _rx = _rxList(m, null).take(3).toList();
     final sticker = m['deleted'] == true ? '' : '${m['sticker'] ?? ''}';
