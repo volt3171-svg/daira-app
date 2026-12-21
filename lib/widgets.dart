@@ -696,7 +696,8 @@ class VerifiedBadge extends StatelessWidget {
   }
 }
 
-/// يرسم السيل: دايرة بحواف مموّجة (١٠ فصوص) وعلامة صح في النص.
+/// يرسم السيل: نجمة بعشرة أطراف مدببة، حد خارجي رفيع غامق، وحفرة خفيفة من فوق.
+/// مفيش أي توهج برّه الشكل.
 class _SealPainter extends CustomPainter {
   final Color color;
   _SealPainter(this.color);
@@ -704,22 +705,41 @@ class _SealPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final cx = w / 2, cy = h / 2;
-    const lobes = 12;
-    final ring = w * 0.355;
-    final bump = w * 0.115;
-    final paint = Paint()..color = color..isAntiAlias = true;
-    // سيل مموّج: دايرة في النص وحواليها ١٢ كرة صغيرة، الاتحاد بيدي الحواف المدوّرة.
-    canvas.drawCircle(Offset(cx, cy), w * 0.40, paint);
-    for (var i = 0; i < lobes; i++) {
-      final a = 2 * math.pi * i / lobes - math.pi / 2;
-      canvas.drawCircle(Offset(cx + ring * math.cos(a), cy + ring * math.sin(a)), bump, paint);
+    const pts = 10;
+    final rOut = w * 0.47, rIn = w * 0.385;
+    final shape = Path();
+    for (var i = 0; i < pts * 2; i++) {
+      final r = i.isEven ? rOut : rIn;
+      final a = -math.pi / 2 + i * math.pi / pts;
+      final x = cx + r * math.cos(a), y = cy + r * math.sin(a);
+      if (i == 0) { shape.moveTo(x, y); } else { shape.lineTo(x, y); }
     }
+    shape.close();
+    // التعبئة
+    canvas.drawPath(shape, Paint()..color = color..isAntiAlias = true);
+    // حفرة خفيفة: حد أبيض شفاف جوّه الشكل من فوق (بيتقص على الشكل)
+    canvas.save();
+    canvas.clipPath(shape);
+    canvas.drawPath(shape, Paint()
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.10
+      ..isAntiAlias = true);
+    canvas.restore();
+    // حد خارجي رفيع غامق يفصلها عن الخلفية
+    canvas.drawPath(shape, Paint()
+      ..color = const Color(0xFF0B1116).withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.9, w * 0.06)
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true);
+    // علامة الصح غامقة
     final check = Path()
-      ..moveTo(w * 0.29, h * 0.53)
-      ..lineTo(w * 0.43, h * 0.67)
-      ..lineTo(w * 0.72, h * 0.36);
+      ..moveTo(w * 0.30, h * 0.52)
+      ..lineTo(w * 0.44, h * 0.66)
+      ..lineTo(w * 0.71, h * 0.36);
     canvas.drawPath(check, Paint()
-      ..color = Colors.white
+      ..color = const Color(0xFF1B1405)
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.135
       ..strokeCap = StrokeCap.round
