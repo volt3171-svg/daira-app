@@ -1339,7 +1339,7 @@ class _WallpaperPainter extends CustomPainter {
 }
 
 
-/// مساعد دايرة جوه الجروب: مدفوع. السيرفر هو اللي بيقول مسموح ولا لأ، ولو مش مسموح بنعرض عرض هادي.
+/// مساعد دايرا جوه الجروب: مدفوع. السيرفر هو اللي بيقول مسموح ولا لأ، ولو مش مسموح بنعرض عرض هادي.
 Future<void> openGroupAssistant(BuildContext c) async {
   final s = c.read<AppState>();
   var allowed = false;

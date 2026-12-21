@@ -6,7 +6,7 @@ const kGoogleRedirect = 'com.daira.app://login-callback';
 
 /// زرار «التسجيل بحساب جوجل».
 ///
-/// علامة جوجل الرسمية جوه دايرة بيضا، والزرار بنفس شكل وحواف أزرار التطبيق
+/// علامة جوجل الرسمية جوه دايرا بيضا، والزرار بنفس شكل وحواف أزرار التطبيق
 /// التانية، عشان يبان جزء من الشاشة ومش زرار غريب.
 class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({super.key, this.onPressed});

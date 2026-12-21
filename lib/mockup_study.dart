@@ -231,7 +231,7 @@ class MockHomeWithSection extends StatelessWidget {
             const SizedBox(width: 10),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('إزيك يا عبدالرحمن', style: s.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              const Text('دايرة · المحلة الكبرى', style: TextStyle(fontSize: 11.5, color: Colors.white54)),
+              const Text('دايرا · المحلة الكبرى', style: TextStyle(fontSize: 11.5, color: Colors.white54)),
             ]),
             const Spacer(),
             Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 22),

@@ -11,7 +11,7 @@ import 'challenges.dart';
 import 'ai.dart';
 import 'study_rooms.dart';
 
-/// المذاكرة: تايمر على شكل دايرة، إحصائيات النهاردة وآخر ٧ أيام، مساعد المذاكرة، وأماكن المذاكرة.
+/// المذاكرة: تايمر على شكل دايرا، إحصائيات النهاردة وآخر ٧ أيام، مساعد المذاكرة، وأماكن المذاكرة.
 class StudyTab extends StatefulWidget {
   const StudyTab({super.key});
   @override
@@ -140,7 +140,7 @@ class StudyView extends StatelessWidget {
     return h > 0 ? '${p(h)}:${p(m)}:${p(sec)}' : '${p(m)}:${p(sec)}';
   }
 
-  /// الدايرة بتلف كل ساعة كاملة لأن مفيش مدة جلسة متفق عليها في السيرفر.
+  /// الدايرا بتلف كل ساعة كاملة لأن مفيش مدة جلسة متفق عليها في السيرفر.
   double get _ringFraction => running ? (elapsed % 3600) / 3600.0 : 0.0;
 
   String _dur(int m, AppState s) {
@@ -208,7 +208,7 @@ class StudyView extends StatelessWidget {
       shape: const CircleBorder(side: BorderSide(color: Color(0x22FFFFFF))),
     ));
 
-  /// زر التشغيل/الإيقاف: دايرة ٧٢، وتوهج ناعم متساوي حوالين الدايرة من كل ناحية.
+  /// زر التشغيل/الإيقاف: دايرا ٧٢، وتوهج ناعم متساوي حوالين الدايرا من كل ناحية.
   Widget _bigBtn(AppState s) => Container(
     width: 72, height: 72,
     decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
@@ -311,7 +311,7 @@ class StudyView extends StatelessWidget {
     ]));
 }
 
-/// دايرة التايمر: قوس نعناعي بيتحرك مع الوقت ونقطة في آخره.
+/// دايرا التايمر: قوس نعناعي بيتحرك مع الوقت ونقطة في آخره.
 class _RingPainter extends CustomPainter {
   final double fraction;
   final Color track, fill, dot;

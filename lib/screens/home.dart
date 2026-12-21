@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// زر مساعد دايرة العايم على الرئيسية: مربع جلي أخضر والعلامة في نصه.
+/// زر مساعد دايرا العايم على الرئيسية: مربع جلي أخضر والعلامة في نصه.
 /// بيتط مع الضغط، بيتمطط ويميل مع السحب، وبيرجع بسبرينج. الضغطة بتفتح الشات.
 class AssistantButton extends StatelessWidget {
   const AssistantButton({super.key});

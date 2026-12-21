@@ -167,7 +167,7 @@ class ProfileTab extends StatelessWidget {
     }
   }
 
-  /// زرار دايرة صغير تحت البايو.
+  /// زرار دايرا صغير تحت البايو.
   Widget _action(BuildContext c, IconData i, String label, VoidCallback onTap) => InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -178,7 +178,7 @@ class ProfileTab extends StatelessWidget {
           Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
         ]));
 
-  /// دايرة صغيرة للأقسام السريعة تحت الأرقام.
+  /// دايرا صغيرة للأقسام السريعة تحت الأرقام.
   Widget _circle(BuildContext c, IconData i, String label, VoidCallback onTap) => Expanded(child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -190,7 +190,7 @@ class ProfileTab extends StatelessWidget {
               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
         ])));
 
-  /// كارت دايرة Plus.
+  /// كارت دايرا Plus.
   Widget _plusCard(BuildContext c) => InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const PlusScreen())),

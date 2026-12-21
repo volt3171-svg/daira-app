@@ -77,7 +77,7 @@ class ToastDesign extends StatelessWidget {
         ],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        // علامة الصح لوحدها، من غير أي دايرة وراها.
+        // علامة الصح لوحدها، من غير أي دايرا وراها.
         if (kind == ToastKind.done)
           _CheckMark(shape: kCheckShape, color: a)
         else
@@ -204,7 +204,7 @@ class _CountdownState extends State<_Countdown> with SingleTickerProviderStateMi
 }
 
 
-/// علامة الصح: شكلين للاختيار بينهم، الاتنين من غير دايرة.
+/// علامة الصح: شكلين للاختيار بينهم، الاتنين من غير دايرا.
 class _CheckMark extends StatelessWidget {
   final int shape;
   final Color color;

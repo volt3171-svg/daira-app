@@ -144,7 +144,7 @@ class SettingsV2 extends StatelessWidget {
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen()))),
         link(T('contact_us'), null,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContactScreen()))),
-        link(T('licenses'), null, () => showLicensePage(context: context, applicationName: 'دايرة', applicationVersion: '1.0.0')),
+        link(T('licenses'), null, () => showLicensePage(context: context, applicationName: 'دايرا', applicationVersion: '1.0.0')),
         ])),
         SizedBox(height: 28),
         InkWell(
@@ -256,7 +256,7 @@ class _ContactCard extends StatelessWidget {
   }
 }
 
-/// علامة الإنستجرام (المربع المدور والدايرة والنقطة) مرسومة بنفس مقاس ولون أيقونة الإيميل.
+/// علامة الإنستجرام (المربع المدور والدايرا والنقطة) مرسومة بنفس مقاس ولون أيقونة الإيميل.
 class _InstagramGlyph extends StatelessWidget {
   const _InstagramGlyph({required this.color});
   final Color color;

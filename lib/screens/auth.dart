@@ -274,7 +274,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
 
 
 
-/// شعار دايرة: حلقة كريمي مفتوحة، دايرة مينت في النص، ونقطة دهبي.
+/// شعار دايرا: حلقة كريمي مفتوحة، دايرا مينت في النص، ونقطة دهبي.
 class DairaMark extends StatelessWidget {
   const DairaMark({super.key, this.size = 90});
   final double size;

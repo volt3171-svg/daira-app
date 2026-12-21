@@ -435,7 +435,7 @@ class GlassPillButton extends StatelessWidget {
   }
 }
 
-/// زر أيقونة دايرة (زي زر الإرسال). في الوضع العادي لون مصمت، وفي وضع الزجاج
+/// زر أيقونة دايرا (زي زر الإرسال). في الوضع العادي لون مصمت، وفي وضع الزجاج
 /// سطح زجاجي شفاف بحد فاتح والأيقونة غامقة.
 /// زرار الإرسال: الطيارة بتطير وتختفي وبعد ١.٦ ثانية ترجع. مفيش أي كلام على الزرار،
 /// الحركة نفسها هي اللي بتقول إن الرسالة اتبعتت.
@@ -526,7 +526,7 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
         final dim = widget.inactiveColor ?? Colors.white.withValues(alpha: 0.08);
         final ink = on ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
         const shape = CircleBorder();
-        // الطيارة لازم تطلع بره دايرة الزرار، فالقص على الخلفية بس.
+        // الطيارة لازم تطلع بره دايرا الزرار، فالقص على الخلفية بس.
         return SizedBox(width: widget.size, height: widget.size, child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(child: Material(
             color: on ? kPrimary : dim,
@@ -548,7 +548,7 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
     if (t < 560) {
       final p = _out.transform((t / 560).clamp(0.0, 1.0));
       // في اتجاهها هي (سهم الطيارة): تطلع فوق-يمين وتخرج بره الزرار،
-      // والفيد يبدأ بدري عشان تختفي بالتدريج وهي طالعة مش جوه الدايرة.
+      // والفيد يبدأ بدري عشان تختفي بالتدريج وهي طالعة مش جوه الدايرا.
       tx = _kf(p, const [0, 22, 96]);
       ty = _kf(p, const [0, -8, -60]);
       rot = _kf(p, const [0, 6, -16]) * math.pi / 180;
@@ -684,7 +684,7 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
 /// كل عدّاد في التطبيق (شات، تاب بار، إشعارات، جروبات) بيستخدم ده.
 const Color kCountRed = Color(0xFFE2445C);
 
-/// أزرق التطبيق: نفس أزرق دايرة الحرف الافتراضية في الأفاتار.
+/// أزرق التطبيق: نفس أزرق دايرا الحرف الافتراضية في الأفاتار.
 const Color kBrandBlue = Color(0xFF3B82F6);
 
 class CountBadge extends StatelessWidget {
@@ -714,7 +714,7 @@ class VerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = kind.trim().toLowerCase();
     if (k != 'owner' && k != 'verified') return const SizedBox.shrink();
-    // أزرق التطبيق نفسه (أزرق دايرة الحرف الافتراضية) للموثّق، والدهبي للمالك.
+    // أزرق التطبيق نفسه (أزرق دايرا الحرف الافتراضية) للموثّق، والدهبي للمالك.
     final c = k == 'owner' ? const Color(0xFFE9A93B) : kBrandBlue;
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 5),
@@ -1012,7 +1012,7 @@ class DairaAvatar extends StatelessWidget {
     final dotR = math.max(5.0, size * 0.055);
     final box = 2 * (midR + dotR) + 4;
     // الترتيب هو الإصلاح: الصورة، بعدها الإطار، والنقطة آخر حاجة بتترسم فوق الاتنين.
-    // مفيش أي clip على الستاك، فالنقطة بتطلع دايرة كاملة مهما كانت الصورة أو الإطار.
+    // مفيش أي clip على الستاك، فالنقطة بتطلع دايرا كاملة مهما كانت الصورة أو الإطار.
     return SizedBox(width: box, height: box, child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
       Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR, stroke: stroke))),
       photoWidget ?? FramedAvatar(photo: photo, name: name, size: size, frame: frame),
@@ -1120,7 +1120,7 @@ class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStat
         height: DairaNavBar.height,
         child: LayoutBuilder(builder: (c, cons) {
           final slot = cons.maxWidth / widget.items.length;
-          // دايرة صغيرة حوالين الأيقونة المختارة بس.
+          // دايرا صغيرة حوالين الأيقونة المختارة بس.
           final pillW = DairaNavBar.pillW;
           return AnimatedBuilder(
             animation: _c,
@@ -1886,7 +1886,7 @@ class _AppBgPainter extends CustomPainter {
     final box = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.05);
     // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
     // وبيبان كأنه كارت مقطوع ورا شريط التابات.
-    // مفيش دايرة زخرفية تحت: كانت بتترسم ورا شريط التابات.
+    // مفيش دايرا زخرفية تحت: كانت بتترسم ورا شريط التابات.
     void star(Offset p, double r, Color col) {
       final path = Path()
         ..moveTo(p.dx, p.dy - r)..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
@@ -3127,7 +3127,7 @@ String fileSizeText(num? bytes) {
   return '${(b / (1024 * 1024)).toStringAsFixed(1)} ${T('w_mb')}';
 }
 
-/// زرار تنزيل الملف زي الريفيرنس بالظبط: بيل «تنزيل» بيتحوّل لدايرة صغيرة
+/// زرار تنزيل الملف زي الريفيرنس بالظبط: بيل «تنزيل» بيتحوّل لدايرا صغيرة
 /// فيها رينج بروجرس بيمتلي، ولما يخلص بيبقى أخضر وعلامة صح، وبعد ١٧٠٠ms يرجع.
 class DownloadPill extends StatefulWidget {
   const DownloadPill({super.key, required this.onDownload, this.label = ''});
@@ -3375,7 +3375,7 @@ class FileBlock extends StatelessWidget {
               ]),
             ])),
             const SizedBox(width: 6),
-            // مكان الزرار ثابت بعرضه الكامل، فالاسم مايتحركش وهو بيتحوّل دايرة.
+            // مكان الزرار ثابت بعرضه الكامل، فالاسم مايتحركش وهو بيتحوّل دايرا.
             SizedBox(width: 78, child: Align(alignment: AlignmentDirectional.centerEnd,
               child: DownloadPill(onDownload: onDownload, label: label))),
           ]),

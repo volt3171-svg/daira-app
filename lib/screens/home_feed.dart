@@ -357,7 +357,7 @@ class HomeSearchBar extends StatelessWidget {
   }
 }
 
-/// دايرة من الخمس اللي تحت البحث: أيقونة في دايرة والاسم تحتها.
+/// دايرا من الخمس اللي تحت البحث: أيقونة في دايرا والاسم تحتها.
 class _HomeCircle extends StatelessWidget {
   final IconData icon;
   final String label;

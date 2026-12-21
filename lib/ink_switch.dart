@@ -145,7 +145,7 @@ class _InkPainter extends CustomPainter {
     // المسار في وضع السكون: حبر بشفافية 11%
     canvas.drawRRect(track, Paint()..color = ink.withValues(alpha: 0.11));
 
-    // التعبئة: دايرة بتكبر من الشمال لما بيتشغّل، وبتصغر ناحية اليمين لما بيتطفي
+    // التعبئة: دايرا بتكبر من الشمال لما بيتشغّل، وبتصغر ناحية اليمين لما بيتطفي
     double radius = 0, cx = 23;
     if (turningOn) {
       final e = _easeFillOn.transform(p);
