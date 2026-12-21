@@ -47,7 +47,6 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool connecting = true;
   bool muted = false;
   String? err;
-  bool proOnly = false;
   EventsListener<RoomEvent>? _events;
   Timer? _poll;
   Map<String, dynamic> _detail = const {};
@@ -132,7 +131,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   /// مفيش رجوع لجيتسي خالص: أي مشكلة بتظهر على شاشتنا وبزرار حاول تاني.
   Future<void> _start() async {
     final s = context.read<AppState>();
-    if (mounted) setState(() { connecting = true; err = null; proOnly = false; });
+    if (mounted) setState(() { connecting = true; err = null; });
     try {
       final cfg = await s.api.voiceConfig();
       if (cfg['live'] != true) {
@@ -154,10 +153,6 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     final tok = await s.api.voiceToken(widget.roomId);
     if (!mounted) return;
     final e = '${tok['error'] ?? ''}';
-    if (e == 'plan_required') {
-      setState(() { connecting = false; proOnly = true; });
-      return;
-    }
     if (e == 'not_member') {
       setState(() { connecting = false; err = s.t('voice_fail_member'); });
       return;
@@ -344,20 +339,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    if (proOnly) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.mic_off_rounded, size: 40, color: accentOn(context)),
-          const SizedBox(height: 14),
-          Text(s.t('voice_pro_only'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          Text(s.t('voice_pro_hint'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Theme.of(context).hintColor)),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.t('ok'))),
-        ]))),
-      );
-    }
+
     if (err != null) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
