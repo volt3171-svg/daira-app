@@ -670,10 +670,15 @@ String verifiedKindOf(dynamic p) {
 
 /// اسم وتحته/جنبه شارة التوثيق لو الحساب موثّق.
 Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
-    int maxLines = 1, TextAlign? align}) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
-      VerifiedBadge(kind: kind, size: badge),
-    ]);
+    int maxLines = 1, TextAlign? align}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
+        // الشارة بتقعد فوق مع أول سطر الاسم (زي سوبرسكريبت)، مش على قاعدته.
+        Padding(padding: EdgeInsetsDirectional.only(start: 4, top: (style?.fontSize ?? 15) * 0.06),
+            child: VerifiedBadge(kind: kind, size: badge)),
+      ]);
 
 class VerifiedBadge extends StatelessWidget {
   final String kind;
