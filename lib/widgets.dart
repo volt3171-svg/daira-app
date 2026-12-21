@@ -750,13 +750,13 @@ class _SealPainter extends CustomPainter {
     canvas.drawPath(shape, Paint()..color = color..isAntiAlias = true);
     // علامة الصح: تخينة وواسعة على عرض النجمة، بزوايا حادة ولون غامق.
     final check = Path()
-      ..moveTo(w * 0.31, h * 0.52)
-      ..lineTo(w * 0.44, h * 0.67)
-      ..lineTo(w * 0.70, h * 0.37);
+      ..moveTo(w * 0.34, h * 0.50)
+      ..lineTo(w * 0.45, h * 0.62)
+      ..lineTo(w * 0.65, h * 0.40);
     canvas.drawPath(check, Paint()
       ..color = const Color(0xFF0F172A)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.14
+      ..strokeWidth = w * 0.19
       ..strokeCap = StrokeCap.square
       ..strokeJoin = StrokeJoin.miter
       ..isAntiAlias = true);
