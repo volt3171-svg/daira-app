@@ -670,19 +670,25 @@ String verifiedKindOf(dynamic p) {
 
 /// اسم وتحته/جنبه شارة التوثيق لو الحساب موثّق.
 Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
-    int maxLines = 1, TextAlign? align}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      // الشارة على مستوى الاسم نفسه: متمركزة رأسياً مع سطر الاسم، مش سوبرسكريبت فوق.
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
-        // المسافة الأفقية 4 بالظبط. والشارة بتترفع بـ Transform (مش padding)
-        // عشان تتمركز على ارتفاع حروف الاسم بالظبط مش على صندوق السطر.
-        Transform.translate(
-          offset: Offset(0, -(style?.fontSize ?? 15) * 0.16),
-          child: VerifiedBadge(kind: kind, size: badge),
-        ),
-      ]);
+    int maxLines = 1, TextAlign? align}) {
+  final st = style ?? const TextStyle(fontSize: 15);
+  final fs = st.fontSize ?? 15;
+  // العربي والإنجليزي ليهم مقاييس خط مختلفة، فكل واحد له معامل رفع مختلف
+  // عشان الشارة تتمركز على ارتفاع الاسم في اللغتين.
+  final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(name);
+  final lift = fs * (arabic ? 0.27 : 0.48);
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st)),
+      Transform.translate(
+        offset: Offset(0, -lift),
+        child: VerifiedBadge(kind: kind, size: badge),
+      ),
+    ],
+  );
+}
 
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
 /// كل عدّاد في التطبيق (شات، تاب بار، إشعارات، جروبات) بيستخدم ده.
