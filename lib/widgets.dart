@@ -657,7 +657,7 @@ class PlanBadge extends StatelessWidget {
   }
 }
 
-/// شارة التوثيق: نجمة-سيل فيها علامة صح. دهبي #E9A93B للمالك، نعناعي #37D8A0 للموثق،
+/// شارة التوثيق: نجمة-سيل فيها علامة صح. دهبي #E9A93B للمالك، أزرق #3B82F6 للموثق،
 /// من غير أي توهج أو هالة حواليها.
 String verifiedKindOf(dynamic p) {
   if (p is! Map) return '';
@@ -683,6 +683,9 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
 /// كل عدّاد في التطبيق (شات، تاب بار، إشعارات، جروبات) بيستخدم ده.
 const Color kCountRed = Color(0xFFE2445C);
+
+/// أزرق التطبيق: نفس أزرق دايرة الحرف الافتراضية في الأفاتار.
+const Color kBrandBlue = Color(0xFF3B82F6);
 
 class CountBadge extends StatelessWidget {
   final int count;
@@ -711,7 +714,8 @@ class VerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = kind.trim().toLowerCase();
     if (k != 'owner' && k != 'verified') return const SizedBox.shrink();
-    final c = k == 'owner' ? const Color(0xFFE9A93B) : const Color(0xFF37D8A0);
+    // أزرق التطبيق نفسه (أزرق دايرة الحرف الافتراضية) للموثّق، والدهبي للمالك.
+    final c = k == 'owner' ? const Color(0xFFE9A93B) : kBrandBlue;
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 5),
       child: SizedBox(width: size, height: size, child: CustomPaint(painter: _SealPainter(c))),
