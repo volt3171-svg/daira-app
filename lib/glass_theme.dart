@@ -392,3 +392,24 @@ Widget glassSurface({required Widget child, double radius = 22, double blur = 24
         ),
       ),
     );
+
+/// دايرة زجاج شفافة لزرار (٤٢×٤٢ زي الريفيرنس). الزرار نفسه بيتحط جواها.
+Widget glassCircle({required Widget child, double size = 42, bool light = false, double blur = 18}) =>
+    SizedBox(
+      width: size,
+      height: size,
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: glassFilter(sigma: blur),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: light ? Colors.white.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.14),
+              border: Border.all(
+                  color: light ? Colors.black.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.22), width: 1),
+            ),
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    );

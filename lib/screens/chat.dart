@@ -596,7 +596,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             child: SizedBox(height: 68, child: Row(children: [
               const SizedBox(width: 6),
               InkWell(borderRadius: BorderRadius.circular(99), onTap: () => Navigator.pop(context),
-                  child: SizedBox(width: 42, height: 42, child: Icon(Icons.chevron_right_rounded, size: 24, color: onGlass(context)))),
+                  child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 42,
+                      child: Icon(Icons.chevron_right_rounded, size: 24, color: onGlass(context)))),
               const SizedBox(width: 4),
               InkWell(
                 borderRadius: BorderRadius.circular(99),
@@ -613,18 +614,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 if (isGroup) Text('${c['members']} ${s.t('members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, fontWeight: FontWeight.normal)),
               ])),
               if (isGroup) ...[
-                IconButton(
-                  tooltip: T('group_info_2'),
-                  onPressed: _openGroupInfo,
-                  icon: Icon(Icons.info_outline_rounded, size: 22, color: onGlass(context))),
-                IconButton(
-                  tooltip: T('daira_assistant'),
-                  onPressed: _readOnly ? null : () => openGroupAssistant(context),
-                  icon: Stack(clipBehavior: Clip.none, children: [
-                    Icon(Icons.auto_awesome_rounded, size: 22, color: onGlass(context)),
-                    Positioned(top: -2, left: -3, child: Container(width: 7, height: 7,
-                        decoration: const BoxDecoration(color: kPaidGold, shape: BoxShape.circle))),
-                  ]),
+                Tooltip(
+                  message: T('group_info_2'),
+                  child: InkWell(borderRadius: BorderRadius.circular(99), onTap: _openGroupInfo,
+                      child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
+                          child: Icon(Icons.info_outline_rounded, size: 20, color: onGlass(context)))),
+                ),
+                const SizedBox(width: 6),
+                Tooltip(
+                  message: T('daira_assistant'),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: _readOnly ? null : () => openGroupAssistant(context),
+                    child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
+                      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                        Icon(Icons.auto_awesome_rounded, size: 20, color: onGlass(context)),
+                        Positioned(top: -1, left: -2, child: Container(width: 7, height: 7,
+                            decoration: const BoxDecoration(color: kPaidGold, shape: BoxShape.circle))),
+                      ])),
+                  ),
                 ),
               ],
               const SizedBox(width: 6),
@@ -864,26 +872,18 @@ class ChatComposer extends StatelessWidget {
           child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Container(
-            width: 44, height: 44,
-            decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
-            child: IconButton(
-              onPressed: sending ? null : onPick,
-              padding: EdgeInsets.zero,
-              icon: Icon(Icons.attach_file_rounded, size: 21, color: Theme.of(context).hintColor),
-            ),
-          ),
+          glassCircle(light: !dark, size: 44, child: IconButton(
+            onPressed: sending ? null : onPick,
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.attach_file_rounded, size: 20, color: onGlass(context)),
+          )),
           if (onStickers != null) ...[
             const SizedBox(width: 6),
-            Container(
-              width: 44, height: 44,
-              decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
-              child: IconButton(
-                onPressed: sending ? null : onStickers,
-                padding: EdgeInsets.zero,
-                icon: Icon(Icons.emoji_emotions_outlined, size: 21, color: Theme.of(context).hintColor),
-              ),
-            ),
+            glassCircle(light: !dark, size: 44, child: IconButton(
+              onPressed: sending ? null : onStickers,
+              padding: EdgeInsets.zero,
+              icon: Icon(Icons.emoji_emotions_outlined, size: 20, color: onGlass(context)),
+            )),
           ],
           const SizedBox(width: 8),
           Expanded(child: Container(
@@ -921,16 +921,16 @@ class ChatComposer extends StatelessWidget {
                 onLongPressCancel: cancelVoice,
                 // من غير Tooltip: هو بيحطّ مستشعر ضغط مطوّل جواه وبيكسب الإيماءة
                 // فالمايك ما بيسجّلش خالص. الاسم للقارئ الشاشي في Semantics.
-                child: Semantics(label: T('voice_note_hold'), button: true, child: Container(
-                  width: 44, height: 44, decoration: BoxDecoration(color: gGlass.value ? Colors.white : kMintText, shape: BoxShape.circle),
-                  child: Icon(Icons.mic_rounded, color: gGlass.value ? kFabInk : Colors.white),
-                )),
+                child: Semantics(label: T('voice_note_hold'), button: true,
+                    child: glassCircle(light: !dark, size: 44, child: Icon(Icons.mic_rounded, size: 21, color: onGlass(context)))),
               );
-              return PlaneSendButton(
-                size: 44, iconSize: 20,
-                active: has, inactiveColor: fieldBg,
-                onSend: (sending || !has) ? null : onSend,
-              );
+              final rtl = Directionality.of(context) == TextDirection.rtl;
+              return glassCircle(light: !dark, size: 44, child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: (sending || !has) ? null : onSend,
+                child: Center(child: Transform.scale(scaleX: rtl ? -1 : 1,
+                    child: Icon(Icons.send_rounded, size: 19, color: has ? kPaidGold : Theme.of(context).hintColor))),
+              ));
             },
           ),
         ]),

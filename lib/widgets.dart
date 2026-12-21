@@ -676,7 +676,7 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
       children: [
         Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
         // الشارة بتقعد فوق مع أول سطر الاسم (زي سوبرسكريبت)، مش على قاعدته.
-        Padding(padding: EdgeInsetsDirectional.only(start: 4, top: (style?.fontSize ?? 15) * 0.06),
+        Padding(padding: EdgeInsetsDirectional.only(top: (style?.fontSize ?? 15) * 0.05),
             child: VerifiedBadge(kind: kind, size: badge)),
       ]);
 
@@ -713,7 +713,7 @@ class VerifiedBadge extends StatelessWidget {
     if (k != 'owner' && k != 'verified') return const SizedBox.shrink();
     final c = k == 'owner' ? const Color(0xFFE9A93B) : const Color(0xFF37D8A0);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 4),
+      padding: const EdgeInsetsDirectional.only(start: 5),
       child: SizedBox(width: size, height: size, child: CustomPaint(painter: _SealPainter(c))),
     );
   }
