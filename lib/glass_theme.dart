@@ -369,3 +369,26 @@ Future<T?> showGlassSheet<T>({
         : GlassPane(radius: 26, child: SizedBox(width: double.infinity, child: builder(c))),
   );
 }
+
+/// فلتر الزجاج: ضباب ٢٤ (Flutter مابيدعمش saturate جوه ImageFilter، فالضباب لوحده).
+ui.ImageFilter glassFilter({double sigma = 24}) =>
+    ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: ui.TileMode.clamp);
+
+/// خلفية زجاجية: قص + BackdropFilter + تعبئة بيضاء متدرجة وحد رفيع.
+Widget glassSurface({required Widget child, double radius = 22, double blur = 24,
+    bool light = false, double fillTop = 0.26, double fillBottom = 0.08}) => ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: glassFilter(sigma: blur),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: light
+                ? [Colors.white.withValues(alpha: 0.80), Colors.white.withValues(alpha: 0.55)]
+                : [Colors.white.withValues(alpha: fillTop), Colors.white.withValues(alpha: fillBottom)]),
+            border: Border.all(color: light ? Colors.black.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.22), width: 1),
+          ),
+          child: child,
+        ),
+      ),
+    );
