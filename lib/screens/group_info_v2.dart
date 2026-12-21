@@ -190,14 +190,14 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
               ),
               if (admin)
                 Positioned(
-                  left: 0,
-                  bottom: 0,
+                  left: 1,
+                  bottom: 1,
                   child: InkWell(
                     onTap: _pickPhoto,
                     child: Container(
-                      width: 38, height: 38,
-                      decoration: BoxDecoration(color: accentOn(context), shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 3)),
-                      child: const Icon(Icons.photo_camera_rounded, size: 18, color: kPrimary),
+                      width: 26, height: 26,
+                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2)),
+                      child: const Icon(Icons.photo_camera_rounded, size: 14, color: kPrimary),
                     ),
                   ),
                 ),
