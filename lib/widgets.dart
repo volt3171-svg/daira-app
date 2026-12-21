@@ -670,40 +670,75 @@ String verifiedKindOf(dynamic p) {
 
 /// اسم وتحته/جنبه شارة التوثيق لو الحساب موثّق.
 Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
-    int maxLines = 1, TextAlign? align}) {
-  final st = style ?? const TextStyle(fontSize: 15);
-  final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(name);
-  final dir = arabic ? TextDirection.rtl : TextDirection.ltr;
-  // قياس حقيقي للنص بخطه الحقيقي: من مقاييس السطر بنعرف البيزلاين وارتفاع الحروف،
-  // وبكده الشارة بتتمركز على وسط الحروف الظاهرة مش على صندوق السطر.
-  final tp = TextPainter(
-    text: TextSpan(text: name, style: st),
-    textDirection: dir,
-    maxLines: maxLines,
-    textAlign: align ?? TextAlign.start,
-  )..layout();
-  var lift = 0.0;
-  final lm = tp.computeLineMetrics();
-  if (lm.isNotEmpty) {
+    int maxLines = 1, TextAlign? align}) => _NameWithBadge(name: name, style: style, kind: kind,
+        badge: badge, maxLines: maxLines, align: align);
+
+class _NameWithBadge extends StatefulWidget {
+  final String name;
+  final TextStyle? style;
+  final String kind;
+  final double badge;
+  final int maxLines;
+  final TextAlign? align;
+  const _NameWithBadge({required this.name, this.style, this.kind = '', this.badge = 15,
+      this.maxLines = 1, this.align});
+
+  @override
+  State<_NameWithBadge> createState() => _NameWithBadgeState();
+}
+
+class _NameWithBadgeState extends State<_NameWithBadge> {
+  int _pass = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // على الويب الخطوط بتوصل بعد أول رسم. بنعيد القياس مرتين بعد ما تحمّل
+    // عشان المستوى ما يتحسبش على خط بديل.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _pass = 1);
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (mounted) setState(() => _pass = 2);
+      });
+    });
+  }
+
+  double _lift() {
+    final st = widget.style ?? const TextStyle(fontSize: 15);
+    final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
+    final tp = TextPainter(
+      text: TextSpan(text: widget.name, style: st),
+      textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+      maxLines: widget.maxLines,
+      textAlign: widget.align ?? TextAlign.start,
+    )..layout();
+    final lm = tp.computeLineMetrics();
+    if (lm.isEmpty) return 0;
     final m = lm.first;
-    // وسط الحروف الظاهرة ≈ البيزلاين ناقص نص ارتفاع الأسننت، ووسط الصندوق = نص ارتفاع السطر.
-    final inkCenter = m.baseline - m.ascent / 2;
-    lift = m.height / 2 - inkCenter;
+    return m.height / 2 - (m.baseline - m.ascent / 2);
   }
-  final seal = Transform.translate(
-    offset: Offset(0, -lift),
-    child: VerifiedBadge(kind: kind, size: badge, pad: 0),
-  );
-  final label = Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st);
-  // الشارة على شمال الاسم في اللغتين، والترتيب صريح مش معتمد على اتجاه الصفحة.
-  if (arabic) {
-    return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.rtl,
+
+  @override
+  Widget build(BuildContext context) {
+    final st = widget.style ?? const TextStyle(fontSize: 15);
+    final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
+    final seal = Transform.translate(
+      offset: Offset(0, -_lift()),
+      child: VerifiedBadge(kind: widget.kind, size: widget.badge, pad: 0),
+    );
+    final label = Text(widget.name, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis,
+        textAlign: widget.align, style: st);
+    // الشارة على شمال الاسم في اللغتين، والترتيب صريح مش معتمد على اتجاه الصفحة.
+    if (arabic) {
+      return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.rtl,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [Flexible(child: label), Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: seal)]);
+    }
+    return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr,
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [Flexible(child: label), Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: seal)]);
+        children: [seal, Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: label))]);
   }
-  return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [seal, Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: label))]);
 }
 
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
