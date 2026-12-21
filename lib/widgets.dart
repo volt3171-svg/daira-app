@@ -673,21 +673,24 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
     int maxLines = 1, TextAlign? align}) {
   final st = style ?? const TextStyle(fontSize: 15);
   final fs = st.fontSize ?? 15;
-  // العربي والإنجليزي ليهم مقاييس خط مختلفة، فكل واحد له معامل رفع مختلف
-  // عشان الشارة تتمركز على ارتفاع الاسم في اللغتين.
+  // العربي والإنجليزي ليهم مقاييس خط مختلفة، فكل واحد له معامل رفع مختلف.
   final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(name);
   final lift = fs * (arabic ? 0.27 : 0.25);
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st)),
-      Transform.translate(
-        offset: Offset(0, -lift),
-        child: VerifiedBadge(kind: kind, size: badge),
-      ),
-    ],
+  final seal = Transform.translate(
+    offset: Offset(0, -lift),
+    child: VerifiedBadge(kind: kind, size: badge, pad: 0),
   );
+  final label = Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st));
+  // الشارة على شمال الاسم في العربي والإنجليزي. في العربي ترتيب RTL بيحطها شمال،
+  // وفي الإنجليزي بنقدّمها قبله وبنحط المسافة بينهم.
+  final kids = arabic
+      ? <Widget>[label, Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: seal)]
+      : <Widget>[
+          seal,
+          Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(start: 4),
+              child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: st))),
+        ];
+  return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: kids);
 }
 
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
@@ -719,7 +722,9 @@ class CountBadge extends StatelessWidget {
 class VerifiedBadge extends StatelessWidget {
   final String kind;
   final double size;
-  const VerifiedBadge({super.key, required this.kind, this.size = 15});
+  /// المسافة قبل الشارة. صفر لما الشارة تتشال جنب الاسم بمسافة محسوبة من برّه.
+  final double pad;
+  const VerifiedBadge({super.key, required this.kind, this.size = 15, this.pad = 4});
   @override
   Widget build(BuildContext context) {
     final k = kind.trim().toLowerCase();
@@ -727,7 +732,7 @@ class VerifiedBadge extends StatelessWidget {
     // أزرق التطبيق نفسه (أزرق دايرا الحرف الافتراضية) للموثّق، والدهبي للمالك.
     final c = k == 'owner' ? const Color(0xFFE9A93B) : kBrandBlue;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 4),
+      padding: EdgeInsetsDirectional.only(start: pad),
       child: SizedBox(width: size, height: size, child: CustomPaint(painter: _SealPainter(c))),
     );
   }
