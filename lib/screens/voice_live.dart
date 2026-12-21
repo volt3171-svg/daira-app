@@ -788,10 +788,7 @@ class _BarButton extends StatelessWidget {
       GestureDetector(onTap: onTap, child: Container(width: size, height: size, alignment: Alignment.center,
         decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0x1AFFFFFF), border: Border.all(color: const Color(0x29FFFFFF))),
         child: Icon(icon, size: size < 54 ? 22 : 24, color: Colors.white, textDirection: TextDirection.ltr))),
-      if (badge > 0) Positioned(top: -4, right: -2, child: Container(height: 20, constraints: const BoxConstraints(minWidth: 20),
-        padding: const EdgeInsets.symmetric(horizontal: 5), alignment: Alignment.center,
-        decoration: BoxDecoration(color: _vRed, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF1B2A2A), width: 2)),
-        child: Text(_num(badge), style: const TextStyle(fontFamily: kAppFont, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0, color: Colors.white)))),
+      if (badge > 0) Positioned(top: -4, right: -2, child: CountBadge(count: badge, height: 20)),
     ]));
   }
 }

@@ -230,7 +230,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
               Text(fmtTime(last?['created_at']), style: TextStyle(fontSize: 11, color: unread > 0 ? accentOn(context) : dim)),
             ]),
             const SizedBox(height: 6),
-            unread > 0 ? Container(width: 10, height: 10, decoration: BoxDecoration(color: accentOn(context), shape: BoxShape.circle)) : const SizedBox(height: 10),
+            CountBadge(count: unread, height: 19),
           ]),
         ]),
       ),

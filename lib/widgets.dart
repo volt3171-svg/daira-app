@@ -680,6 +680,29 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
             child: VerifiedBadge(kind: kind, size: badge)),
       ]);
 
+/// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
+/// كل عدّاد في التطبيق (شات، تاب بار، إشعارات، جروبات) بيستخدم ده.
+const Color kCountRed = Color(0xFFE2445C);
+
+class CountBadge extends StatelessWidget {
+  final int count;
+  final double height;
+  const CountBadge({super.key, required this.count, this.height = 18});
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 0) return const SizedBox.shrink();
+    return Container(
+      height: height,
+      constraints: BoxConstraints(minWidth: height),
+      padding: EdgeInsets.symmetric(horizontal: height * 0.22),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: kCountRed, borderRadius: BorderRadius.circular(height / 2)),
+      child: Text(count > 99 ? '٩٩+' : arNum(count),
+          style: TextStyle(fontSize: height * 0.60, fontWeight: FontWeight.w700, color: Colors.white, height: 1.1)),
+    );
+  }
+}
+
 class VerifiedBadge extends StatelessWidget {
   final String kind;
   final double size;
@@ -717,22 +740,6 @@ class _SealPainter extends CustomPainter {
     shape.close();
     // التعبئة
     canvas.drawPath(shape, Paint()..color = color..isAntiAlias = true);
-    // حفرة خفيفة: حد أبيض شفاف جوّه الشكل من فوق (بيتقص على الشكل)
-    canvas.save();
-    canvas.clipPath(shape);
-    canvas.drawPath(shape, Paint()
-      ..color = Colors.white.withValues(alpha: 0.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.10
-      ..isAntiAlias = true);
-    canvas.restore();
-    // حد خارجي رفيع غامق يفصلها عن الخلفية
-    canvas.drawPath(shape, Paint()
-      ..color = const Color(0xFF0B1116).withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(0.9, w * 0.06)
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true);
     // علامة الصح غامقة
     final check = Path()
       ..moveTo(w * 0.30, h * 0.52)
@@ -1140,7 +1147,12 @@ class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStat
     final sel = i == widget.index;
     final it = widget.items[i];
     Widget icon = Icon(sel ? it.selectedIcon : it.icon, size: 24, color: sel ? const Color(0xFF0B0E13) : idle);
-    if (it.badge > 0) icon = Badge(label: Text(arNum(it.badge)), child: icon);
+    if (it.badge > 0) {
+      icon = Stack(clipBehavior: Clip.none, children: [
+        icon,
+        PositionedDirectional(top: -6, start: -10, child: CountBadge(count: it.badge, height: 17)),
+      ]);
+    }
     return InkWell(
       onTap: () => widget.onSelect(i),
       splashColor: Colors.transparent,
@@ -2812,21 +2824,7 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
                               PositionedDirectional(
                                 start: _centres[i] + GlassTabBar.badgeOffsetX,
                                 top: GlassTabBar.itemInset + GlassTabBar.badgeOffsetY,
-                                child: Container(
-                                  height: GlassTabBar.badgeHeight,
-                                  constraints: const BoxConstraints(minWidth: GlassTabBar.badgeHeight),
-                                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFE2445C),
-                                    borderRadius: BorderRadius.circular(GlassTabBar.badgeHeight / 2),
-                                    // حافة رفيعة بلون الشريط، عشان الشارة تنفصل عن الأيقونة والزجاج
-                                    border: Border.all(color: dark ? const Color(0xFF111620) : Colors.white, width: 1),
-                                  ),
-                                  // أرقام عربية، وبعد ٩٩ بتقف عند ٩٩+ بدل ما البِليه يكبر ويخش في التاب اللي جنبه
-                                  child: Text(widget.items[i].badge > 99 ? '٩٩+' : arNum(widget.items[i].badge),
-                                      style: const TextStyle(fontSize: GlassTabBar.badgeFont, fontWeight: FontWeight.w500, color: Colors.white)),
-                                ),
+                                child: CountBadge(count: widget.items[i].badge, height: GlassTabBar.badgeHeight),
                               ),
                         ]),
                       ),
@@ -2946,12 +2944,7 @@ class GlassMoreRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(child: Text(label, style: TextStyle(fontSize: 14.5, color: fg))),
             if (badge > 0)
-              Container(
-                margin: const EdgeInsets.only(left: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: const Color(0xFFE2445C), borderRadius: BorderRadius.circular(9)),
-                child: Text('$badge', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
-              ),
+              Padding(padding: const EdgeInsets.only(left: 6), child: CountBadge(count: badge, height: 18)),
             const SizedBox(width: 6),
             Icon(Icons.chevron_left, size: 18, color: fg ?? Theme.of(context).hintColor),
           ]),
