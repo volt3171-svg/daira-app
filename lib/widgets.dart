@@ -672,11 +672,11 @@ String verifiedKindOf(dynamic p) {
 Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
     int maxLines = 1, TextAlign? align}) => Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // الشارة على مستوى الاسم نفسه: متمركزة رأسياً مع سطر الاسم، مش سوبرسكريبت فوق.
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
-        // الشارة بتقعد فوق مع أول سطر الاسم (زي سوبرسكريبت)، مش على قاعدته.
-        Padding(padding: EdgeInsetsDirectional.only(top: (style?.fontSize ?? 15) * 0.05),
+        Padding(padding: const EdgeInsetsDirectional.only(start: 1),
             child: VerifiedBadge(kind: kind, size: badge)),
       ]);
 
