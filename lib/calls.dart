@@ -144,7 +144,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
   bool busy = false;
 
   String get id => '${widget.call['id']}';
-  bool get video => '${widget.call['kind']}' == 'video';
+  // مكالمات صوتية بس. الفيديو اتشال بقرار المستخدم، والكود محفوظ في تاج v209/v210-video لو رجعنا له.
+  bool get video => false;
 
   @override
   void initState() {
@@ -279,7 +280,6 @@ class _CallScreenState extends State<CallScreen> {
   bool connecting = true;
   bool muted = false;
   bool speaker = false;
-  bool camOn = false;
   bool remoteJoined = false;
   int seconds = 0;
   Timer? _tick;
@@ -288,7 +288,8 @@ class _CallScreenState extends State<CallScreen> {
   String? photo;
 
   String get id => '${widget.call['id']}';
-  bool get video => '${widget.call['kind']}' == 'video';
+  // مكالمات صوتية بس. الفيديو اتشال بقرار المستخدم، والكود محفوظ في تاج v209/v210-video لو رجعنا له.
+  bool get video => false;
   String get peer =>
       '${widget.outgoing ? widget.call['callee'] : widget.call['caller']}';
 
@@ -359,12 +360,10 @@ class _CallScreenState extends State<CallScreen> {
       r.addListener(_changed);
       await r.connect('${tok['url']}', '${tok['token']}');
       await r.localParticipant?.setMicrophoneEnabled(true);
-      if (video) await r.localParticipant?.setCameraEnabled(true);
       if (!mounted) return;
       setState(() {
         room = r;
         connecting = false;
-        camOn = video;
       });
     } catch (_) {
       if (mounted) {
@@ -415,81 +414,8 @@ class _CallScreenState extends State<CallScreen> {
     super.dispose();
   }
 
-  VideoTrack? get _remoteVideo {
-    final r = room;
-    if (r == null) return null;
-    for (final p in r.remoteParticipants.values) {
-      for (final pub in p.videoTrackPublications) {
-        final t = pub.track;
-        if (t is VideoTrack && !pub.muted) return t;
-      }
-    }
-    return null;
-  }
-
-  VideoTrack? get _localVideo {
-    final pubs = room?.localParticipant?.videoTrackPublications;
-    if (pubs == null || pubs.isEmpty) return null;
-    final t = pubs.first.track;
-    return t is VideoTrack ? t : null;
-  }
-
-  Future<void> _flipCamera() async {
-    final r = room;
-    if (r == null) return;
-    try {
-      final devices = await Hardware.instance.enumerateDevices();
-      final cams = devices.where((d) => d.kind == 'videoinput').toList();
-      if (cams.length < 2) return;
-      final cur = Hardware.instance.selectedVideoInput?.deviceId;
-      final next = cams.firstWhere((d) => d.deviceId != cur, orElse: () => cams.first);
-      await r.setVideoInputDevice(next);
-    } catch (_) {}
-  }
-
-  /// للمعاينة بس: مكان الفيديو ببلوك واضح، لأن الفيديو الحقيقي محتاج مكالمة شغالة.
-  Widget _previewStage(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            color: const Color(0xFF22303B),
-            alignment: Alignment.center,
-            child: Text('فيديو الطرف التاني\n(بملء الشاشة)',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.55))),
-          ),
-        ),
-        PositionedDirectional(
-          top: 12,
-          start: 12,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: 96,
-              height: 132,
-              color: const Color(0xFF334155),
-              alignment: Alignment.center,
-              child: const Text('كاميرتك', style: TextStyle(fontSize: 11, color: Colors.white70)),
-            ),
-          ),
-        ),
-        PositionedDirectional(
-          top: 12,
-          end: 12,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(12)),
-            child: Text(_clock, style: const TextStyle(fontSize: 12.5, color: Colors.white)),
-          ),
-        ),
-      ]);
-
-  Widget _videoStage(BuildContext context) {
-    final remote = _remoteVideo;
-    final local = _localVideo;
-    if (widget.preview && video) return _previewStage(context);
-    if (remote == null) {
-      return Column(children: [
+  Widget _audioStage(BuildContext context) {
+    return Column(children: [
         Text(video ? 'مكالمة فيديو' : 'مكالمة صوتية',
             style: TextStyle(fontSize: 15, color: Theme.of(context).hintColor)),
         const SizedBox(height: 22),
@@ -509,36 +435,6 @@ class _CallScreenState extends State<CallScreen> {
           style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor),
         ),
       ]);
-    }
-    return Stack(fit: StackFit.expand, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: VideoTrackRenderer(remote, fit: VideoViewFit.cover),
-      ),
-      PositionedDirectional(
-        top: 12,
-        start: 12,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            width: 96,
-            height: 132,
-            child: local != null
-                ? VideoTrackRenderer(local, fit: VideoViewFit.cover, mirrorMode: VideoViewMirrorMode.mirror)
-                : Container(color: const Color(0xFF334155), child: const Center(child: Icon(Icons.person, color: Colors.white54))),
-          ),
-        ),
-      ),
-      PositionedDirectional(
-        top: 12,
-        end: 12,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(12)),
-          child: Text(_clock, style: const TextStyle(fontSize: 12.5, color: Colors.white)),
-        ),
-      ),
-    ]);
   }
 
   @override
@@ -557,7 +453,7 @@ class _CallScreenState extends State<CallScreen> {
                 Text(video ? 'مكالمة فيديو' : 'مكالمة صوتية',
                     style: TextStyle(fontSize: 15, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 22),
-                Expanded(child: _videoStage(context)),
+                Expanded(child: _audioStage(context)),
               ])),
               Padding(
                 padding: const EdgeInsets.only(bottom: 20),
@@ -584,24 +480,8 @@ class _CallScreenState extends State<CallScreen> {
                       if (mounted) setState(() => speaker = next);
                     },
                   ),
-                  if (video)
-                    _MiniAction(
-                      icon: camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
-                      on: camOn,
-                      label: 'الكاميرا',
-                      onTap: () async {
-                        final next = !camOn;
-                        await room?.localParticipant?.setCameraEnabled(next);
-                        if (mounted) setState(() => camOn = next);
-                      },
-                    ),
-                  if (video)
-                    _MiniAction(
-                      icon: Icons.cameraswitch_rounded,
-                      on: false,
-                      label: 'تبديل',
-                      onTap: _flipCamera,
-                    ),
+
+
                   _CallAction(
                     icon: Icons.call_end_rounded,
                     color: const Color(0xFFB4544F),

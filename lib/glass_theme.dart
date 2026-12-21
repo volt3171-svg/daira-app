@@ -394,6 +394,11 @@ Widget glassSurface({required Widget child, double radius = 22, double blur = 24
     );
 
 /// دايرة زجاج شفافة لزرار (٤٢×٤٢ زي الريفيرنس). الزرار نفسه بيتحط جواها.
+/// شكل شاشة المحادثة: false = الشكل العادي (زي ٢٠٨)، true = شات الزجاج.
+/// الزجاج في باقي التطبيق شغال عادي؛ ده للشات بس. نسخة الشات الزجاجية كاملة
+/// محفوظة في تاج v209 في الريبو، فترجيعها = نسخ الملف من التاج + قلب الراية.
+const bool kGlassChat = false;
+
 Widget glassCircle({required Widget child, double size = 42, bool light = false, double blur = 18}) =>
     SizedBox(
       width: size,

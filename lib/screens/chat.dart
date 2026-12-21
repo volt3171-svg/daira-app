@@ -581,15 +581,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (pick == 'report') reportDialog(context, s, 'message', m['id']);
   }
 
-  Future<void> _startCall(String kind) async {
-    final s = context.read<AppState>();
+  /// مكالمة صوتية فردية. الفيديو اتشال بقرار المستخدم.
+  Future<void> _startCall() async {
     final c = widget.conv;
     final peer = '${c['other_id'] ?? ''}';
     if (peer.isEmpty) {
       toast(context, 'مش عارف مين الطرف التاني');
       return;
     }
-    final id = await Calls.i.start(convId: (c['id'] as num).toInt(), peerId: peer, kind: kind);
+    final id = await Calls.i.start(convId: (c['id'] as num).toInt(), peerId: peer, kind: 'voice');
     if (id == null && mounted) toast(context, 'المكالمة مش متاحة دلوقتي');
   }
 
@@ -599,80 +599,44 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final myId = s.me!['id'];
     final c = widget.conv;
     return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(100),
-        child: SafeArea(bottom: false, child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
-          child: glassSurface(
-            light: Theme.of(context).brightness == Brightness.light,
-            radius: 34,
-            child: SizedBox(height: 68, child: Row(children: [
-              const SizedBox(width: 6),
-              InkWell(borderRadius: BorderRadius.circular(99), onTap: () => Navigator.pop(context),
-                  child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 42,
-                      child: Icon(Icons.chevron_right_rounded, size: 24, color: onGlass(context)))),
-              const SizedBox(width: 4),
-              InkWell(
-                borderRadius: BorderRadius.circular(99),
-                onTap: () => isGroup
-                    ? _openGroupInfo()
-                    : Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: c['other_id']))),
-                child: isGroup
-                    ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: c['name'] ?? '', size: 44)
-                    : Avatar(photo: c['photo'], name: c['name'] ?? '', size: 44),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(c['name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: onGlass(context))),
-                if (isGroup) Text('${c['members']} ${s.t('members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, fontWeight: FontWeight.normal)),
-              ])),
-              if (!isGroup) ...[
-                Tooltip(
-                  message: 'مكالمة صوتية',
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(99),
-                    onTap: _readOnly ? null : () => _startCall('voice'),
-                    child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
-                        child: Icon(Icons.call_rounded, size: 20, color: onGlass(context))),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Tooltip(
-                  message: 'مكالمة فيديو',
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(99),
-                    onTap: _readOnly ? null : () => _startCall('video'),
-                    child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
-                        child: Icon(Icons.videocam_rounded, size: 20, color: onGlass(context))),
-                  ),
-                ),
-              ],
-              if (isGroup) ...[
-                Tooltip(
-                  message: T('group_info_2'),
-                  child: InkWell(borderRadius: BorderRadius.circular(99), onTap: _openGroupInfo,
-                      child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
-                          child: Icon(Icons.info_outline_rounded, size: 20, color: onGlass(context)))),
-                ),
-                const SizedBox(width: 6),
-                Tooltip(
-                  message: T('daira_assistant'),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(99),
-                    onTap: _readOnly ? null : () => openGroupAssistant(context),
-                    child: glassCircle(light: Theme.of(context).brightness == Brightness.light, size: 40,
-                      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                        Icon(Icons.auto_awesome_rounded, size: 20, color: onGlass(context)),
-                        Positioned(top: -1, left: -2, child: Container(width: 7, height: 7,
-                            decoration: const BoxDecoration(color: kPaidGold, shape: BoxShape.circle))),
-                      ])),
-                  ),
-                ),
-              ],
-              const SizedBox(width: 6),
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        titleSpacing: 0,
+        title: InkWell(
+          onTap: () => isGroup
+              ? _openGroupInfo()
+              : Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(userId: c['other_id']))),
+          child: Row(children: [
+            isGroup ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: c['name'] ?? '', size: 40) : Avatar(photo: c['photo'], name: c['name'] ?? '', size: 40),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c['name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              if (isGroup) Text('${c['members']} ${s.t('members')}', style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor, fontWeight: FontWeight.normal)),
             ])),
-          ),
-        )),
+          ]),
+        ),
+        actions: [
+          if (!isGroup)
+            IconButton(
+              tooltip: 'مكالمة صوتية',
+              onPressed: _readOnly ? null : _startCall,
+              icon: const Icon(Icons.call_rounded, size: 22)),
+          if (isGroup) ...[
+                IconButton(
+                  tooltip: T('group_info_2'),
+                  onPressed: _openGroupInfo,
+                  icon: const Icon(Icons.info_outline_rounded, size: 22)),
+                IconButton(
+                  tooltip: T('daira_assistant'),
+                  onPressed: _readOnly ? null : () => openGroupAssistant(context),
+                  icon: Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.auto_awesome_rounded, size: 22),
+                    Positioned(top: -2, left: -3, child: Container(width: 7, height: 7,
+                        decoration: const BoxDecoration(color: kPaidGold, shape: BoxShape.circle))),
+                  ]),
+                ),
+          ],
+        ],
       ),
       body: ChatWallpaper(child: Column(children: [
         Expanded(child: loading ? const Center(child: DairaLoader()) : ListView.builder(
@@ -888,10 +852,10 @@ class ChatComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fieldBg = dark ? const Color(0x1FFFFFFF) : const Color(0x1A334155);
+    final fieldBg = dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7);
     final line = (dark ? Colors.white : Colors.black).withValues(alpha: 0.06);
     return Container(
-      decoration: const BoxDecoration(color: Colors.transparent),
+      decoration: BoxDecoration(color: dark ? const Color(0xFF14161F) : Colors.white, border: Border(top: BorderSide(color: line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (replyTo != null) _ReplyBar(m: replyTo!, onCancel: onCancelReply),
         if (voiceCapture?.recording == true) Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), child: Column(children: [
@@ -899,25 +863,28 @@ class ChatComposer extends StatelessWidget {
           Text(T(voiceCapture!.cancelArmed ? 'voice_note_release_cancel' : 'voice_note_slide_cancel'), style: const TextStyle(fontSize: 12)),
         ])),
         SafeArea(top: false, child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 26),
-        child: glassSurface(
-          light: !dark,
-          radius: 31,
-          child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          glassCircle(light: !dark, size: 44, child: IconButton(
-            onPressed: sending ? null : onPick,
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.attach_file_rounded, size: 20, color: onGlass(context)),
-          )),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
+            child: IconButton(
+              onPressed: sending ? null : onPick,
+              padding: EdgeInsets.zero,
+              icon: Icon(Icons.attach_file_rounded, size: 21, color: Theme.of(context).hintColor),
+            ),
+          ),
           if (onStickers != null) ...[
             const SizedBox(width: 6),
-            glassCircle(light: !dark, size: 44, child: IconButton(
-              onPressed: sending ? null : onStickers,
-              padding: EdgeInsets.zero,
-              icon: Icon(Icons.emoji_emotions_outlined, size: 20, color: onGlass(context)),
-            )),
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: fieldBg, shape: BoxShape.circle),
+              child: IconButton(
+                onPressed: sending ? null : onStickers,
+                padding: EdgeInsets.zero,
+                icon: Icon(Icons.emoji_emotions_outlined, size: 21, color: Theme.of(context).hintColor),
+              ),
+            ),
           ],
           const SizedBox(width: 8),
           Expanded(child: Container(
@@ -955,21 +922,19 @@ class ChatComposer extends StatelessWidget {
                 onLongPressCancel: cancelVoice,
                 // من غير Tooltip: هو بيحطّ مستشعر ضغط مطوّل جواه وبيكسب الإيماءة
                 // فالمايك ما بيسجّلش خالص. الاسم للقارئ الشاشي في Semantics.
-                child: Semantics(label: T('voice_note_hold'), button: true,
-                    child: glassCircle(light: !dark, size: 44, child: Icon(Icons.mic_rounded, size: 21, color: onGlass(context)))),
+                child: Semantics(label: T('voice_note_hold'), button: true, child: Container(
+                  width: 44, height: 44, decoration: BoxDecoration(color: gGlass.value ? Colors.white : kMintText, shape: BoxShape.circle),
+                  child: Icon(Icons.mic_rounded, color: gGlass.value ? kFabInk : Colors.white),
+                )),
               );
-              final rtl = Directionality.of(context) == TextDirection.rtl;
-              return glassCircle(light: !dark, size: 44, child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: (sending || !has) ? null : onSend,
-                child: Center(child: Transform.scale(scaleX: rtl ? -1 : 1,
-                    child: Icon(Icons.send_rounded, size: 19, color: has ? kPaidGold : Theme.of(context).hintColor))),
-              ));
+              return PlaneSendButton(
+                size: 44, iconSize: 20,
+                active: has, inactiveColor: fieldBg,
+                onSend: (sending || !has) ? null : onSend,
+              );
             },
           ),
         ]),
-          ),
-        ),
       )),
       ]),
     );
@@ -1053,13 +1018,14 @@ class Bubble extends StatelessWidget {
   const Bubble({super.key, required this.m, required this.mine, required this.showName, this.readUpTo, required this.onLong, this.onLongRect, this.onReact, this.onFileDownload, this.voicePlayer});
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     if ('${m['event'] ?? ''}' == 'call' && m['payload'] is Map) {
       return CallLogCard(payload: Map<String, dynamic>.from(m['payload'] as Map), mine: mine);
     }
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final _rx = _rxList(m, null).take(3).toList();
     final sticker = m['deleted'] == true ? '' : '${m['sticker'] ?? ''}';
     // الستيكر بيتعرض من غير فقاعة حواليه زي واتساب
+    final bg = sticker.isNotEmpty ? Colors.transparent : (mine ? kPrimary : (dark ? const Color(0xFF1F2330) : Colors.white));
     // ignore: unused_element
     final fg = mine ? Colors.white : (dark ? Colors.white : Colors.black87);
     final text = (m['text'] ?? '') as String;
@@ -1085,29 +1051,9 @@ class Bubble extends StatelessWidget {
           margin: EdgeInsets.only(top: 3, bottom: _rx.isEmpty ? 3 : 26),
           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
           padding: pad,
-          decoration: BoxDecoration(
-            gradient: sticker.isNotEmpty
-                ? null
-                : (mine
-                    ? const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-                        colors: [Color(0xFF475569), Color(0xFF334155)])
-                    : (dark
-                        ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                            colors: [Color(0x42FFFFFF), Color(0x14FFFFFF)])
-                        : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                            colors: [Color(0xCCFFFFFF), Color(0x8CFFFFFF)]))),
-            border: sticker.isNotEmpty
-                ? null
-                : Border.all(color: mine
-                    ? const Color(0x2EFFFFFF)
-                    : (dark ? const Color(0x38FFFFFF) : const Color(0x14000000)), width: 1),
-            borderRadius: BorderRadiusDirectional.only(
-              topStart: const Radius.circular(22), topEnd: const Radius.circular(22),
-              bottomStart: Radius.circular(mine ? 22 : 6), bottomEnd: Radius.circular(mine ? 6 : 22)),
-            boxShadow: sticker.isNotEmpty
-                ? null
-                : const [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 8))],
-          ),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadiusDirectional.only(
+              topStart: const Radius.circular(16), topEnd: const Radius.circular(16),
+              bottomStart: Radius.circular(mine ? 16 : 4), bottomEnd: Radius.circular(mine ? 4 : 16))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (showName) Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: Text(m['sender_name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
