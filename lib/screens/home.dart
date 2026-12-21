@@ -36,21 +36,26 @@ class _HomeScreenState extends State<HomeScreen> {
       if (b.isEmpty || !mounted) return;
       final reason = '${b['reason'] ?? ''}'.trim();
       final until = DateTime.tryParse('${b['expires_at'] ?? ''}')?.toLocal();
+      final ar = context.read<AppState>().lang != 'en';
       var left = '';
       if (until != null) {
         final d = until.difference(DateTime.now());
         final h = d.inHours, m = d.inMinutes % 60;
-        left = h > 0 ? '$h ساعة' + (m > 0 ? ' و$m دقيقة' : '') : '$m دقيقة';
+        left = ar
+            ? (h > 0 ? '$h ساعة' + (m > 0 ? ' و$m دقيقة' : '') : '$m دقيقة')
+            : (h > 0 ? '$h h' + (m > 0 ? ' $m min' : '') : '$m min');
       }
+      final body = T('ban_body') +
+          (reason.isEmpty ? '' : ' · ' + T('ban_reason') + reason) +
+          (left.isEmpty ? '.' : '. ' + T('ban_back_in') + left + '.') +
+          '\n\n' +
+          T('ban_review');
       if (!mounted) return;
       await showDialog(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('حسابك موقوف مؤقتًا'),
-          content: Text(
-            'حسابك واقف ١٢ ساعة' + (reason.isEmpty ? '' : ' بسبب: $reason') +
-            (left.isEmpty ? '.' : '. هيرجع يشتغل بعد $left.'),
-          ),
+          title: Text(T('ban_title')),
+          content: Text(body),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(T('ok')))],
         ),
       );
