@@ -908,8 +908,25 @@ class DairaAvatar extends StatelessWidget {
     return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
       Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR, stroke: stroke))),
       FramedAvatar(photo: photo, name: name, size: size, frame: frame),
+      // النقطة فوق الصورة والإطار مع بعض: بترسم بعدهم عشان متتغطاش.
+      Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _DairaDotPainter(midR: midR, dotR: dotR)))),
     ]));
   }
+}
+
+/// النقطة الدهبي لوحدها، بترسم فوق الصورة عشان تبان كاملة.
+class _DairaDotPainter extends CustomPainter {
+  final double midR;
+  final double dotR;
+  _DairaDotPainter({required this.midR, required this.dotR});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    const d = 0.7071;
+    canvas.drawCircle(c + Offset(midR * d, -midR * d), dotR, Paint()..color = kPink);
+  }
+  @override
+  bool shouldRepaint(covariant _DairaDotPainter old) => old.midR != midR || old.dotR != dotR;
 }
 
 class _DairaRingPainter extends CustomPainter {
@@ -924,8 +941,6 @@ class _DairaRingPainter extends CustomPainter {
     final half = math.asin(math.min(1.0, dotR / midR)) + 0.06;
     canvas.drawArc(Rect.fromCircle(center: c, radius: midR), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
         Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..strokeCap = StrokeCap.round..color = kCream);
-    const d = 0.7071;
-    canvas.drawCircle(c + Offset(midR * d, -midR * d), dotR, Paint()..color = kPink);
   }
   @override
   bool shouldRepaint(covariant _DairaRingPainter old) =>
