@@ -108,11 +108,20 @@ Deno.serve(async (req) => {
       const at = await accessToken(sa);
       const strData: Record<string, string> = {};
       for (const [k, v] of Object.entries(data)) strData[k] = String(v);
+      const isCall = strData["kind"] === "call";
+      if (isCall) {
+        // المكالمة بتبعت data-only عشان الـ isolate الخلفي يبني إشعار بشاشة كاملة.
+        strData["call_title"] = title;
+        strData["call_body"] = bodyText;
+      }
       for (const t of tokens) {
+        const msg: any = { token: t, data: strData };
+        if (!isCall) msg.notification = { title, body: bodyText };
+        else msg.android = { priority: "high", ttl: "45s" };
         const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
           method: "POST",
           headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ message: { token: t, notification: { title, body: bodyText }, data: strData } }),
+          body: JSON.stringify({ message: msg }),
         });
         if (r.ok) {
           sent++;

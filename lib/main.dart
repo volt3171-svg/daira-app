@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'api.dart';
 import 'calls.dart';
+import 'call_notify.dart';
 import 'push.dart';
 import 'screens/auth.dart';
 import 'screens/push_permission.dart';
@@ -49,6 +50,9 @@ final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // رنين المكالمات والتطبيق مقفول: إشعار بشاشة كاملة من الـ isolate الخلفي.
+  FirebaseMessaging.onBackgroundMessage(callBackgroundHandler);
+  unawaited(initCallNotifications());
   // تراخيص الطرف التالت ونص القرآن (مشروع تنزيل) بتظهر في صفحة التراخيص.
   registerAppLicenses();
   // الأيقونة العايمة: تدوس عليها تفتح الغرفة اللي إنت فيها.

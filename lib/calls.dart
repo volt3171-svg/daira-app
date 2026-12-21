@@ -5,6 +5,7 @@ import 'package:livekit_client/livekit_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'api.dart';
 import 'glass_theme.dart';
+import 'call_notify.dart';
 import 'main.dart' show navKey;
 import 'widgets.dart';
 
@@ -148,6 +149,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
   @override
   void initState() {
     super.initState();
+    cancelCallNotification();
     if (widget.previewName != null) {
       name = widget.previewName!;
     } else {
@@ -184,6 +186,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
   }
 
   Future<void> _decline() async {
+    await cancelCallNotification();
     await Calls.i.decline(id);
     if (mounted) Navigator.of(context).pop();
   }
@@ -292,6 +295,7 @@ class _CallScreenState extends State<CallScreen> {
   @override
   void initState() {
     super.initState();
+    cancelCallNotification();
     if (widget.preview) {
       name = 'ABDO AHMED';
       connecting = false;
@@ -392,6 +396,7 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   Future<void> _hangup() async {
+    await cancelCallNotification();
     await Calls.i.end(id);
     await _leave(pop: true);
   }
@@ -410,6 +415,132 @@ class _CallScreenState extends State<CallScreen> {
     super.dispose();
   }
 
+  VideoTrack? get _remoteVideo {
+    final r = room;
+    if (r == null) return null;
+    for (final p in r.remoteParticipants.values) {
+      for (final pub in p.videoTrackPublications) {
+        final t = pub.track;
+        if (t is VideoTrack && !pub.muted) return t;
+      }
+    }
+    return null;
+  }
+
+  VideoTrack? get _localVideo {
+    final pubs = room?.localParticipant?.videoTrackPublications;
+    if (pubs == null || pubs.isEmpty) return null;
+    final t = pubs.first.track;
+    return t is VideoTrack ? t : null;
+  }
+
+  Future<void> _flipCamera() async {
+    final r = room;
+    if (r == null) return;
+    try {
+      final devices = await Hardware.instance.enumerateDevices();
+      final cams = devices.where((d) => d.kind == 'videoinput').toList();
+      if (cams.length < 2) return;
+      final cur = Hardware.instance.selectedVideoInput?.deviceId;
+      final next = cams.firstWhere((d) => d.deviceId != cur, orElse: () => cams.first);
+      await r.setVideoInputDevice(next);
+    } catch (_) {}
+  }
+
+  /// للمعاينة بس: مكان الفيديو ببلوك واضح، لأن الفيديو الحقيقي محتاج مكالمة شغالة.
+  Widget _previewStage(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            color: const Color(0xFF22303B),
+            alignment: Alignment.center,
+            child: Text('فيديو الطرف التاني\n(بملء الشاشة)',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.55))),
+          ),
+        ),
+        PositionedDirectional(
+          top: 12,
+          start: 12,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              width: 96,
+              height: 132,
+              color: const Color(0xFF334155),
+              alignment: Alignment.center,
+              child: const Text('كاميرتك', style: TextStyle(fontSize: 11, color: Colors.white70)),
+            ),
+          ),
+        ),
+        PositionedDirectional(
+          top: 12,
+          end: 12,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(12)),
+            child: Text(_clock, style: const TextStyle(fontSize: 12.5, color: Colors.white)),
+          ),
+        ),
+      ]);
+
+  Widget _videoStage(BuildContext context) {
+    final remote = _remoteVideo;
+    final local = _localVideo;
+    if (widget.preview && video) return _previewStage(context);
+    if (remote == null) {
+      return Column(children: [
+        Text(video ? 'مكالمة فيديو' : 'مكالمة صوتية',
+            style: TextStyle(fontSize: 15, color: Theme.of(context).hintColor)),
+        const SizedBox(height: 22),
+        Avatar(photo: photo, name: name, size: 132),
+        const SizedBox(height: 18),
+        Text(name, textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: onGlass(context))),
+        const SizedBox(height: 8),
+        Text(
+          error != null
+              ? 'المكالمة مش متاحة دلوقتي'
+              : connecting
+                  ? 'بيتصل…'
+                  : remoteJoined
+                      ? _clock
+                      : 'مستني يرد…',
+          style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor),
+        ),
+      ]);
+    }
+    return Stack(fit: StackFit.expand, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: VideoTrackRenderer(remote, fit: VideoViewFit.cover),
+      ),
+      PositionedDirectional(
+        top: 12,
+        start: 12,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox(
+            width: 96,
+            height: 132,
+            child: local != null
+                ? VideoTrackRenderer(local, fit: VideoViewFit.cover, mirrorMode: VideoViewMirrorMode.mirror)
+                : Container(color: const Color(0xFF334155), child: const Center(child: Icon(Icons.person, color: Colors.white54))),
+          ),
+        ),
+      ),
+      PositionedDirectional(
+        top: 12,
+        end: 12,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(12)),
+          child: Text(_clock, style: const TextStyle(fontSize: 12.5, color: Colors.white)),
+        ),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -422,26 +553,12 @@ class _CallScreenState extends State<CallScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const SizedBox(height: 8),
-              Column(children: [
+              Expanded(child: Column(children: [
                 Text(video ? 'مكالمة فيديو' : 'مكالمة صوتية',
                     style: TextStyle(fontSize: 15, color: Theme.of(context).hintColor)),
                 const SizedBox(height: 22),
-                Avatar(photo: photo, name: name, size: 132),
-                const SizedBox(height: 18),
-                Text(name, textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: onGlass(context))),
-                const SizedBox(height: 8),
-                Text(
-                  error != null
-                      ? 'المكالمة مش متاحة دلوقتي'
-                      : connecting
-                          ? 'بيتصل…'
-                          : remoteJoined
-                              ? _clock
-                              : 'مستني يرد…',
-                  style: TextStyle(fontSize: 14, color: Theme.of(context).hintColor),
-                ),
-              ]),
+                Expanded(child: _videoStage(context)),
+              ])),
               Padding(
                 padding: const EdgeInsets.only(bottom: 20),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -477,6 +594,13 @@ class _CallScreenState extends State<CallScreen> {
                         await room?.localParticipant?.setCameraEnabled(next);
                         if (mounted) setState(() => camOn = next);
                       },
+                    ),
+                  if (video)
+                    _MiniAction(
+                      icon: Icons.cameraswitch_rounded,
+                      on: false,
+                      label: 'تبديل',
+                      onTap: _flipCamera,
                     ),
                   _CallAction(
                     icon: Icons.call_end_rounded,
