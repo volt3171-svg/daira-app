@@ -1312,7 +1312,8 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     try {
       prefs = await SharedPreferences.getInstance();
-      lang = prefs.getString('lang') ?? 'ar';
+      // الويب بيفتح إنجليزي افتراضيًا؛ المستخدم يقدر يحوّل عربي من الإعدادات.
+      lang = prefs.getString('lang') ?? (kIsWeb ? 'en' : 'ar');
       gLang = lang;
       themeMode = prefs.getString('theme') ?? 'dark';
       if (kConfigured) {
