@@ -676,7 +676,7 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
   // العربي والإنجليزي ليهم مقاييس خط مختلفة، فكل واحد له معامل رفع مختلف
   // عشان الشارة تتمركز على ارتفاع الاسم في اللغتين.
   final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(name);
-  final lift = fs * (arabic ? 0.27 : 0.29);
+  final lift = fs * (arabic ? 0.27 : 0.25);
   return Row(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.center,
