@@ -676,8 +676,12 @@ Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double ba
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Flexible(child: Text(name, maxLines: maxLines, overflow: TextOverflow.ellipsis, textAlign: align, style: style)),
-        Padding(padding: const EdgeInsetsDirectional.only(start: 1),
-            child: VerifiedBadge(kind: kind, size: badge)),
+        // المسافة الأفقية 4 بالظبط. والشارة بتترفع بـ Transform (مش padding)
+        // عشان تتمركز على ارتفاع حروف الاسم بالظبط مش على صندوق السطر.
+        Transform.translate(
+          offset: Offset(0, -(style?.fontSize ?? 15) * 0.16),
+          child: VerifiedBadge(kind: kind, size: badge),
+        ),
       ]);
 
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
@@ -717,7 +721,7 @@ class VerifiedBadge extends StatelessWidget {
     // أزرق التطبيق نفسه (أزرق دايرا الحرف الافتراضية) للموثّق، والدهبي للمالك.
     final c = k == 'owner' ? const Color(0xFFE9A93B) : kBrandBlue;
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 5),
+      padding: const EdgeInsetsDirectional.only(start: 4),
       child: SizedBox(width: size, height: size, child: CustomPaint(painter: _SealPainter(c))),
     );
   }
