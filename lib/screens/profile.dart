@@ -553,8 +553,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     return Scaffold(appBar: AppBar(title: Text(s.t('edit_profile'))), body: ListView(padding: const EdgeInsets.all(16), children: [
-      Center(child: Stack(children: [Avatar(photo: s.me!['photo'], name: s.me!['name'], size: 100),
-        Positioned(bottom: 1, left: 1, child: Container(width: 24, height: 24, decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2)), child: IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 24, minHeight: 24), onPressed: photo, icon: const Icon(Icons.photo_camera_rounded, size: 13, color: kPrimary)))))])),
+      Center(child: Stack(children: [
+        Avatar(photo: s.me!['photo'], name: s.me!['name'], size: 100),
+        Positioned(
+          bottom: 1,
+          right: 1,
+          child: Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2),
+            ),
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+              onPressed: photo,
+              icon: const Icon(Icons.photo_camera_rounded, size: 13, color: kPrimary),
+            ),
+          ),
+        ),
+      ])),
       TextButton(onPressed: photo, child: Text(s.t('change_photo'))), const SizedBox(height: 8),
       TextField(controller: name, maxLength: 60, decoration: InputDecoration(labelText: s.t('name'), counterText: '')), const SizedBox(height: 12),
       TextField(controller: bio, maxLength: 200, maxLines: 3, decoration: InputDecoration(labelText: s.t('bio'))), const SizedBox(height: 12),
