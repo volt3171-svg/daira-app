@@ -8,6 +8,7 @@ Future<void> loadPreviewFonts() async {
   for (final entry in {
     'Noto Sans Arabic': ['assets/fonts/NotoSansArabic-Regular.ttf', 'assets/fonts/NotoSansArabic-Bold.ttf'],
     'Noto Sans': ['assets/fonts/NotoSans-Regular.ttf', 'assets/fonts/NotoSans-Bold.ttf'],
+    'Plus Jakarta Sans': ['assets/fonts/PlusJakartaSans-Regular.ttf', 'assets/fonts/PlusJakartaSans-Medium.ttf', 'assets/fonts/PlusJakartaSans-Bold.ttf', 'assets/fonts/PlusJakartaSans-ExtraBold.ttf'],
     'Tajawal': ['assets/fonts/Tajawal-Regular.ttf', 'assets/fonts/Tajawal-Medium.ttf', 'assets/fonts/Tajawal-Bold.ttf', 'assets/fonts/Tajawal-ExtraBold.ttf'],
     'Changa': ['assets/fonts/Changa-Regular.ttf', 'assets/fonts/Changa-Medium.ttf', 'assets/fonts/Changa-SemiBold.ttf', 'assets/fonts/Changa-Bold.ttf', 'assets/fonts/Changa-ExtraBold.ttf'],
   }.entries) {
@@ -26,10 +27,10 @@ Future<void> loadPreviewFonts() async {
 /// نفس ثيم التطبيق، بس بخط عربي واحد لكل الأوزان لأن هارنس الاختبار مابيسجّلش أوزان.
 ThemeData harnessTheme({Brightness brightness = Brightness.dark}) {
   final t = buildTheme(brightness, step: brightness == Brightness.dark ? 2 : 0);
-  const ar = TextStyle(fontFamily: kAppFont, fontFamilyFallback: ['Noto Sans Arabic', 'Noto Sans'], fontWeight: FontWeight.w700);
+  const ar = TextStyle(fontFamily: kAppFont, fontFamilyFallback: ['Tajawal', 'Noto Sans Arabic', 'Noto Sans'], fontWeight: FontWeight.w700);
   TextStyle? norm(TextStyle? st) => st?.copyWith(
       fontFamily: kAppFont,
-      fontFamilyFallback: const ['Noto Sans Arabic', 'Noto Sans'],
+      fontFamilyFallback: const ['Tajawal', 'Noto Sans Arabic', 'Noto Sans'],
       fontWeight: (st.fontWeight ?? FontWeight.w400).index >= FontWeight.w600.index ? FontWeight.w700 : FontWeight.w400);
   TextStyle? head(TextStyle? st) => st?.copyWith(
       fontFamily: kHeadFont,

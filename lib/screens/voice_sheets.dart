@@ -202,16 +202,16 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
     return SheetFrame(title: T('v_room_chat'), maxHeight: 560, child: Column(mainAxisSize: MainAxisSize.min, children: [
       Flexible(child: widget.notes.isEmpty
         ? Padding(padding: const EdgeInsets.symmetric(vertical: 40), child: Center(child: Text(T('v_no_msgs'),
-            style: const TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: _dim))))
+            style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, letterSpacing: 0, color: _dim))))
         : ListView.builder(controller: _scroll, shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             itemCount: widget.notes.length, itemBuilder: (c, i) {
               final n = widget.notes[i];
               final mine = n['me'] == true || '${n['user_id'] ?? ''}' == 'me';
               return Padding(padding: const EdgeInsets.only(top: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Text('${n['name'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold)),
+                  Text('${n['name'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold)),
                   const SizedBox(width: 6),
-                  Text('${n['time'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontSize: 11, letterSpacing: 0, color: _dim)),
+                  Text('${n['time'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 11, letterSpacing: 0, color: _dim)),
                 ]),
                 const SizedBox(height: 4),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -219,7 +219,7 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
                     borderRadius: BorderRadius.circular(14)),
                   child: (widget.previewAudio != null || voiceNotesSupported) && n['voice_ms'] is num && n['voice_path'] != null
                     ? SizedBox(width: 200, child: widget.previewAudio?.call(n) ?? _audio(n))
-                    : Text('${n['body'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, height: 1.45, letterSpacing: 0, color: _ink))),
+                    : Text('${n['body'] ?? ''}', style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13.5, height: 1.45, letterSpacing: 0, color: _ink))),
               ]));
             })),
       for (final draft in drafts) Row(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -240,9 +240,9 @@ class _VoiceChatSheetState extends State<VoiceChatSheet> with WidgetsBindingObse
         decoration: const BoxDecoration(color: Color(0xFF141922), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         child: Row(children: [
           Expanded(child: TextField(controller: _c, maxLength: 500, textInputAction: TextInputAction.send, onSubmitted: (_) => _send(),
-            style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, color: _ink),
+            style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13.5, color: _ink),
             decoration: InputDecoration(hintText: T('v_type_room'), counterText: '', isDense: true,
-              hintStyle: const TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: _dim),
+              hintStyle: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, letterSpacing: 0, color: _dim),
               filled: true, fillColor: const Color(0x14FFFFFF),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)))),
@@ -297,12 +297,12 @@ class VoiceInviteSheet extends StatelessWidget {
         Container(padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
           decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1FFFFFFF))),
           child: Column(children: [
-            Text(T('v_room_code'), style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: _dim)),
+            Text(T('v_room_code'), style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, letterSpacing: 0, color: _dim)),
             const SizedBox(height: 8),
             Text(code.isEmpty ? '----' : code, style: const TextStyle(fontFamily: kHeadFont, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 6, color: _ink)),
             const SizedBox(height: 6),
             Text(T('v_code_hint'), textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: kAppFont, fontSize: 12, height: 1.5, letterSpacing: 0, color: _dim)),
+              style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, height: 1.5, letterSpacing: 0, color: _dim)),
           ])),
         const SizedBox(height: 14),
         Row(children: [
@@ -316,13 +316,13 @@ class VoiceInviteSheet extends StatelessWidget {
           Container(width: 34, height: 34, alignment: Alignment.center,
             decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1D2B45)),
             child: Text('${m['name'] ?? ''}'.isEmpty ? '؟' : String.fromCharCode('${m['name']}'.runes.first),
-              style: const TextStyle(fontFamily: kAppFont, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0, color: Color(0xFF9DBCF5)))),
+              style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0, color: Color(0xFF9DBCF5)))),
           const SizedBox(width: 10),
           Expanded(child: Text('${m['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontFamily: kAppFont, fontSize: 13.5, letterSpacing: 0, color: _ink))),
+            style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13.5, letterSpacing: 0, color: _ink))),
           if (m['host'] == true) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: const Color(0x29E9B04A), borderRadius: BorderRadius.circular(10)),
-            child: Text(T('v_host'), style: const TextStyle(fontFamily: kAppFont, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold))),
+            child: Text(T('v_host'), style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0, color: _gold))),
         ])),
       ]),
     ));
@@ -353,16 +353,16 @@ class VoiceMenuSheet extends StatelessWidget {
               style: const TextStyle(fontFamily: kHeadFont, fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0, color: _ink)),
             if (subject.isNotEmpty) ...[const SizedBox(height: 4),
               Text(subject, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim))],
+                style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12.5, letterSpacing: 0, color: _dim))],
             const SizedBox(height: 12),
             Row(children: [
               const Icon(Icons.people_alt_outlined, size: 16, color: _dim, textDirection: TextDirection.ltr),
               const SizedBox(width: 6),
-              Text('${arNum(members)} ${members == 1 ? T('v_person') : T('v_people')}', style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim)),
+              Text('${arNum(members)} ${members == 1 ? T('v_person') : T('v_people')}', style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12.5, letterSpacing: 0, color: _dim)),
               const SizedBox(width: 14),
               const Icon(Icons.timer_outlined, size: 16, color: _dim, textDirection: TextDirection.ltr),
               const SizedBox(width: 6),
-              Text('${arNum(minutes)} ${T('v_minutes')}', style: const TextStyle(fontFamily: kAppFont, fontSize: 12.5, letterSpacing: 0, color: _dim)),
+              Text('${arNum(minutes)} ${T('v_minutes')}', style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12.5, letterSpacing: 0, color: _dim)),
             ]),
           ])),
         const SizedBox(height: 14),
@@ -392,8 +392,8 @@ class _Row extends StatelessWidget {
       child: Row(children: [
         Icon(icon, size: 19, color: danger ? const Color(0xFFFF9A9A) : _ink, textDirection: TextDirection.ltr),
         const SizedBox(width: 10),
-        Expanded(child: Text(label, style: TextStyle(fontFamily: kAppFont, fontSize: 13.5, letterSpacing: 0, color: danger ? const Color(0xFFFF9A9A) : _ink))),
-        if (value != null) Text(value!, style: const TextStyle(fontFamily: kAppFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 2, color: _dim)),
+        Expanded(child: Text(label, style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13.5, letterSpacing: 0, color: danger ? const Color(0xFFFF9A9A) : _ink))),
+        if (value != null) Text(value!, style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 2, color: _dim)),
       ])));
   }
 }
@@ -412,7 +412,7 @@ class _Btn extends StatelessWidget {
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, size: 18, color: filled ? const Color(0xFF04241B) : _ink, textDirection: TextDirection.ltr),
         const SizedBox(width: 8),
-        Text(label, style: TextStyle(fontFamily: kAppFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0,
+        Text(label, style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0,
           color: filled ? const Color(0xFF04241B) : _ink)),
       ])));
   }

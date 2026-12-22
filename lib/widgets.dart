@@ -102,8 +102,12 @@ ButtonStyle primaryButtonStyle({
   );
 }
 /// لون أزرار الأيقونات زي المرجع اللي بعته: أخضر فاتح وأيقونة غامقة.
-/// خط النص العادي في التطبيق كله.
-const String kAppFont = 'Tajawal';
+/// خط النص العادي في التطبيق كله. لاتيني أولًا (Plus Jakarta Sans)
+/// والعربي بيرجع لـ Tajawal لأنه مفيش فيه حروف عربية.
+const String kAppFont = 'Plus Jakarta Sans';
+/// خط العربي الأساسي، بيستخدم كـ fallback للنص العربي.
+const String kArFont = 'Tajawal';
+const List<String> kAppFallback = <String>['Tajawal', 'Noto Sans Arabic'];
 /// خط العناوين: أسماء الشاشات، عناوين الأقسام، الأرقام الكبيرة، واسم التطبيق.
 const String kHeadFont = 'Changa';
 const kFabGreen = Color(0xFFE9EDF3);
@@ -170,7 +174,7 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     onSurface: dark ? kCream : const Color(0xFF14171F),
   );
   final t = ThemeData(
-    useMaterial3: true, fontFamily: kAppFont, fontFamilyFallback: const ['Noto Sans Arabic'], colorScheme: scheme, scaffoldBackgroundColor: Colors.transparent,
+    useMaterial3: true, fontFamily: kAppFont, fontFamilyFallback: kAppFallback, colorScheme: scheme, scaffoldBackgroundColor: Colors.transparent,
     pageTransitionsTheme: _bgTransitions(),
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
         titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
@@ -253,14 +257,14 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     dividerColor: dark ? const Color(0xFF272B39) : const Color(0xFFE6E4F0),
     snackBarTheme: SnackBarThemeData(backgroundColor: dark ? const Color(0xFF232733) : const Color(0xFF2A2E38),
         contentTextStyle: const TextStyle(color: Color(0xFFE9ECF3), fontSize: 13, height: 1.3,
-            fontFamily: kAppFont, fontFamilyFallback: <String>['Noto Sans Arabic']),
+            fontFamily: kAppFont, fontFamilyFallback: kAppFallback),
         behavior: SnackBarBehavior.floating, elevation: 0, insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
   );
   // خطين بس: تجوال للنص، وتشانجا للعناوين. الثيم بيوزعهم على الأنماط
   // فمفيش شاشة هتخلطهم بالغلط.
-  final body = t.textTheme.apply(fontFamily: kAppFont, fontFamilyFallback: const ['Noto Sans Arabic']);
-  final head = t.textTheme.apply(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal', 'Noto Sans Arabic']);
+  final body = t.textTheme.apply(fontFamily: kAppFont, fontFamilyFallback: kAppFallback);
+  final head = t.textTheme.apply(fontFamily: kHeadFont, fontFamilyFallback: kAppFallback);
   return t.copyWith(
     textTheme: body.copyWith(
       displayLarge: head.displayLarge, displayMedium: head.displayMedium, displaySmall: head.displaySmall,
@@ -269,7 +273,7 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
     ),
     appBarTheme: t.appBarTheme.copyWith(
       titleTextStyle: t.appBarTheme.titleTextStyle?.copyWith(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal'])),
-    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: kAppFont),
+    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: kAppFont, fontFamilyFallback: kAppFallback),
   );
 }
 
@@ -688,35 +692,75 @@ class _NameWithBadge extends StatefulWidget {
 }
 
 class _NameWithBadgeState extends State<_NameWithBadge> {
-  int _pass = 0;
+  double _lift = 0;
 
   @override
   void initState() {
     super.initState();
-    // على الويب الخطوط بتوصل بعد أول رسم. بنعيد القياس مرتين بعد ما تحمّل
-    // عشان المستوى ما يتحسبش على خط بديل.
+    // القياس بيحصل بعد أول رسم وبعد تحميل الخطوط، لأن على الويب الخط بيوصل متأخر.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() => _pass = 1);
+      _measure();
       Future.delayed(const Duration(milliseconds: 600), () {
-        if (mounted) setState(() => _pass = 2);
+        if (mounted) _measure();
       });
     });
   }
 
-  double _lift() {
-    final st = widget.style ?? const TextStyle(fontSize: 15);
+  /// بيقيس مركز الحبر الحقيقي للنص اللي اترسم فعلًا (مش مركز السطر النظري)
+  /// وبيحرّك الشارة عليه. شغال مع أي خط وأي وزن وأي لغة من غير أرقام ثابتة.
+  Future<void> _measure() async {
+    final base = widget.style ?? const TextStyle(fontSize: 15);
     final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
+    final st = arabic ? base.copyWith(fontFamily: kArFont, fontFamilyFallback: kAppFallback) : base;
+    final dir = arabic ? TextDirection.rtl : TextDirection.ltr;
     final tp = TextPainter(
       text: TextSpan(text: widget.name, style: st),
-      textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: dir,
       maxLines: widget.maxLines,
       textAlign: widget.align ?? TextAlign.start,
     )..layout();
-    final lm = tp.computeLineMetrics();
-    if (lm.isEmpty) return 0;
-    final m = lm.first;
-    return m.height / 2 - (m.baseline - m.ascent / 2);
+    if (arabic) {
+      // العربي متظبط ومقبول من ٢١٣ بنفس الطريقة دي — مش بنغيّره.
+      final lm = tp.computeLineMetrics();
+      if (lm.isEmpty) return;
+      final m = lm.first;
+      final lift = m.height / 2 - (m.baseline - m.ascent / 2);
+      if (mounted && (lift - _lift).abs() > 0.05) setState(() => _lift = lift);
+      return;
+    }
+    final w = tp.width.ceil() + 4, h = tp.height.ceil() + 4;
+    if (w <= 4 || h <= 4) return;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec);
+    tp.paint(canvas, const Offset(2, 2));
+    final pic = rec.endRecording();
+    ui.Image? img;
+    try {
+      img = pic.toImageSync(w, h);
+      final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (bd == null) return;
+      final bytes = bd.buffer.asUint8List();
+      // مركز الحبر بالوزن (centroid) مش من أول وأخر بكسل: نقطة أو همزة فوق
+      // الحرف ما تسحبش الشارة لفوق. ده بيقيس الجسم الحقيقي للنص.
+      double sum = 0, wsum = 0;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final a = bytes[(y * w + x) * 4 + 3];
+          if (a > 24) { sum += y * a; wsum += a; }
+        }
+      }
+      if (wsum <= 0) return;
+      final inkCenter = sum / wsum;
+      final lineCenter = tp.height / 2 + 2;
+      final lift = lineCenter - inkCenter;
+      if (mounted && (lift - _lift).abs() > 0.05) setState(() => _lift = lift);
+    } catch (_) {
+      // لو الرسم النقطي مش متاح، نسيب الشارة على مركز السطر
+    } finally {
+      img?.dispose();
+      pic.dispose();
+    }
   }
 
   @override
@@ -724,7 +768,7 @@ class _NameWithBadgeState extends State<_NameWithBadge> {
     final st = widget.style ?? const TextStyle(fontSize: 15);
     final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
     final seal = Transform.translate(
-      offset: Offset(0, -_lift()),
+      offset: Offset(0, -_lift),
       child: VerifiedBadge(kind: widget.kind, size: widget.badge, pad: 0),
     );
     final label = Text(widget.name, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis,

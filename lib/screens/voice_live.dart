@@ -526,7 +526,7 @@ class _VoiceRoomViewState extends State<VoiceRoomView> {
                 const SizedBox(width: 6),
                 Flexible(child: Text('${T('v_live')} · ${_num(widget.people.length)} ${widget.people.length == 1 ? T('v_person') : T('v_people')} · ${_num(mins)} ${T('v_minutes')}',
                   maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: _vDim))),
+                  style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, letterSpacing: 0, color: _vDim))),
               ]),
             ])),
             const SizedBox(width: 12),
@@ -608,27 +608,27 @@ class _StageTile extends StatelessWidget {
           child: p.photo != null
             ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: 90, height: 90, cacheWidth: 270,
                 fallback: Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
-                  style: TextStyle(fontFamily: kAppFont, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 0, color: faceFg))))
+                  style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 0, color: faceFg))))
             : p.me
               ? const Icon(Icons.person_outline_rounded, size: 40, color: Color(0xFFF0C36B))
               : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
-                  style: TextStyle(fontFamily: kAppFont, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 0, color: faceFg)))),
+                  style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 38, fontWeight: FontWeight.w700, letterSpacing: 0, color: faceFg)))),
         Positioned(left: -2, bottom: -2, child: Container(width: 30, height: 30, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: badgeBg, border: Border.all(color: const Color(0xFF17232A), width: 2)),
           child: Icon(p.muted ? Icons.mic_off_rounded : Icons.mic_rounded, size: 16, color: badgeFg, textDirection: TextDirection.ltr))),
       ])),
       const SizedBox(height: 8),
       Text(p.me ? T('v_you') : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-        style: const TextStyle(fontFamily: kAppFont, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0, color: _vInk)),
+        style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3, letterSpacing: 0, color: _vInk)),
       const SizedBox(height: 8),
       Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
           color: p.host ? const Color(0x29E9B04A) : const Color(0x1AFFFFFF)),
-        child: Text(p.host ? T('v_host') : T('v_speaker'), style: TextStyle(fontFamily: kAppFont, fontSize: 11, fontWeight: FontWeight.w600,
+        child: Text(p.host ? T('v_host') : T('v_speaker'), style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 11, fontWeight: FontWeight.w600,
           letterSpacing: 0, color: p.host ? const Color(0xFFF0C36B) : const Color(0xFFE6E9EF)))),
       const SizedBox(height: 8),
       SizedBox(height: 18, child: Center(child: p.muted
-        ? Text(T('v_muted'), style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFFF9A9A)))
+        ? Text(T('v_muted'), style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, letterSpacing: 0, color: Color(0xFFFF9A9A)))
         : const _Wave())),
     ]);
   }
@@ -650,9 +650,9 @@ class _Listeners extends StatelessWidget {
         for (var i = 0; i < shown.length; i++) SizedBox(width: w, child: _ListenerItem(p: shown[i], pal: i, size: avSize)),
         if (extra > 0) SizedBox(width: w, child: Column(mainAxisSize: MainAxisSize.min, children: [
           _Glass(radius: avSize / 2, width: avSize, height: avSize, child: Center(child: Text('+${_num(extra)}',
-            style: TextStyle(fontFamily: kAppFont, fontSize: avSize < 60 ? 15 : 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _vInk)))),
+            style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: avSize < 60 ? 15 : 17, fontWeight: FontWeight.w700, letterSpacing: 0, color: _vInk)))),
           const SizedBox(height: 6),
-          Text(T('v_others'), maxLines: 1, style: TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
+          Text(T('v_others'), maxLines: 1, style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
         ])),
       ]);
     });
@@ -674,14 +674,14 @@ class _ListenerItem extends StatelessWidget {
           child: p.photo != null
             ? ClipOval(child: SignedImage(bucket: 'avatars', path: p.photo!, width: size, height: size, cacheWidth: (size * 3).toInt()))
             : Text(p.name.isEmpty ? '؟' : String.fromCharCode(p.name.runes.first),
-                style: TextStyle(fontFamily: kAppFont, fontSize: size * 0.39, fontWeight: FontWeight.w600, letterSpacing: 0, color: _avFg[i]))),
+                style: TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: size * 0.39, fontWeight: FontWeight.w600, letterSpacing: 0, color: _avFg[i]))),
         if (p.raised) Positioned(top: -4, left: -4, child: Container(width: 24, height: 24, alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: _vGold, border: Border.all(color: const Color(0xFF17232A), width: 2)),
           child: const Icon(Icons.front_hand_rounded, size: 13, color: Color(0xFF2A1D05), textDirection: TextDirection.ltr))),
       ])),
       const SizedBox(height: 6),
       Text(p.me ? T('v_you') : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-        style: const TextStyle(fontFamily: kAppFont, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
+        style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 12, letterSpacing: 0, color: Color(0xFFD4D8E0))),
     ]);
   }
 }
@@ -698,11 +698,11 @@ class _PinnedBar extends StatelessWidget {
       Container(width: 28, height: 28, alignment: Alignment.center,
         decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF1D2B45)),
         child: Text(by.isEmpty ? '؟' : String.fromCharCode(by.runes.first),
-          style: const TextStyle(fontFamily: kAppFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: Color(0xFF9DBCF5)))),
+          style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: Color(0xFF9DBCF5)))),
       const SizedBox(width: 10),
       Expanded(child: Text.rich(maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, TextSpan(children: [
-        if (by.isNotEmpty) TextSpan(text: '$by ', style: const TextStyle(fontFamily: kAppFont, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: Colors.white)),
-        TextSpan(text: body, style: const TextStyle(fontFamily: kAppFont, fontSize: 13, letterSpacing: 0, color: Color(0xFFE6E9EF))),
+        if (by.isNotEmpty) TextSpan(text: '$by ', style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0, color: Colors.white)),
+        TextSpan(text: body, style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 13, letterSpacing: 0, color: Color(0xFFE6E9EF))),
       ]))),
       const SizedBox(width: 10),
       const Icon(Icons.chevron_left_rounded, size: 18, color: _vDim, textDirection: TextDirection.ltr),
