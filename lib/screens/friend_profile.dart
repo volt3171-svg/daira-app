@@ -468,10 +468,11 @@ class FriendProfileView extends StatelessWidget {
   // الأيقونة بلون متضاد مع الكارت نفسه، مش لون ثابت: الكارت في الوضع الفاتح
   // (الزجاج) بيبقى فاتح جدًا، فالأبيض عليه كان بيختفي.
   Widget _squareButton(BuildContext context, IconData icon, VoidCallback tap) {
-    final card = glassCardDecoration(context, 16).color ?? Colors.transparent;
-    final fg = card.computeLuminance() > 0.45 ? kInk : Colors.white;
+    // لون الأيقونة بيتبع وضع الشاشة: kInk فاتح (للأسطح الغامقة) وkOnWhite غامق
+    // (للأسطح الفاتحة). قبل كده كان kInk في الحالتين، فكان بيختفي في الوضع الفاتح.
+    final fg = Theme.of(context).brightness == Brightness.dark ? kInk : kOnWhite;
     return Material(
-      color: card,
+      color: glassCardDecoration(context, 16).color ?? Colors.transparent,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
