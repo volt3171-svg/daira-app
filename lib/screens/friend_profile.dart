@@ -465,19 +465,25 @@ class FriendProfileView extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
       ]);
 
-  Widget _squareButton(BuildContext context, IconData icon, VoidCallback tap) => Material(
-        color: glassCardDecoration(context, 16).color ?? Colors.transparent,
+  // الأيقونة بلون متضاد مع الكارت نفسه، مش لون ثابت: الكارت في الوضع الفاتح
+  // (الزجاج) بيبقى فاتح جدًا، فالأبيض عليه كان بيختفي.
+  Widget _squareButton(BuildContext context, IconData icon, VoidCallback tap) {
+    final card = glassCardDecoration(context, 16).color ?? Colors.transparent;
+    final fg = card.computeLuminance() > 0.45 ? kInk : Colors.white;
+    return Material(
+      color: card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: tap,
-          child: Container(
-            width: 48, height: 48,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.35))),
-            child: Icon(icon, size: 20, color: kInk),
-          ),
+        onTap: tap,
+        child: Container(
+          width: 48, height: 48,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.35))),
+          child: Icon(icon, size: 20, color: fg),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _messageButton(BuildContext context) => SizedBox(
         height: 48,
