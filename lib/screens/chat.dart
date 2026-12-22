@@ -330,6 +330,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     unawaited(_loadVoiceDrafts(context.read<AppState>()));
     if (widget.draft != null && widget.draft!.trim().isNotEmpty) input.text = widget.draft!;
     final s = context.read<AppState>();
+    // لو الاستحقاقات لسه ماوصلتش (فتح الشات من إشعار قبل ما التطبيق يجيبها)،
+    // بنطلبها هنا، والكومبوزر بيتبني تاني أول ما توصل فالزر يظهر.
+    if (s.ent == null) s.loadEntitlements();
     sub = s.events.stream.listen((e) {
       if (e['type'] == 'message' && e['message']['conv_id'] == cid) {
         final m = Map<String, dynamic>.from(e['message']);
@@ -685,7 +688,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             const Icon(Icons.lock_outline_rounded, size: 16), const SizedBox(width: 8),
             Flexible(child: Text(s.t('group_admins_only_notice'), textAlign: TextAlign.center)),
           ]),
-        )) else ListenableBuilder(listenable: _voice, builder: (_, __) => ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
+        )) else ListenableBuilder(listenable: Listenable.merge([_voice, s]), builder: (_, __) => ChatComposer(controller: input, focus: inputFocus, sending: sending, hint: s.t('type_msg'), onPick: pick, onSend: () => send(),
               onStickers: (context.read<AppState>().ent?['sticker'] == true) ? () => stickerSheet(context, sendSticker) : null,
               replyTo: replyTo, onCancelReply: () => setState(() => replyTo = null),
               voiceCapture: voiceNotesEnabled ? _voice : null,
