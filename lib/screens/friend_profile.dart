@@ -13,6 +13,10 @@ enum FriendProfileStyle {
 
   /// أغنى: هيدر ملوّن وفيه الصورة والاسم، وتحته أرقام على شكل مربعات.
   rich,
+
+  /// الشكل اللي المستخدم اختاره: صورة كبيرة، الاسم والشارة، سطر المدينة والمدرسة،
+  /// ٣ أرقام، وزرار رسالة عريض جنبه زرار مشاركة. الحظر والإبلاغ في قائمة صغيرة.
+  visitor,
 }
 
 const _arMonths = [
@@ -29,6 +33,7 @@ class FriendProfileView extends StatelessWidget {
     this.onMessage,
     this.onBlock,
     this.onReport,
+    this.onShare,
     this.appBarActions = const [],
   });
 
@@ -37,6 +42,7 @@ class FriendProfileView extends StatelessWidget {
   final VoidCallback? onMessage;
   final VoidCallback? onBlock;
   final VoidCallback? onReport;
+  final VoidCallback? onShare;
   final List<Widget> appBarActions;
 
   bool get blocked => u['blocked'] == true;
@@ -73,20 +79,24 @@ class FriendProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(actions: appBarActions),
+      appBar: AppBar(actions: [
+        if (style == FriendProfileStyle.visitor) _menu(context),
+        ...appBarActions,
+      ]),
       body: LayoutBuilder(builder: (c, box) {
         final children = switch (style) {
           FriendProfileStyle.tidy => _tidy(c),
           FriendProfileStyle.card => _card(c),
           FriendProfileStyle.rich => _rich(c),
+          FriendProfileStyle.visitor => _visitor(c),
         };
         // المحتوى بيتوسّط رأسياً عشان الشاشة ما تبقاش نصها فراغ.
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: EdgeInsets.fromLTRB(16, style == FriendProfileStyle.visitor ? 18 : 8, 16, 24),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: box.maxHeight - 32),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisAlignment: style == FriendProfileStyle.visitor ? MainAxisAlignment.start : MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: children,
             ),
@@ -363,6 +373,148 @@ class FriendProfileView extends StatelessWidget {
         Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
       ]);
+
+  // ---------------------------------------------------------------- شكل الزائر
+
+  String get _place {
+    final parts = [city, school].where((e) => e.isNotEmpty).toList();
+    return parts.join(' · ');
+  }
+
+  int? get daysOnApp {
+    final direct = u['days'];
+    if (direct is num) return direct.toInt();
+    final d = DateTime.tryParse('${u['created_at'] ?? ''}');
+    if (d == null) return null;
+    final n = DateTime.now().difference(d).inDays;
+    return n < 0 ? 0 : n + 1;
+  }
+
+  int? get friendsCount {
+    final v = u['friends_count'] ?? u['friends'] ?? u['friend_count'];
+    if (v is num) return v.toInt();
+    if (v is List) return v.length;
+    return null;
+  }
+
+  List<Widget> _visitor(BuildContext context) {
+    final t = Theme.of(context);
+    // الترتيب من ناحية البداية: النقط، بعدين الأصحاب، بعدين اليوم
+    // (في العربي: النقط على اليمين واليوم على الشمال) — زي صورة المستخدم.
+    final stats = <Widget>[
+      if (points != null) _vstat(context, qty(points), T('fp_points')),
+      if (friendsCount != null) _vstat(context, arNum(friendsCount!), T('fp_friends')),
+      if (daysOnApp != null) _vstat(context, arNum(daysOnApp!), T('fp_days')),
+    ];
+    return [
+      const SizedBox(height: 10),
+      Center(child: DairaAvatar(photo: u['photo'], name: name, size: 92)),
+      const SizedBox(height: 16),
+      Center(child: nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', badge: 19, align: TextAlign.center,
+          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800))),
+      if (_place.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(_place, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.3, color: t.hintColor)),
+        ),
+      if (bio.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(bio, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, height: 1.5, color: t.hintColor)),
+        ),
+      if (stats.isNotEmpty) ...[
+        const SizedBox(height: 26),
+        Row(children: [
+          for (var i = 0; i < stats.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: stats[i]),
+          ],
+        ]),
+      ],
+      const SizedBox(height: 24),
+      // زرار المشاركة على الشمال فيزيائيًا في اللغتين، والزرار الأزرق على يمينه.
+      Row(textDirection: TextDirection.ltr, children: [
+        if (onShare != null) ...[
+          _squareButton(context, Icons.ios_share_rounded, onShare!),
+          const SizedBox(width: 12),
+        ],
+        Expanded(child: _messageButton(context)),
+      ]),
+    ];
+  }
+
+  Widget _vstat(BuildContext context, String value, String label) => Column(children: [
+        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.15)),
+        const SizedBox(height: 3),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+      ]);
+
+  Widget _squareButton(BuildContext context, IconData icon, VoidCallback tap) => Material(
+        color: glassCardDecoration(context, 16).color ?? Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: tap,
+          child: Container(
+            width: 48, height: 48,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.35))),
+            child: Icon(icon, size: 20, color: kInk),
+          ),
+        ),
+      );
+
+  Widget _messageButton(BuildContext context) => SizedBox(
+        height: 48,
+        child: FilledButton(
+          onPressed: blocked ? null : onMessage,
+          style: FilledButton.styleFrom(
+            backgroundColor: kBrandBlue,
+            foregroundColor: Colors.white,
+            side: BorderSide.none,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            textStyle: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          child: Text(T('fp_message')),
+        ),
+      );
+
+  /// قائمة صغيرة للحظر والإبلاغ — لازم تفضل موجودة لسياسة جوجل بلاي.
+  Widget _menu(BuildContext context) => IconButton(
+        tooltip: T('more'),
+        icon: const Icon(Icons.more_horiz_rounded),
+        onPressed: () async {
+          final act = await showModalBottomSheet<String>(
+            context: context,
+            backgroundColor: Colors.transparent,
+            builder: (_) => Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              decoration: glassCardDecoration(context, 24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 40, height: 4, decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(height: 12),
+                if (onShare != null) _menuTile(context, Icons.ios_share_rounded, T('share'), () => Navigator.pop(context, 'share')),
+                if (onReport != null) _menuTile(context, Icons.flag_rounded, T('report'), () => Navigator.pop(context, 'report')),
+                if (onBlock != null)
+                  _menuTile(context, Icons.block_rounded, blocked ? T('unblock') : T('block'), () => Navigator.pop(context, 'block'), danger: !blocked),
+              ]),
+            ),
+          );
+          if (act == 'share') onShare?.call();
+          if (act == 'report') onReport?.call();
+          if (act == 'block') onBlock?.call();
+        },
+      );
+
+  Widget _menuTile(BuildContext context, IconData icon, String label, VoidCallback tap, {bool danger = false}) => ListTile(
+        leading: Icon(icon, size: 20, color: danger ? kDanger : null),
+        title: Text(label, style: TextStyle(fontSize: 14, color: danger ? kDanger : null)),
+        onTap: tap,
+      );
 
   Widget _vline(BuildContext context) =>
       Container(width: 1, height: 26, color: Theme.of(context).dividerColor.withValues(alpha: 0.4));

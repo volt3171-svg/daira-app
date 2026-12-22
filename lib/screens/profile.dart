@@ -620,7 +620,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   void initState() { super.initState(); load(); }
   Future<void> load() async {
     final s = context.read<AppState>();
-    try { final r = await s.api.userCard(widget.userId); if (mounted) setState(() => u = Map<String, dynamic>.from(r)); } catch (e) { if (mounted) setState(() => err = s.err(e)); }
+    try {
+      final r = await s.api.userCard(widget.userId);
+      final c = await s.api.userCounts(widget.userId);
+      if (mounted) setState(() => u = {...Map<String, dynamic>.from(r), if (c['friends'] != null) 'friends_count': c['friends'], if (c['days'] != null) 'days': c['days']});
+    } catch (e) { if (mounted) setState(() => err = s.err(e)); }
   }
   @override
   Widget build(BuildContext context) {
@@ -629,10 +633,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final blocked = u!['blocked'] == true;
     return FriendProfileView(
       u: u!,
-      style: FriendProfileStyle.tidy,
+      style: FriendProfileStyle.visitor,
+      onShare: () => showShareSheet(context, kind: 'profile', id: widget.userId, name: '${u!['name'] ?? ''}'),
       appBarActions: [
-        IconButton(tooltip: s.t('share'), icon: const Icon(Icons.ios_share_rounded),
-          onPressed: () => showShareSheet(context, kind: 'profile', id: widget.userId, name: '${u!['name'] ?? ''}')),
         if (s.isSuperAdmin) IconButton(
           tooltip: s.t('adm_user_actions'),
           icon: const Icon(Icons.admin_panel_settings_rounded),

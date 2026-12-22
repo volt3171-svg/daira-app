@@ -1164,6 +1164,15 @@ class Api {
   }
 
 
+  /// عدد الأصحاب والأيام من السيرفر (مش موجودة في get_user).
+  Future<Map<String, dynamic>> userCounts(String id) async {
+    try {
+      final r = await rpc('user_counts', {'p_id': id});
+      if (r is List && r.isNotEmpty) return Map<String, dynamic>.from(r.first as Map);
+    } catch (_) {}
+    return const {};
+  }
+
   Future<List<Map<String, dynamic>>> posts() async {
     final r = await sb.from('posts').select().eq('deleted', false).order('created_at', ascending: false).limit(50);
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
