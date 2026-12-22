@@ -378,6 +378,71 @@ async function callProviderStream(
   return first;
 }
 
+
+// ---------- booking helpers: the assistant may book one free slot for the asker ----------
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const arDigits = (t: string) => t.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
+function cairoToday(offset = 0): string {
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+const WEEKDAYS: { re: RegExp; dow: number }[] = [
+  { re: /السبت/, dow: 6 }, { re: /الاحد|الأحد/, dow: 7 }, { re: /الاتنين|الاثنين|الإتنين/, dow: 1 },
+  { re: /التلات|الثلاث/, dow: 2 }, { re: /الاربع|الأربع/, dow: 3 }, { re: /الخميس/, dow: 4 }, { re: /الجمعة|الجمعه/, dow: 5 },
+];
+// What the member asked for, in the app's own terms: which day, which hour.
+function parseWant(text: string): { date: string | null; hour: number | null; minute: number } {
+  const t = arDigits(text);
+  let date: string | null = null;
+  if (/بعد بكرة|بعد بكره/.test(t)) date = cairoToday(2);
+  else if (/بكرة|بكره/.test(t)) date = cairoToday(1);
+  else if (/النهاردة|النهارده|دلوقتي|دلوقت/.test(t)) date = cairoToday(0);
+  else {
+    const wd = WEEKDAYS.find((w) => w.re.test(t));
+    if (wd) {
+      const todayDow = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", weekday: "short" })
+        .format(new Date()) === "Sun" ? 7 : ["Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", weekday: "short" }).format(new Date())) + 1);
+      let diff = (wd.dow - todayDow + 7) % 7;
+      if (diff === 0) diff = 7;
+      date = cairoToday(diff);
+    }
+  }
+  let hour: number | null = null;
+  let minute = 0;
+  const nums = [...t.matchAll(/(\d{1,2})(?::(\d{2}))?/g)].filter((m) => Number(m[1]) <= 23);
+  if (nums.length) {
+    const last = nums[nums.length - 1];
+    let h = Number(last[1]);
+    minute = Number(last[2] ?? 0);
+    const around = t.slice(Math.max(0, (last.index ?? 0) - 6), (last.index ?? 0) + (last[0].length + 4));
+    const pm = /(م|مساء|بالليل|الليل|بعد الضهر|العصر|المغرب)/.test(around);
+    const am = /(ص|صباح|الصبح|الفجر)/.test(around);
+    if (pm && h < 12) h += 12;
+    if (am && h === 12) h = 0;
+    if (!pm && !am && h >= 1 && h <= 11) h += 12; // football is played in the evening unless said otherwise
+    hour = h;
+  }
+  return { date, hour, minute };
+}
+function slotLabel(s: any): string {
+  const d = String(s.date ?? "");
+  const [, mm, dd] = d.split("-");
+  const h = Number(s.hour ?? 0);
+  const suffix = h < 12 ? "ص" : "م";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${s.pitch} يوم ${dd}/${mm} الساعة ${h12}:${String(Number(s.minute ?? 0)).padStart(2, "0")} ${suffix}`;
+}
+const BOOK_ERR: Record<string, string> = {
+  slot_taken: "الموعد ده اتحجز في اللحظة اللي كنت بجاوب فيها. مش هحجزلك حاجة غير اللي أنت موافق عليها.",
+  too_many_bookings: "عندك ٥ حجوزات جاية بالفعل، وده أقصى حد للحساب. لازم تلغي واحد الأول.",
+  slot_in_past: "الموعد ده عدّى. اختار موعد جاي.",
+  too_far_ahead: "الموعد ده أبعد من ٣٠ يوم، والحجز متاح لحد ٣٠ يوم قدام بس.",
+  forbidden: "الحساب مش نشط، فمش قادر أحجز.",
+  not_found: "الموعد ده مش متاح خلاص.",
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
@@ -471,7 +536,9 @@ function gradeLabel(g: number): string {
 
   // one round trip instead of five: everything the reply needs is fetched together
   const askedConv = Number(body?.conversation_id) || null;
-  const [statusRes, cfgRes, provRes, personaRes, histRes, curRes, booksRes, profRes] = await Promise.all([
+  // Live app rows cost a query, so they are only read for the questions that use them.
+  const needLive = /حجز|احجز|متاح|فاضي|ملعب|ملاعب|كورة|فعالية|فعاليات|أخبار|اخبار|مكان|أماكن|اماكن|بوست|دلوقتي|دلوقت|قريب|فين/.test(rawText);
+  const [statusRes, cfgRes, provRes, personaRes, histRes, curRes, booksRes, profRes, kbRes, liveRes] = await Promise.all([
     userClient.rpc("ai_my_status"),
     db.rpc("ai_runtime_config"),
     db.rpc("ai_providers_for_run"),
@@ -480,6 +547,8 @@ function gradeLabel(g: number): string {
     db.rpc("curriculum_for", { p_text: rawText }),
     db.rpc("books_for", { p_text: rawText, p_limit: 5 }),
     db.rpc("ai_my_profile"),
+    db.rpc("ai_kb_full"),
+    needLive ? db.rpc("ai_app_data", { p_user: uid }) : Promise.resolve({ data: "" } as any),
   ]);
   const status = statusRes.data as any;
   if (statusRes.error || !status) return json({ ok: false, error: "status_failed" }, 500);
@@ -581,6 +650,101 @@ function gradeLabel(g: number): string {
     return reply({ ok: true, answer: localAnswer, remaining, conversation_id: (savedConv as number | null) ?? null, local: true, options: optionsFor(composed || "", localAnswer) });
   }
 
+  // أي رد بيتقال من غير موديل بيتحفظ ويتحسب زي أي رد عادي.
+  const sayLocally = async (text: string) => {
+    const saved = await saveTurn(db, uid, Number(body?.conversation_id) || null, composed || "[صورة]", text, "local");
+    await db.rpc("ai_finish", { p_usage: usageId, p_provider: "local", p_status: "ok", p_attempts: 0, p_tokens: null });
+    return reply({ ok: true, answer: text, remaining, conversation_id: (saved as number | null) ?? null, local: true, options: optionsFor(composed || "", text) });
+  };
+
+  // ---------- صاحبك فاتح ولا قافل: من بيانات الظهور الحقيقية، وللأصحاب بس ----------
+  const presenceWord = /(فاتح|قافل|اونلاين|أونلاين|online|آخر ظهور|اخر ظهور|لسه فاتح|بقاله|بقالو)/i.test(rawText)
+    || /(متاح دلوقتي|موجود دلوقتي)/.test(rawText);
+  const venueWord = /(حجز|احجز|ملعب|ملاعب|موعد|مواعيد|كورة|فعالية|فعاليات|مكان|أماكن|اماكن|تاب)/.test(rawText);
+  const personMark = /(صاحب|صديق|صاحبي|صديقي|صاحبك|حد من|واحد|فلان)/.test(rawText);
+  const asksPresence = presenceWord && !venueWord;
+  if (asksPresence && !imageData && !pdfDatas.length) {
+    const { data: fpRaw } = await userClient.rpc("friend_presence", { p_text: composed });
+    const fp = fpRaw as any;
+    let text = "";
+    if (!fp || fp.found !== true) {
+      if (!personMark) {
+        // مش سؤال عن حد أصلاً: نسيبه للموديل بدل ما نقول «مش صاحبك» على الفاضي
+      } else {
+        text = "مفيش حد من أصحابك بالاسم ده عندي. حالة الظهور بتتقال لأصحابك بس، ومش بقدر أقول حاجة عن أي حد تاني.";
+      }
+    } else if (fp.online === true) {
+      text = `${fp.name} فاتح دلوقتي.`;
+    } else if (typeof fp.last_seen_minutes === "number") {
+      const m = Number(fp.last_seen_minutes);
+      text = m < 1 ? `${fp.name} مش فاتح دلوقتي، آخر ظهور من ثواني.` : `${fp.name} مش فاتح دلوقتي. آخر ظهور من ${m} دقيقة.`;
+    } else {
+      text = `${fp.name} عندي إنه صاحبك، بس مفيش عندي بيانات ظهور ليه لسه.`;
+    }
+    if (text) return await sayLocally(text);
+  }
+
+  // ---------- الحجز: موعد واحد فاضي، على حساب اللي بيسأل، من نفس طريق العضو ----------
+  const bookIntent = /(احجز|أحجز|احجزي|حجزلي|حجز لي|اعمل(?:ي)? ?لي حجز|عايز احجز|عاوز احجز)/.test(rawText);
+  const yes = /^(ايوه|أيوه|ايوة|تمام|موافق|اكد|أكد|أكد الحجز|يلا|ماشي|ok|yes|confirm)/i.test(composed.trim());
+  const no = /(لأ|بلاش|الغاء|الغي|مش عايز|بطل|بطّل)/.test(composed);
+  if (!imageData && !pdfDatas.length && (bookIntent || yes || no)) {
+    const { data: pendRaw } = await db.from("ai_pending_actions").select("kind,payload,created_at").eq("user_id", uid).maybeSingle();
+    const pend = pendRaw as any;
+    const fresh = !!pend && pend.kind === "booking" && (Date.now() - new Date(pend.created_at).getTime()) < 30 * 60 * 1000;
+    const bookNow = async (slot: number, date: string) => {
+      const { data: bid, error: berr } = await userClient.rpc("create_booking", { p_slot: slot, p_date: date, p_players: 10, p_visibility: "public", p_note: "" });
+      if (berr) {
+        const code = String((berr as any)?.message ?? "").match(/[a-z_]+/)?.[0] ?? "";
+        return BOOK_ERR[code] ?? "الحجز ماحصلش. جرّب تاني أو احجز من شاشة الملاعب.";
+      }
+      const { data: card } = await userClient.rpc("booking_card", { p_id: bid });
+      const c = card as any;
+      const when = c?.starts_at ? new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(c.starts_at)) : "";
+      const status = c?.status === "confirmed" ? "مؤكد" : "قيد موافقة المكان";
+      let out = `اتعمل الحجز في ${c?.pitch ?? c?.unit_name ?? "المكان"} يوم ${when}. الحالة: ${status}.`;
+      if (Number(c?.deposit ?? 0) > 0) out += `\nفيه عربون ${c.deposit} جنيه${c?.pay_number ? " على رقم " + c.pay_number : ""} — التحويل بينك وبين المكان، وأنا مبحوّلش فلوس ومبعلمش العربون إنه مدفوع.`;
+      return out;
+    };
+    if (fresh && yes) {
+      const pl = pend.payload as any;
+      await db.from("ai_pending_actions").delete().eq("user_id", uid);
+      return await sayLocally(await bookNow(Number(pl.slot), String(pl.date)));
+    }
+    if (fresh && no) {
+      await db.from("ai_pending_actions").delete().eq("user_id", uid);
+      return await sayLocally("خلاص، ماحجزتش حاجة.");
+    }
+    if (fresh) await db.from("ai_pending_actions").delete().eq("user_id", uid);
+    if (bookIntent) {
+      const { data: slotsRaw } = await userClient.rpc("ai_free_slot_list", { p_days: 7 });
+      const slots: any[] = Array.isArray(slotsRaw) ? slotsRaw : [];
+      if (!slots.length) {
+        return await sayLocally("مفيش مواعيد فاضية للحجز دلوقتي في الملاعب المتاحة. أول ما تفتح مواعيد هتلاقيها في تاب الكورة.");
+      }
+      const want = parseWant(composed);
+      let cands = slots;
+      if (want.date) cands = cands.filter((x) => String(x.date) === want.date);
+      if (want.hour !== null) cands = cands.filter((x) => Number(x.hour) === want.hour);
+      if (!cands.length) {
+        const near = slots.slice(0, 3).map((x) => "- " + slotLabel(x) + (Number(x.deposit ?? 0) > 0 ? ` (عربون ${x.deposit} جنيه)` : "")).join("\n");
+        return await sayLocally(`مفيش موعد مطابق للي طلبته. أقرب مواعيد فاضية:\n${near}\nقولي أنهي واحد وأنا أكمّل.`);
+      }
+      const pick = cands[0];
+      const { data: pvRaw } = await userClient.rpc("ai_slot_preview", { p_slot: pick.slot, p_date: pick.date });
+      const pv = pvRaw as any;
+      if (!pv || pv.ok !== true) {
+        return await sayLocally(BOOK_ERR[String(pv?.error ?? "")] ?? "الموعد ده مش متاح دلوقتي. جرّب موعد تاني.");
+      }
+      const when = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(pv.starts_at));
+      if (Number(pv.deposit ?? 0) > 0) {
+        await db.from("ai_pending_actions").upsert({ user_id: uid, kind: "booking", payload: { slot: pick.slot, date: pick.date, players: 10 }, created_at: new Date().toISOString() });
+        return await sayLocally(`أقدر أحجزلك ${pv.place} — ${pv.unit} يوم ${when}، الإجمالي ${pv.total} جنيه.\nفيه عربون ${pv.deposit} جنيه${pv.pay_method ? " (" + pv.pay_method + ")" : ""}${pv.pay_number ? " على رقم " + pv.pay_number : ""}، بيتحوّل لصاحب المكان. أنا مش بحوّل فلوس ومش بعلّم العربون إنه مدفوع.\nأأكده؟`);
+      }
+      return await sayLocally(await bookNow(Number(pick.slot), String(pick.date)));
+    }
+  }
+
   // conversation + last 10 messages, read server side (never trusting client history)
   const hist = histRes.data as any;
   let convId: number | null = hist?.conversation_id ?? null;
@@ -610,6 +774,39 @@ function gradeLabel(g: number): string {
   if (memBlock) systemParts.push(memBlock);
   if (persona) systemParts.push(`شخصية المساعد (دي أمثلة على الروح المطلوبة: اكتب تعليق جديد بكلامك كل مرة، وممنوع تنقل جملة منها حرفيًا):\n${persona}`);
   if (appInfo) systemParts.push(`بيانات التطبيق:\n${appInfo}`);
+  // معرفة التطبيق: اللي بيتكتب من لوحة الإدارة. دي المرجع الوحيد لأي سؤال عن
+  // التطبيق نفسه، ولو الحاجة مش فيها المساعد بيقول إنه مش عارف بدل ما يخترع.
+  const kb = typeof kbRes?.data === "string" ? kbRes.data.trim() : "";
+  if (kb) {
+    systemParts.push(
+      `معرفة التطبيق الرسمية (مكتوبة من كود التطبيق وشاشاته، وبتتحدّث من لوحة الإدارة):\n${kb}\n\n` +
+      `قواعد المعرفة:\n` +
+      `- أي سؤال عن التطبيق نفسه (شاشة، ميزة، خطة، نقاط، حجز، دعوة، إعدادات، إدارة) بيتجاوب من اللي فوق بس.\n` +
+      `- لو المعلومة مش موجودة فوق: قول بصراحة «المعلومة دي مش عندي» واقترح يسأل الفريق من شات الدعم. ممنوع تخترع ميزة أو رقم أو خطوة.\n` +
+      `- ممنوع تقول لأي عضو حاجة عن حساب عضو تاني: لا خطته ولا حظره ولا إيقافه ولا تفاصيله.`
+    );
+  }
+  // بيانات لحظية من قاعدة البيانات في نفس لحظة السؤال: أماكن، فعاليات، حجوزات الشخص نفسه،
+  // والمواعيد الفاضية للحجز لو السؤال عنها.
+  const wantsSlots = /(حجز|احجز|متاح|فاضي|ملعب|ملاعب)/.test(rawText);
+  let slotsText = "";
+  if (wantsSlots) {
+    const { data: sl } = await userClient.rpc("ai_free_slots", { p_days: 7 });
+    slotsText = typeof sl === "string" ? sl.trim() : "";
+  }
+  const live = [
+    typeof liveRes?.data === "string" ? liveRes.data.trim() : "",
+    wantsSlots ? (slotsText ? `مواعيد فاضية للحجز (أول ٧ أيام):\n${slotsText}` : "مواعيد فاضية للحجز: مفيش ولا موعد فاضي في الملاعب المتاحة دلوقتي.") : "",
+  ].filter(Boolean).join("\n\n");
+  if (live) {
+    systemParts.push(
+      `بيانات التطبيق اللحظية (اتقريت من السيرفر دلوقتي، ${cairoNow}):\n${live}\n\n` +
+      `قواعد البيانات اللحظية:\n` +
+      `- الأسماء والأرقام والمواعيد من اللي فوق بس. ممنوع تخترع موعد أو سعر أو مكان.\n` +
+      `- لو القسم بيقول مفيش، قول مفيش بصراحة، واقترح أقرب بديل من نفس القايمة لو فيه.\n` +
+      `- متكلمش عن حجز أو حساب عضو تاني.`
+    );
+  }
 
   // ملف الطالب: الصف والمسار والمواد والأهداف والمواد الضعيفة. بيتقري في أول كل
   // محادثة عشان المساعد ما يسألش تاني عن حاجة يعرفها.
