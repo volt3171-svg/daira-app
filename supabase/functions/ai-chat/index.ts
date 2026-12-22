@@ -307,7 +307,13 @@ async function callProviderStreamOnce(
   extra: Record<string, unknown>, timeoutMs: number,
 ): Promise<{ ok: boolean; answer?: string; status?: number; rateLimited?: boolean; error?: string; firstMs?: number }> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  // A stream that keeps talking is not stuck: the clock restarts on every chunk,
+  // so a long answer is never cut in the middle. A stream that goes quiet still
+  // dies after timeoutMs, and the hard cap bounds the whole call.
+  let timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const hardMs = timeoutMs >= 40000 ? 150000 : 60000;
+  const hard = setTimeout(() => ctrl.abort(), hardMs);
+  const touch = () => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), timeoutMs); };
   const t0 = Date.now();
   let firstMs = 0;
   try {
@@ -328,6 +334,7 @@ async function callProviderStreamOnce(
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      touch();
       buf += dec.decode(value, { stream: true });
       let idx: number;
       while ((idx = buf.indexOf("\n")) >= 0) {
@@ -353,6 +360,7 @@ async function callProviderStreamOnce(
     return { ok: false, error: e instanceof Error ? (e.name === "AbortError" ? "timeout" : e.message) : "fetch_failed", firstMs };
   } finally {
     clearTimeout(timer);
+    clearTimeout(hard);
   }
 }
 
@@ -693,6 +701,7 @@ function gradeLabel(g: number): string {
         let emitted = 0;
         let usedP: Provider | null = null;
         let attemptsS = 0;
+        let cut = false;
         try {
           for (const p of providers) {
             const key = await providerKey(db, p);
@@ -710,10 +719,21 @@ function gradeLabel(g: number): string {
                 try { send(ctrl, { delta: out }); } catch { /* client gone */ }
               }
             }, strongProvider(p));
-            if (r.ok && r.answer) { usedP = p; streamed = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona)); break; }
-            // a provider that failed after emitting text cannot be retried cleanly
-            if (streamed) { usedP = p; break; }
+            if (r.ok && r.answer) {
+              usedP = p;
+              streamed = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona));
+              // the winning provider counts as healthy again, otherwise a single old
+              // error would sit in the panel forever and a good provider would be cooled.
+              await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: true, p_rate_limited: false, p_error: null });
+              break;
+            }
+            // A provider that broke after emitting text cannot be retried cleanly, so
+            // what the member already reads stays. The failure is still recorded, and
+            // the reply is marked as cut instead of pretending it finished.
+            const partial = !!streamed;
+            if (partial) usedP = p;
             await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: false, p_rate_limited: !!r.rateLimited, p_error: r.error ?? null });
+            if (partial) { cut = true; break; }
           }
           if (!streamed.trim()) {
             send(ctrl, { ok: false, error: "busy", message_ar: BUSY.ar, message_en: BUSY.en, remaining });
@@ -721,7 +741,7 @@ function gradeLabel(g: number): string {
             const savedConv = await saveTurn(db, uid, Number(body?.conversation_id) || convId, composed || "[صورة]", streamed.trim(), usedP?.name ?? "unknown");
             await db.rpc("ai_finish", { p_usage: usageId, p_provider: usedP?.name ?? "unknown", p_status: "ok", p_attempts: attemptsS, p_tokens: null });
             const totalMs = Date.now() - t0;
-            console.log(`ai-chat timing provider=${usedP?.name ?? "?"} first_ms=${firstDeltaMs ?? -1} total_ms=${totalMs} chars=${streamed.length}`);
+            console.log(`ai-chat timing provider=${usedP?.name ?? "?"} first_ms=${firstDeltaMs ?? -1} total_ms=${totalMs} chars=${streamed.length}${cut ? " cut=1" : ""}`);
             // بنسجّل الزمن عشان الأرقام تبقى من الاستخدام الحقيقي مش تقديرات.
             try {
               const rt: any = (globalThis as any).EdgeRuntime;
@@ -734,7 +754,7 @@ function gradeLabel(g: number): string {
                 first_ms: firstDeltaMs ?? -1, total_ms: totalMs, chars: streamed.length, kind: "text",
               });
             } catch { /* القياس مش حرج */ }
-            send(ctrl, { ok: true, done: true, answer: streamed, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed), first_ms: firstDeltaMs, total_ms: totalMs });
+            send(ctrl, { ok: true, done: true, answer: streamed, cut, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed), first_ms: firstDeltaMs, total_ms: totalMs });
           }
         } catch (e) {
           try { send(ctrl, { ok: false, error: "stream_failed", message_ar: BUSY.ar, message_en: BUSY.en }); } catch { /* ignore */ }
