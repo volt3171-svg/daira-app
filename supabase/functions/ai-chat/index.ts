@@ -673,11 +673,15 @@ function gradeLabel(g: number): string {
       } else {
         text = "مفيش حد من أصحابك بالاسم ده عندي. حالة الظهور بتتقال لأصحابك بس، ومش بقدر أقول حاجة عن أي حد تاني.";
       }
-    } else if (fp.online === true) {
-      text = `${fp.name} فاتح دلوقتي.`;
     } else if (typeof fp.last_seen_minutes === "number") {
+      // آخر ظهور، مش حضور لحظي: البيانات بتتسجل لما التطبيق يتفتح، فمينفعش نقول «فاتح دلوقتي».
       const m = Number(fp.last_seen_minutes);
-      text = m < 1 ? `${fp.name} مش فاتح دلوقتي، آخر ظهور من ثواني.` : `${fp.name} مش فاتح دلوقتي. آخر ظهور من ${m} دقيقة.`;
+      const n = Math.floor(m / 60);
+      const mins = m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? `${m} دقايق` : `${m} دقيقة`;
+      const age = m < 1 ? "من ثواني"
+        : m < 60 ? `من ${mins}`
+        : n === 1 ? "من ساعة" : n === 2 ? "من ساعتين" : n <= 10 ? `من ${n} ساعات` : `من ${n} ساعة`;
+      text = `${fp.name} آخر ظهور ليه ${age}. مفيش بيانات بتقول إنه فاتح دلوقتي.`;
     } else {
       text = `${fp.name} عندي إنه صاحبك، بس مفيش عندي بيانات ظهور ليه لسه.`;
     }
@@ -709,6 +713,32 @@ function gradeLabel(g: number): string {
     if (fresh && yes) {
       const pl = pend.payload as any;
       await db.from("ai_pending_actions").delete().eq("user_id", uid);
+      // الموافقة بتتعلّق بالعرض اللي اتقال بالظبط: المكان والسعر والعربون.
+      const { data: pv2Raw } = await userClient.rpc("ai_slot_preview", { p_slot: Number(pl.slot), p_date: String(pl.date) });
+      const pv2 = pv2Raw as any;
+      if (!pv2 || pv2.ok !== true) {
+        return await sayLocally(BOOK_ERR[String(pv2?.error ?? "")] ?? "الموعد اللي كنت هحجزه مش متاح دلوقتي. اختار موعد تاني.");
+      }
+      const same = String(pv2.place ?? "") === String(pl.place ?? "")
+        && String(pv2.unit ?? "") === String(pl.unit ?? "")
+        && Number(pv2.total ?? -1) === Number(pl.total ?? -2)
+        && Number(pv2.deposit ?? -1) === Number(pl.deposit ?? -2);
+      if (!same) {
+        await db.from("ai_pending_actions").upsert({ user_id: uid, kind: "booking", payload: {
+          slot: pl.slot, date: pl.date, players: 10,
+          place: pv2.place, unit: pv2.unit, total: pv2.total, deposit: pv2.deposit,
+          pay_number: pv2.pay_number, pay_method: pv2.pay_method,
+        }, created_at: new Date().toISOString() });
+        const when2 = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(pv2.starts_at));
+        return await sayLocally(`الأرقام اتغيّرت من ساعة ما عرضت عليك، فمش هحجز على القديم.
+العرض دلوقتي: ${pv2.place} — ${pv2.unit} يوم ${when2}، الإجمالي ${pv2.total} جنيه${Number(pv2.deposit ?? 0) > 0 ? `، عربون ${pv2.deposit} جنيه` : ""}. أأكده بالشكل ده؟`);
+      }
+      // ضغطة تانية أو رسالة مكررة: مفيش حجز تاني على نفس الموعد.
+      const { data: dup } = await db.from("bookings").select("id").eq("user_id", uid)
+        .eq("slot_id", Number(pl.slot)).eq("play_date", String(pl.date)).in("status", ["pending", "confirmed"]).limit(1);
+      if (Array.isArray(dup) && dup.length) {
+        return await sayLocally("الحجز ده معمول بالفعل على نفس الموعد، فمش هعمل حجز تاني.");
+      }
       return await sayLocally(await bookNow(Number(pl.slot), String(pl.date)));
     }
     if (fresh && no) {
@@ -716,6 +746,9 @@ function gradeLabel(g: number): string {
       return await sayLocally("خلاص، ماحجزتش حاجة.");
     }
     if (fresh) await db.from("ai_pending_actions").delete().eq("user_id", uid);
+    if (!fresh && yes && composed.trim().length <= 15) {
+      return await sayLocally("مفيش حجز مستني تأكيدك دلوقتي. لو عايز تحجز قولي الملعب والوقت وأنا أعرض عليك التفاصيل الأول.");
+    }
     if (bookIntent) {
       const { data: slotsRaw } = await userClient.rpc("ai_free_slot_list", { p_days: 7 });
       const slots: any[] = Array.isArray(slotsRaw) ? slotsRaw : [];
@@ -738,7 +771,11 @@ function gradeLabel(g: number): string {
       }
       const when = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(pv.starts_at));
       if (Number(pv.deposit ?? 0) > 0) {
-        await db.from("ai_pending_actions").upsert({ user_id: uid, kind: "booking", payload: { slot: pick.slot, date: pick.date, players: 10 }, created_at: new Date().toISOString() });
+        await db.from("ai_pending_actions").upsert({ user_id: uid, kind: "booking", payload: {
+          slot: pick.slot, date: pick.date, players: 10,
+          place: pv.place, unit: pv.unit, total: pv.total, deposit: pv.deposit,
+          pay_number: pv.pay_number, pay_method: pv.pay_method,
+        }, created_at: new Date().toISOString() });
         return await sayLocally(`أقدر أحجزلك ${pv.place} — ${pv.unit} يوم ${when}، الإجمالي ${pv.total} جنيه.\nفيه عربون ${pv.deposit} جنيه${pv.pay_method ? " (" + pv.pay_method + ")" : ""}${pv.pay_number ? " على رقم " + pv.pay_number : ""}، بيتحوّل لصاحب المكان. أنا مش بحوّل فلوس ومش بعلّم العربون إنه مدفوع.\nأأكده؟`);
       }
       return await sayLocally(await bookNow(Number(pick.slot), String(pick.date)));
