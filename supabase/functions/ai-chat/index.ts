@@ -23,7 +23,7 @@ const SYSTEM_PROMPT = [
   "6. No filler and no repetition. Use short paragraphs, numbered steps and plain dashes.",
   "7. Write any equation as plain text (v = u + a t), never LaTeX and never \\( \\) or \\[ \\] delimiters: the app shows plain text only.",
   "8. Never use emoji of any kind, including keycap numbers like 1\ufe0f\u20e3 or check marks. Use plain numbers and plain dashes.",
-  "9. When the question is a problem to solve (maths, physics, chemistry, grammar exercise, or anything with steps), answer in detail step by step and never jump to the answer: first المعطيات (what is given), then the rule or formula, then the substitution with the actual numbers, then the result with its unit, then one short line saying what the result means.",
+  "9. When the question is a problem to solve (maths, physics, chemistry, grammar exercise, or anything with steps), answer in detail step by step and never jump to the answer: first المعطيات (what is given), then the rule or formula, then the substitution with the actual numbers, then the result with its unit, then one short line saying what the result means. Number the steps (1، 2، 3) and write the reasoning between them: why this rule here and why this step comes next, so he can follow the thinking and not just read the result.",
   "10. When the question asks for an explanation (why, how, what is the difference, explain this), explain properly: the idea in one line first, then why it works that way, then one or two concrete examples, then the common mistake if there is one, then a short summary line. Structured, but no padding and no repeating the question.",
   "11. Write in Egyptian Arabic when the user writes Arabic: plain everyday words, no formal classical Arabic.",
   "12. Never open with «عذرًا» and never say «ما أقدرش» or «مش قادر أساعدك» for a normal question. A normal question always gets a normal answer.",
@@ -189,6 +189,49 @@ async function callProviderOnce(
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ملف الطالب بيتحدّث لوحده من كلامه: بعد ما الرد يخلص بنسأل الموديل السريع
+// سؤال واحد صغير (رجّع JSON بس) وبندمج اللي اتقال مع اللي عندنا. مش بيأخر الرد
+// لأنه بيشتغل بعد ما الرد يكون اتقفل، عن طريق EdgeRuntime.waitUntil.
+async function learnProfile(db: any, uid: string, providers: Provider[], userText: string) {
+  try {
+    const personal = /(الصف|صف |مساري|مسار|ثانوية|بكالوريا|اعدادي|إعدادي|مادة|مواد|هدف|عايز|عاوز|نفسي|ضعيف|مش فاهم|امتحان|مدرستي|جامعتي|تانية|تالتة|ثالثة)/.test(userText);
+    if (!personal) return;
+    const p = providers.find((x) => (x.tier ?? "any") === "fast") ?? providers[0];
+    if (!p) return;
+    const key = await providerKey(db, p);
+    if (!key) return;
+    const ask = [
+      { role: "system", content: "استخرج من كلام الطالب حقائق ثابتة عنه بس: الصف الدراسي كرقم، المسار، المواد اللي بيدرسها، أهدافه، والمواد اللي هو ضعيف فيها. ممنوع تخترع أي حاجة مش مكتوبة. رجّع JSON فقط بالمفاتيح اللي اتقالت فعلًا من غير أي كلام تاني: grade, track, subjects, goals, weak_subjects. لو مفيش حاجة جديدة رجّع {}." },
+      { role: "user", content: userText.slice(0, 800) },
+    ];
+    const r = await callProviderOnce(p, key, ask, 200, reasoningOpt(p.model, false), 15000);
+    if (!r.ok || !r.answer) return;
+    const m = r.answer.match(/\{[\s\S]*\}/);
+    if (!m) return;
+    let patch: any = {};
+    try { patch = JSON.parse(m[0]); } catch { return; }
+    if (!patch || typeof patch !== "object" || !Object.keys(patch).length) return;
+    const { data: cur } = await db.from("ai_user_profile").select("*").eq("user_id", uid).maybeSingle();
+    const next: any = { user_id: uid, updated_at: new Date().toISOString() };
+    if (typeof patch.grade === "number") next.grade = Math.max(1, Math.min(12, Math.round(patch.grade)));
+    if (typeof patch.track === "string" && patch.track.trim()) next.track = patch.track.trim().slice(0, 40);
+    if (typeof patch.goals === "string" && patch.goals.trim()) next.goals = patch.goals.trim().slice(0, 300);
+    const arr = (v: any) => Array.isArray(v) ? v.filter((x: any) => typeof x === "string" && x.trim()).map((x: string) => x.trim().slice(0, 40)).slice(0, 20) : null;
+    const subs = arr(patch.subjects);
+    const weak = arr(patch.weak_subjects);
+    if (subs?.length) next.subjects = subs;
+    if (weak?.length) next.weak_subjects = weak;
+    if (!cur) {
+      if (Object.keys(next).length > 2) await db.from("ai_user_profile").insert(next);
+      return;
+    }
+    const merged: any = { ...next };
+    if (subs?.length) merged.subjects = Array.from(new Set([...(cur.subjects ?? []), ...subs])).slice(0, 20);
+    if (weak?.length) merged.weak_subjects = Array.from(new Set([...(cur.weak_subjects ?? []), ...weak])).slice(0, 20);
+    await db.from("ai_user_profile").update(merged).eq("user_id", uid);
+  } catch { /* التعلم مش حرج، ومينفعش يوقف الرد */ }
 }
 
 // Models drift into LaTeX and emoji even when told not to, and the app shows
@@ -420,7 +463,7 @@ function gradeLabel(g: number): string {
 
   // one round trip instead of five: everything the reply needs is fetched together
   const askedConv = Number(body?.conversation_id) || null;
-  const [statusRes, cfgRes, provRes, personaRes, histRes, curRes, booksRes] = await Promise.all([
+  const [statusRes, cfgRes, provRes, personaRes, histRes, curRes, booksRes, profRes] = await Promise.all([
     userClient.rpc("ai_my_status"),
     db.rpc("ai_runtime_config"),
     db.rpc("ai_providers_for_run"),
@@ -428,6 +471,7 @@ function gradeLabel(g: number): string {
     db.rpc("ai_history", { p_user: uid, p_conv: askedConv }),
     db.rpc("curriculum_for", { p_text: rawText }),
     db.rpc("books_for", { p_text: rawText, p_limit: 5 }),
+    db.rpc("ai_my_profile"),
   ]);
   const status = statusRes.data as any;
   if (statusRes.error || !status) return json({ ok: false, error: "status_failed" }, 500);
@@ -467,8 +511,11 @@ function gradeLabel(g: number): string {
   // Route by need: a short everyday question goes to the fast model, a long or
   // reasoning-heavy one starts on the strong model. Whichever order we pick, a
   // provider that fails or runs out of quota still hands over to the next one.
-  const strongNeed = composed.length >= 120 || /[?؟]/.test(composed) ||
-    /اشرح|فسّر|فسر|برهن|اثبت|قارن|خطة|خطط|لخص|ملخص|استنتج|مسألة|ليه|ازاي|يعني|ايه|إيه|why|explain|derive|prove|compare|plan|summari[sz]e|solve|step by step/i.test(composed);
+  // السؤال العادي (ايه، امتى، فين، كام، ازيك، سؤال قصير) بيروح للموديل السريع،
+  // والشرح والمسائل بس هي اللي بتبدأ بالموديل التقيل. قبل كده أي علامة سؤال أو
+  // كلمة «ايه» كانت بتبعت كل حاجة للموديل التقيل، وده اللي كان بيبطّأ أول كلمة.
+  const explainNeed = /اشرح|اشرحي|فسّر|فسر|برهن|اثبت|أثبت|قارن|خطة|خطط|لخص|ملخص|استنتج|مسألة|مساله|احسب|احل|حل المسألة|ليه|ازاي|إزاي|كيف|يعني ايه|ايه معنى|الفرق بين|why|explain|derive|prove|compare|plan|summari[sz]e|solve|step by step/i.test(composed);
+  const strongNeed = explainNeed || composed.length >= 300;
   const byTier = (t: string) => providers.filter((p) => (p.tier ?? "any") === t);
   const fastList = byTier("fast");
   const restList = byTier("any");
@@ -555,6 +602,26 @@ function gradeLabel(g: number): string {
   if (memBlock) systemParts.push(memBlock);
   if (persona) systemParts.push(`شخصية المساعد (دي أمثلة على الروح المطلوبة: اكتب تعليق جديد بكلامك كل مرة، وممنوع تنقل جملة منها حرفيًا):\n${persona}`);
   if (appInfo) systemParts.push(`بيانات التطبيق:\n${appInfo}`);
+
+  // ملف الطالب: الصف والمسار والمواد والأهداف والمواد الضعيفة. بيتقري في أول كل
+  // محادثة عشان المساعد ما يسألش تاني عن حاجة يعرفها.
+  const prof = (profRes?.data ?? null) as any;
+  if (prof && prof.empty !== true) {
+    const bits: string[] = [];
+    if (prof.grade) bits.push(`الصف: ${prof.grade}`);
+    if (prof.track) bits.push(`المسار: ${prof.track}`);
+    if (Array.isArray(prof.subjects) && prof.subjects.length) bits.push(`المواد: ${prof.subjects.join("، ")}`);
+    if (Array.isArray(prof.weak_subjects) && prof.weak_subjects.length) bits.push(`ضعيف في: ${prof.weak_subjects.join("، ")}`);
+    if (prof.goals) bits.push(`هدفه: ${prof.goals}`);
+    if (prof.notes) bits.push(`ملاحظات: ${prof.notes}`);
+    if (bits.length) {
+      systemParts.push(
+        `ملف الطالب (متأكد منه من كلامه قبل كده، استخدمه من غير ما تسأل تاني):\n${bits.join("\n")}` +
+        `\nقواعد الملف: ابدأ من المعلومات دي على طول. ممنوع تسأل عن حاجة موجودة في الملف. ` +
+        `لو ناقصة حاجة واحدة بس ومحتاجها فعلاً عشان تجاوب، اسأل عن الناقص لوحده في آخر الرد.`
+      );
+    }
+  }
 
   // The curriculum reference: subject rows the ministry published, with the
   // source and whether that source is the ministry itself or a press report.
@@ -655,6 +722,18 @@ function gradeLabel(g: number): string {
             await db.rpc("ai_finish", { p_usage: usageId, p_provider: usedP?.name ?? "unknown", p_status: "ok", p_attempts: attemptsS, p_tokens: null });
             const totalMs = Date.now() - t0;
             console.log(`ai-chat timing provider=${usedP?.name ?? "?"} first_ms=${firstDeltaMs ?? -1} total_ms=${totalMs} chars=${streamed.length}`);
+            // بنسجّل الزمن عشان الأرقام تبقى من الاستخدام الحقيقي مش تقديرات.
+            try {
+              const rt: any = (globalThis as any).EdgeRuntime;
+              const job = learnProfile(db, uid, providers, composed || rawText);
+              if (rt?.waitUntil) rt.waitUntil(job); else job.catch(() => {});
+            } catch { /* ignore */ }
+            try {
+              await db.from("ai_timing").insert({
+                user_id: uid, provider: usedP?.name ?? "?", model: usedP?.model ?? null,
+                first_ms: firstDeltaMs ?? -1, total_ms: totalMs, chars: streamed.length, kind: "text",
+              });
+            } catch { /* القياس مش حرج */ }
             send(ctrl, { ok: true, done: true, answer: streamed, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed), first_ms: firstDeltaMs, total_ms: totalMs });
           }
         } catch (e) {
