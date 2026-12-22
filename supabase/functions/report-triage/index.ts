@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
   // قاعدة المعرفة: قواعد التطبيق الحقيقية اللي الأدمن بيحررها.
   let kb = "";
   try {
-    const { data } = await db.rpc("ai_knowledge_for", { p_text: probe, p_limit: 14 });
+    const { data } = await db.rpc("ai_kb_full");
     kb = typeof data === "string" ? data : "";
   } catch { /* من غير قاعدة معرفة برضه بنكمل */ }
 
