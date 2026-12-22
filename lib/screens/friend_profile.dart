@@ -412,9 +412,21 @@ class FriendProfileView extends StatelessWidget {
       const SizedBox(height: 16),
       Center(child: nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', badge: 19, align: TextAlign.center,
           style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800))),
+      // اليوزر تحت الاسم على طول: سطر واحد صغير باهت، ومحاذي للاسم في النص،
+      // وسايب مسافة ٣ تحت الاسم و٤ قبله المكان عشان الكتلة تبقى متساوية.
+      if (username.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Text('\u200E@$username',
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w600, color: t.hintColor)),
+        ),
       if (_place.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: EdgeInsets.only(top: username.isNotEmpty ? 4 : 8),
           child: Text(_place, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 13.5, height: 1.3, color: t.hintColor)),
         ),
