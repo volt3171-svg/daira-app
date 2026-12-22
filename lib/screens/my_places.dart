@@ -1092,7 +1092,7 @@ class _PlaceFormScreenState extends State<PlaceFormScreen> {
           decoration: InputDecoration(hintText: '01xxxxxxxxx')),
         const SizedBox(height: 10),
         TextField(controller: payMethod, decoration: InputDecoration(
-          labelText: s.t('pay_method_field'), helperText: s.t('pay_method_hint'))),
+          labelText: s.t('pay_method_field'))),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: TextField(controller: depFixed, keyboardType: TextInputType.number,

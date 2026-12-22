@@ -11,8 +11,6 @@ import '../widgets.dart';
 import '../share_sheet.dart';
 import '../glass_theme.dart';
 import 'image_viewer.dart';
-import 'plus.dart';
-import 'admin_plus.dart';
 import 'store.dart';
 import 'people.dart';
 import 'settings_v2.dart';
@@ -107,17 +105,6 @@ class ProfileTab extends StatelessWidget {
             const SizedBox(height: 14),
             const _ProfileStats(),
             const SizedBox(height: 14),
-            _plusCard(context),
-            if ('${me['role'] ?? ''}' == 'super_admin' || '${me['role'] ?? ''}' == 'moderator') ...[
-              const SizedBox(height: 10),
-              Card(child: ListTile(
-                leading: const Icon(Icons.admin_panel_settings_rounded, color: kAmber),
-                title: Text(T('adm_title'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                subtitle: Text(T('adm_title_sub'), style: const TextStyle(fontSize: 12)),
-                trailing: const Icon(Icons.chevron_left_rounded, size: 18),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPlusScreen())),
-              )),
-            ],
             const SizedBox(height: 16),
             Row(children: [
               _circle(context, Icons.event_available_rounded, s.t('my_bookings'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
@@ -189,33 +176,6 @@ class ProfileTab extends StatelessWidget {
           Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
         ])));
-
-  /// كارت دايرا Plus.
-  Widget _plusCard(BuildContext c) => InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const PlusScreen())),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            color: gGlass.value ? Colors.white.withValues(alpha: 0.10) : null,
-            border: gGlass.value ? Border.all(color: Colors.white.withValues(alpha: 0.22)) : null,
-            gradient: gGlass.value ? null : const LinearGradient(colors: [kMint, Color(0xFF475569)], begin: Alignment.topRight, end: Alignment.bottomLeft),
-          ),
-          child: Row(children: [
-            Icon(Icons.workspace_premium_rounded, color: gGlass.value ? onGlass(c) : kInk, size: 26),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(T('daira_plus'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: gGlass.value ? onGlass(c) : kInk)),
-              SizedBox(height: 2),
-              Text(T('more_ai_messages'), style: TextStyle(fontSize: 11.5, color: gGlass.value ? onGlass(c).withValues(alpha: 0.75) : kInk)),
-            ])),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: gGlass.value ? Colors.black.withValues(alpha: 0.45) : kInk, borderRadius: BorderRadius.circular(99)),
-                child: Text(T('try_7_days'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: gGlass.value ? Colors.white : kMintText))),
-          ]),
-        ),
-      );
 
   /// @username directly under the display name, tappable to change it.
   Widget _usernameLine(BuildContext c, AppState s, Map<String, dynamic> me) {
