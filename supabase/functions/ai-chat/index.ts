@@ -953,7 +953,8 @@ function gradeLabel(g: number): string {
                 try { send(ctrl, { delta: out }); } catch { /* client gone */ }
               }
             }, strongProvider(p));
-            if (r.ok && r.answer) {
+            // رد حرف واحد مش رد: المزوّد ده فشل فعليًا، فبنسلّم للي بعده.
+            if (r.ok && r.answer && r.answer.trim().length >= 2) {
               usedP = p;
               streamed = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona));
               // the winning provider counts as healthy again, otherwise a single old
@@ -1012,7 +1013,7 @@ function gradeLabel(g: number): string {
     attempts++;
     const r = await callProvider(p, key, messages, maxTokens, strongProvider(p));
     await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: r.ok, p_rate_limited: !!r.rateLimited, p_error: r.error ?? null });
-    if (r.ok && r.answer) { answer = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona)); used = p; tokens = r.tokens ?? null; break; }
+    if (r.ok && r.answer && r.answer.trim().length >= 2) { answer = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona)); used = p; tokens = r.tokens ?? null; break; }
   }
 
   if (!answer) {
