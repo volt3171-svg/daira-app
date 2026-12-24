@@ -77,13 +77,23 @@ class _NewUnitDialogState extends State<NewUnitDialog> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    return AlertDialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 48),
-      backgroundColor: cardColorOf(context),
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text(s.t('unit_new')),
-      content: SingleChildScrollView(
+    return DairaDialog(
+      title: s.t('unit_new'),
+      confirmLabel: s.t('save'),
+      cancelLabel: s.t('cancel'),
+      onConfirm: () {
+        final v = int.tryParse(pr.text.trim()) ?? 0;
+        if (v <= 0) {
+          setState(() => badPrice = true);
+          return;
+        }
+        Navigator.pop(context, {
+          'name': n.text.trim(),
+          'price': pr.text.trim(),
+          'kind': kind,
+        });
+      },
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,46 +180,6 @@ class _NewUnitDialogState extends State<NewUnitDialog> {
           ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      actions: [
-        SizedBox(
-          width: double.infinity,
-          child: Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(s.t('cancel')),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: () {
-                      final v = int.tryParse(pr.text.trim()) ?? 0;
-                      if (v <= 0) {
-                        setState(() => badPrice = true);
-                        return;
-                      }
-                      Navigator.pop(context, {
-                        'name': n.text.trim(),
-                        'price': pr.text.trim(),
-                        'kind': kind,
-                      });
-                    },
-                    child: Text(s.t('save')),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1005,17 +975,13 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
     final res = await showGlassDialog<String>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, setD) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 32,
-          ),
-          contentPadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-          title: Text(
-            s.t(slot == null ? 'slot_new' : 'slot_edit'),
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-          ),
-          content: SingleChildScrollView(
+        builder: (c, setD) => DairaDialog(
+          title: s.t(slot == null ? 'slot_new' : 'slot_edit'),
+          cancelLabel: s.t('cancel'),
+          confirmLabel: s.t('save'),
+          onCancel: () => Navigator.pop(c, 'cancel'),
+          onConfirm: () => Navigator.pop(c, 'save'),
+          child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1103,63 +1069,6 @@ class _OwnerSlotsScreenState extends State<OwnerSlotsScreen> {
               ],
             ),
           ),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-          actions: [
-            if (slot != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.pop(c, 'delete'),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: Text(
-                      s.t('slot_delete'),
-                      style: const TextStyle(
-                        color: kPink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(c, 'cancel'),
-                      child: Text(
-                        s.t('cancel'),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(c, 'save'),
-                      child: Text(
-                        s.t('save'),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
