@@ -1561,17 +1561,11 @@ class Time12Field extends StatelessWidget {
               ),
             ),
           );
-          return AlertDialog(
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 32,
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-            title: Text(
-              label,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-            ),
-            content: SingleChildScrollView(
+          return DairaDialog(
+            title: label,
+            confirmLabel: s.t('save'),
+            onConfirm: () => Navigator.pop(c, 'ok'),
+            child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1614,23 +1608,6 @@ class Time12Field extends StatelessWidget {
                 ],
               ),
             ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-            actions: [
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(c, 'ok'),
-                  child: Text(
-                    s.t('save'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-            ],
           );
         },
       ),
@@ -1739,6 +1716,8 @@ class DairaDialog extends StatelessWidget {
     this.cancelLabel,
     required this.confirmLabel,
     this.danger = false,
+    this.onConfirm,
+    this.onCancel,
   });
 
   final String title;
@@ -1749,6 +1728,10 @@ class DairaDialog extends StatelessWidget {
   final String? cancelLabel;
   final String confirmLabel;
   final bool danger;
+
+  /// لو اتبعتوا، بيتنادوا بدل Navigator.pop (للحوارات اللي بترجّع قيمة).
+  final VoidCallback? onConfirm;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -1764,7 +1747,7 @@ class DairaDialog extends StatelessWidget {
     final cancel = cancelLabel == null
         ? null
         : OutlinedButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: onCancel ?? () => Navigator.pop(context, false),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(44),
               padding: EdgeInsets.zero,
@@ -1780,7 +1763,7 @@ class DairaDialog extends StatelessWidget {
           );
 
     final confirm = FilledButton(
-      onPressed: () => Navigator.pop(context, true),
+      onPressed: onConfirm ?? () => Navigator.pop(context, true),
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(44),
         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1862,16 +1845,13 @@ Future<bool> dairaAsk(
 }) async {
   final r = await showGlassDialog<bool>(
     context: c,
-    builder: (_) => ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 330),
-      child: DairaDialog(
-        title: title,
-        body: body,
-        child: child,
-        cancelLabel: showCancel ? s.t('cancel') : null,
-        confirmLabel: okLabel ?? s.t('ok'),
-        danger: danger,
-      ),
+    builder: (_) => DairaDialog(
+      title: title,
+      body: body,
+      child: child,
+      cancelLabel: showCancel ? s.t('cancel') : null,
+      confirmLabel: okLabel ?? s.t('ok'),
+      danger: danger,
     ),
   );
   return r == true;
@@ -1902,25 +1882,16 @@ Future<void> reportDialog(
   }[type]!;
   final ok = await showGlassDialog<bool>(
     context: c,
-    builder: (_) => AlertDialog(
-      title: Text(s.t(title)),
-      content: TextField(
+    builder: (_) => DairaDialog(
+      title: s.t(title),
+      child: TextField(
         controller: ctrl,
         maxLines: 3,
         maxLength: 500,
         decoration: InputDecoration(hintText: s.t('report_reason')),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c, false),
-          child: Text(s.t('cancel')),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(s.t('report')),
-        ),
-      ],
+      cancelLabel: s.t('cancel'),
+      confirmLabel: s.t('report'),
     ),
   );
   if (ok != true) return;

@@ -9,7 +9,8 @@ const _ar = {
   'share_copy': 'انسخ اللينك',
   'share_copied': 'اللينك اتنسخ',
   'share_qr_hint': 'امسح الكود بكاميرا الموبايل',
-  'share_guest_note': 'اللينك بيفتح صفحة فيها التفاصيل من غير حساب، والكود بيتحط لوحده وقت التسجيل.',
+  'share_guest_note':
+      'اللينك بيفتح صفحة فيها التفاصيل من غير حساب، والكود بيتحط لوحده وقت التسجيل.',
   'lb_rank': 'ترتيب الأسبوع',
   'lb_school_rank': 'ترتيب الأسبوع في مدرستك',
   'lb_all': 'الكل',
@@ -22,7 +23,8 @@ const _ar = {
   'school_hint': 'حدد مدرستك أو جامعتك',
   'photo_uploaded': 'الصورة اترفعت',
   'photo_save_fail': 'مش قادر أحفظ الصورة دلوقتي',
-  'study_server_hint': 'الوقت بيتحسب على السيرفر. سيب الشاشة مفتوحة والتطبيق هيبعت نبضة كل شوية.',
+  'study_server_hint':
+      'الوقت بيتحسب على السيرفر. سيب الشاشة مفتوحة والتطبيق هيبعت نبضة كل شوية.',
   'no_nearby': 'مفيش حاجة قريبة',
 
   'join_by_code': 'انضم بكود',
@@ -30,7 +32,8 @@ const _ar = {
   'email_new': 'الإيميل الجديد',
   'email_changed': 'الإيميل اتغير',
   'forgot_title': 'نسيت كلمة السر',
-  'forgot_intro': 'اكتب إيميلك أو موبايلك اللي مسجل بيه، وهنبعتلك كود 6 أرقام على إيميلك.',
+  'forgot_intro':
+      'اكتب إيميلك أو موبايلك اللي مسجل بيه، وهنبعتلك كود 6 أرقام على إيميلك.',
   'send_code': 'ابعت الكود',
   'code_label': 'الكود',
   'code_sent': 'بعتنالك كود 6 أرقام على إيميلك. اكتبه هنا.',
@@ -322,7 +325,8 @@ const _ar = {
   'frame_none': 'من غير إطار',
   'frame_set': 'إطارك الحالي',
   'voice_mic_denied': 'محتاج إذن المايك عشان تدخل المكالمة',
-  'voice_pro_hint': 'الغرف والمذاكرة الجماعية شغالة في كل الخطط. المكالمة الصوتية جوه الغرفة لبرو بس.',
+  'voice_pro_hint':
+      'الغرف والمذاكرة الجماعية شغالة في كل الخطط. المكالمة الصوتية جوه الغرفة لبرو بس.',
   'voice_try_old': 'جرّب الصوت القديم',
   'voice_fail': 'مش قادر أفتح الغرفة، جرّب تاني',
   'voice_fail_member': 'لازم تكون عضو في الغرفة عشان تدخل المكالمة',
@@ -363,7 +367,8 @@ const _ar = {
   'room_members': 'اللي جوه',
   'room_leave': 'اخرج من الغرفة',
   'room_voice': 'غرفة صوت',
-  'room_voice_mic': 'عشان تتكلم في الغرفة لازم تسمح للميكروفون. افتح إعدادات التطبيق واسمح للميكروفون وجرّب تاني.',
+  'room_voice_mic':
+      'عشان تتكلم في الغرفة لازم تسمح للميكروفون. افتح إعدادات التطبيق واسمح للميكروفون وجرّب تاني.',
   'room_voice_off': 'مش قادر أفتح غرفة الصوت دلوقتي. اتأكد من النت وجرّب تاني.',
   'room_closed': 'الغرفة قفلت',
   'room_bad_name': 'اسم الغرفة لازم يكون من حرفين لـ 60 حرف',
@@ -371,7 +376,8 @@ const _ar = {
   'room_study_badge': 'بيذاكر',
   'room_alone': 'مفيش حد غيرك دلوقتي',
   'room_left': 'خرجت من الغرفة',
-  'room_hint': 'العدّاد بيتحدث كل دقيقة، واللي يقفل التطبيق بيختفي لوحده بعد 3 دقايق',
+  'room_hint':
+      'العدّاد بيتحدث كل دقيقة، واللي يقفل التطبيق بيختفي لوحده بعد 3 دقايق',
   'room_vis': 'الغرفة لمين؟',
   'room_vis_public': 'عامة',
   'room_vis_private': 'خاصة',
@@ -425,8 +431,10 @@ const _ar = {
   'web_push_on': 'شغالة على المتصفح ده',
   'web_push_turn_on': 'شغّلها',
   'web_push_turn_off': 'اقفلها',
-  'web_push_denied': 'الإشعارات متقفلة من إعدادات المتصفح. افتح إعدادات الموقع في المتصفح واسمح بالإشعارات.',
-  'web_push_need_install': 'على الآيفون: ضيف دايرا للشاشة الرئيسية الأول من زر المشاركة، وبعد كده شغّل الإشعارات. محتاج iOS 16.4 أو أحدث.',
+  'web_push_denied':
+      'الإشعارات متقفلة من إعدادات المتصفح. افتح إعدادات الموقع في المتصفح واسمح بالإشعارات.',
+  'web_push_need_install':
+      'على الآيفون: ضيف دايرا للشاشة الرئيسية الأول من زر المشاركة، وبعد كده شغّل الإشعارات. محتاج iOS 16.4 أو أحدث.',
   'web_push_unsupported': 'المتصفح ده مش بيدعم الإشعارات',
   'web_push_error': 'مقدرتش أشغّل الإشعارات، جرّب تاني',
   'language': 'اللغة',
@@ -461,7 +469,8 @@ const _ar = {
   'bad_email': 'الإيميل غير صحيح',
   'name_required': 'الاسم مطلوب',
   'google_finish_title': 'فاضل خطوتين وخلاص',
-  'google_finish_hint': 'اكتب كود الدعوة والاسم اللي تحب يطلع للناس، وإحنا نكمّل حسابك على نفس حساب جوجل.',
+  'google_finish_hint':
+      'اكتب كود الدعوة والاسم اللي تحب يطلع للناس، وإحنا نكمّل حسابك على نفس حساب جوجل.',
   'google_finish_btn': 'كمّل حسابي',
   'google_failed': 'الدخول بجوجل ماحصلش. جرّب تاني.',
   'contact_required': 'اكتب موبايل أو إيميل',
@@ -494,7 +503,8 @@ const _ar = {
   'store_no_points': 'نقاطك مش كفاية',
   'store_buy_done': 'تم الشراء · رصيدك {n} نقطة',
   'store_trial_title': 'بلس ٧ أيام ببلاش',
-  'store_trial_sub': 'مرة واحدة، من غير دفع. بترجع للمجاني بعد ٧ أيام لو مش مشترك.',
+  'store_trial_sub':
+      'مرة واحدة، من غير دفع. بترجع للمجاني بعد ٧ أيام لو مش مشترك.',
   'store_trial_start': 'ابدأ التجربة',
   'store_point_unit': 'نقطة',
   'store_balance': 'رصيدك',
@@ -578,12 +588,14 @@ const _ar = {
   'unpin_chat': 'إلغاء التثبيت',
   'clear_chat': 'مسح الشات',
   'clear_chat_q': 'تمسح الشات؟',
-  'clear_chat_body': 'هيتمسح عندك إنت بس، وصاحبك هيفضل شايفه. لو بعتلك تاني هيرجع الشات برسايله الجديدة بس.',
+  'clear_chat_body':
+      'هيتمسح عندك إنت بس، وصاحبك هيفضل شايفه. لو بعتلك تاني هيرجع الشات برسايله الجديدة بس.',
   'clear_chat_done': 'الشات اتمسح',
   'pin_limit': 'تقدر تثبّت 3 شاتات بس. شيل تثبيت واحد الأول.',
   'undo': 'رجّع',
   'delete_for_all_q': 'تحذف الرسالة عند الكل؟',
-  'delete_for_all_body': 'هتختفي عندك وعند اللي بيقرا المحادثة، ومش هينفع ترجعها.',
+  'delete_for_all_body':
+      'هتختفي عندك وعند اللي بيقرا المحادثة، ومش هينفع ترجعها.',
   'delete': 'حذف',
 
   'book_now': 'تأكيد الحجز',
@@ -612,8 +624,10 @@ const _ar = {
   'invite_of': 'من',
   'invite_joined': 'اللي دخلوا بكودك',
   'invite_none_joined': 'لسه محدش دخل بكودك. ابعت الكود لصاحبك.',
-  'invite_rule': 'كل واحد في دايرا عنده 10 دعوات. اللي عنده كود يقدر يسجل بيه، وبعدها الكود بيقل.',
-  'invite_share_msg': 'تعالى على دايرا، تطبيقنا الخاص.\nحمّله من هنا: https://dayra-link.surge.sh/daira.apk\nواكتب كود الدعوة: ',
+  'invite_rule':
+      'كل واحد في دايرا عنده 10 دعوات. اللي عنده كود يقدر يسجل بيه، وبعدها الكود بيقل.',
+  'invite_share_msg':
+      'تعالى على دايرا، تطبيقنا الخاص.\nحمّله من هنا: https://dayra-link.surge.sh/daira.apk\nواكتب كود الدعوة: ',
   'invite_need': 'التطبيق بالدعوة بس. اكتب كود الدعوة اللي صاحبك بعتهولك.',
   'invite_bad': 'الكود غلط أو خلص. اسأل صاحبك على كود جديد.',
   'invite_off': 'الكود ده متوقف دلوقتي. كلم الإدارة تجددلك واحد.',
@@ -622,7 +636,8 @@ const _ar = {
   'ai_persona_title': 'شخصية المساعد',
   'ai_persona_hint': 'اختار شخصية بضغطة، أو اكتب انت عايزه يتكلم إزاي.',
   'ai_persona_custom': 'كلامي أنا',
-  'ai_persona_custom_hint': 'مثال: اتكلم معايا كده كده، وخلّي الردود قصيرة أوي.',
+  'ai_persona_custom_hint':
+      'مثال: اتكلم معايا كده كده، وخلّي الردود قصيرة أوي.',
   'ai_persona_saved': 'تم حفظ الشخصية، هتشتغل من الرسالة الجاية',
   'ai_persona_reset': 'رجّع الافتراضي',
   'ai_persona_current': 'الشخصية الحالية',
@@ -632,15 +647,19 @@ const _ar = {
   'ai_hint': 'اسأل أي حاجة في المنهج، أو اطلب تلخيص أو أسئلة تدريب.',
   'ai_remaining': 'فاضل النهاردة',
   'ai_left_msgs': 'باقي {n} رسائل',
+  'ai_left_pct': 'متبقي {n}٪',
   'ai_header_title': 'مساعد دايرا',
   'ai_today': 'النهاردة',
   'chat_today': 'اليوم',
   'chat_yesterday': 'أمس',
   'ai_yesterday': 'امبارح',
   'email_current': 'الإيميل الحالي',
-  'email_change_intro': 'غيّر إيميل حسابك من هنا. بنبعت رسالة تأكيد على إيميلك القديم الأول.',
-  'email_change_sent': 'بعتنا رسالة تأكيد على إيميلك القديم. التغيير بيتم بعد ما تأكدها.',
-  'email_change_note': 'التغيير مبيتمش غير لما تأكده من الرسالة، وإيميلك القديم هيفضل هو اللي بتدخل بيه لحد ساعتها.',
+  'email_change_intro':
+      'غيّر إيميل حسابك من هنا. بنبعت رسالة تأكيد على إيميلك القديم الأول.',
+  'email_change_sent':
+      'بعتنا رسالة تأكيد على إيميلك القديم. التغيير بيتم بعد ما تأكدها.',
+  'email_change_note':
+      'التغيير مبيتمش غير لما تأكده من الرسالة، وإيميلك القديم هيفضل هو اللي بتدخل بيه لحد ساعتها.',
   'ai_of': 'من',
   'ai_new': 'محادثة جديدة',
   'ai_library': 'مكتبتي',
@@ -652,7 +671,8 @@ const _ar = {
   'ai_delete': 'حذف المحادثة',
   'ai_deleted': 'اتحذفت',
   'ai_notice_title': 'قبل ما تبدأ',
-  'ai_notice': 'أسئلتك بتتعالج عند خدمات ذكاء اصطناعي خارجية. متكتبش بيانات شخصية (موبايل، عنوان، باسورد، رقم قومي).',
+  'ai_notice':
+      'أسئلتك بتتعالج عند خدمات ذكاء اصطناعي خارجية. متكتبش بيانات شخصية (موبايل، عنوان، باسورد، رقم قومي).',
   'ai_notice_ok': 'فهمت',
   'ai_busy': 'المساعد مشغول دلوقتي، جرّب تاني بعد دقيقة.',
   'ai_limit': 'وصلت لحد رسايل النهاردة، الحد بيتجدد بكرة.',
@@ -704,7 +724,8 @@ const _ar = {
   'write_event_msg': 'اكتب رسالة للفعالية...',
   'write_short_bio': 'اكتب عبارة قصيرة عنك',
   'write_experience': 'اكتب عن خبرتك وطريقتك في الشرح',
-  'change_pw_intro': 'اكتب كلمة السر الحالية وبعدها الجديدة. الجديدة 8 حروف على الأقل.',
+  'change_pw_intro':
+      'اكتب كلمة السر الحالية وبعدها الجديدة. الجديدة 8 حروف على الأقل.',
   'enter_invite_code': 'اكتب كود الدعوة',
   'enter_invite_code_received': 'اكتب كود الدعوة اللي وصلك',
   'write_group_desc': 'اكتب وصف قصير للجروب',
@@ -736,7 +757,8 @@ const _ar = {
   'mentor_accepted': 'المشرف قبل طلبك. كلمه في الشات أو استنى يرد عليك.',
   'mentors_word': 'المشرفين',
   'mentor_delete': 'حذف حساب المشرف',
-  'mentor_delete_q': 'هيتمسح حسابك كمشرف: المادة والوصف والخبرة وظهورك في القايمة. ولو فيه طلبات مفتوحة هتتقفل، والطالب هيتقاله إنك مش متاح. مفيش رجوع بعد كده.',
+  'mentor_delete_q':
+      'هيتمسح حسابك كمشرف: المادة والوصف والخبرة وظهورك في القايمة. ولو فيه طلبات مفتوحة هتتقفل، والطالب هيتقاله إنك مش متاح. مفيش رجوع بعد كده.',
   'mentor_deleted': 'حساب المشرف اتمسح',
   'mentor_edit_title': 'تعديل بيانات المشرف',
   'bad_headline': 'الجملة القصيرة لازم تكون بين ٥ و ٩٠ حرف',
@@ -764,7 +786,8 @@ const _ar = {
   'change_password': 'تغيير كلمة السر',
   'notif_sub': 'تنبيهات الرسايل وطلبات الصداقة',
   'push_prompt_title': 'فعّل الإشعارات',
-  'push_prompt_body': 'هننبّهك لما توصلك رسالة أو طلب صداقة، حتى لو التطبيق مقفول.',
+  'push_prompt_body':
+      'هننبّهك لما توصلك رسالة أو طلب صداقة، حتى لو التطبيق مقفول.',
   'push_prompt_later': 'مش دلوقتي',
   'push_prompt_allow': 'فعّل',
   'push_open': 'افتح',
@@ -796,7 +819,8 @@ const _ar = {
   'voice_note_release_cancel': 'سيب الزرار عشان تلغي',
   'ann_visible_now': 'إعلان مهم',
   'voice_note_mic_ready': 'المايك اتفعّل. اضغط مطوّل تاني عشان تسجّل.',
-  'voice_note_mic_denied': 'التسجيل محتاج إذن المايك. افتح إعدادات التطبيق وفعّله.',
+  'voice_note_mic_denied':
+      'التسجيل محتاج إذن المايك. افتح إعدادات التطبيق وفعّله.',
   'voice_note_send_failed': 'الصوت مطلعش',
   'voice_upload_denied': 'السيرفر رفض رفع الصوت، صلاحيات الحساب مش سامحة',
   'voice_upload_failed': 'الرفع وقف في النص، جرّب تاني',
@@ -902,7 +926,8 @@ const _ar = {
   'group_details': 'معلومات الجروب',
   'notif_on_sub': 'مفعّلة، هيوصلك إشعار بالرسائل والأخبار',
   'no_notif_night': 'مفيش إشعارات بالليل',
-  'store_empty_note': 'مفيش حاجة بتتباع دلوقتي، والنقط مش بتتصرف على حاجة لحد ما نجهز العروض.',
+  'store_empty_note':
+      'مفيش حاجة بتتباع دلوقتي، والنقط مش بتتصرف على حاجة لحد ما نجهز العروض.',
   'nothing_today': 'مفيش حاجة متحددة النهاردة',
   'nobody_studying': 'مفيش حد شغال دلوقتي',
   'no_msgs_start': 'مفيش رسايل لسه. ابدأ انت.',
@@ -923,7 +948,8 @@ const _ar = {
   'forgot_pw_q': 'نسيت كلمة السر؟',
   'point_word': 'نقطة',
   'group_desc': 'وصف الجروب',
-  'group_assistant_help': 'يساعد الجروب كله: يلخّص اللي اتقال، يجاوب على الأسئلة، ويطلع خطة للجروب. متاح في الخطة المدفوعة.',
+  'group_assistant_help':
+      'يساعد الجروب كله: يلخّص اللي اتقال، يجاوب على الأسئلة، ويطلع خطة للجروب. متاح في الخطة المدفوعة.',
   'lets_start': 'يلا نبدأ',
   'group_owner_label': 'مالك الجروب',
   'group_owner_protected': 'مينفعش تشيل مالك الجروب أو تغير رتبته',
@@ -1000,13 +1026,15 @@ const _ar = {
   'units_title': 'المنشآت',
   'unit_delete': 'حذف المنشأة',
   'unit_delete_q': 'هتحذف «{n}»؟ مواعيدها هتتمسح معاها.',
-  'unit_has_bookings': 'في حجز لسه شغال على الوحدة دي، مش هينفع تتمسح دلوقتي. اقفله أو ارفضه الأول وبعدين جرب تاني.',
+  'unit_has_bookings':
+      'في حجز لسه شغال على الوحدة دي، مش هينفع تتمسح دلوقتي. اقفله أو ارفضه الأول وبعدين جرب تاني.',
   'unit_deleted': 'المنشأة اتحذفت',
   'establishment_not_approved': 'المكان لسه محتاج موافقة قبل الحجز',
   'bad_date': 'التاريخ ده مش مناسب للميعاد',
   'bad_request': 'البيانات مش مظبوطة',
   'unauthorized': 'لازم تسجل دخول الأول',
-  'has_bookings': 'في حجز لسه شغال، مش هينفع تمسح دلوقتي. اقفله أو ارفضه الأول وبعدين جرب تاني.',
+  'has_bookings':
+      'في حجز لسه شغال، مش هينفع تمسح دلوقتي. اقفله أو ارفضه الأول وبعدين جرب تاني.',
   'type_required': 'اختار نوع المكان',
   'est_deleted': 'اتشال',
   'place_pending_note': 'قيد المراجعة - مش ظاهر للناس لحد ما يتوافق عليه',
@@ -1032,16 +1060,21 @@ const _ar = {
   'slot_booked': 'محجوز',
   'slot_closed': 'مقفول',
   'slots_week_btn': 'اعمل مواعيد الأسبوع',
-  'slots_week_q': 'هعمل مواعيد أسبوع كامل: كل يوم من 4 العصر لـ 11 بالليل، كل ساعة. المواعيد اللي موجودة مش هتتغير.',
-  'slots_week_table_q': 'هعمل مواعيد أسبوع كامل: كل يوم من 12 الضهر لـ 11 بالليل، كل ساعة. المواعيد اللي موجودة مش هتتغير.',
+  'slots_week_q':
+      'هعمل مواعيد أسبوع كامل: كل يوم من 4 العصر لـ 11 بالليل، كل ساعة. المواعيد اللي موجودة مش هتتغير.',
+  'slots_week_table_q':
+      'هعمل مواعيد أسبوع كامل: كل يوم من 12 الضهر لـ 11 بالليل، كل ساعة. المواعيد اللي موجودة مش هتتغير.',
   'slots_week_done': 'اتعملت {n} ميعاد',
   'slots_week_already': 'المواعيد كلها موجودة، مفيش جديد',
   'place_delete': 'حذف المكان',
   'place_delete_q': 'هتحذف «{n}»؟ المكان هيتشال من أماكني ومش هيرجع.',
   'place_deleted': 'المكان اتحذف',
-  'place_has_bookings': 'في حجز لسه شغال على المكان ده، مش هينفع يتمسح دلوقتي. اقفله أو ارفضه الأول وبعدين جرب تاني.',
-  'place_blocked_one': 'في حجز واحد لسه شغال على المكان. اقفله من طلبات الحجز الأول وبعدين ارجع امسح المكان.',
-  'place_blocked_n': 'في {n} حجوزات لسه شغالة على المكان. اقفلهم من طلبات الحجز الأول وبعدين ارجع امسح المكان.',
+  'place_has_bookings':
+      'في حجز لسه شغال على المكان ده، مش هينفع يتمسح دلوقتي. اقفله أو ارفضه الأول وبعدين جرب تاني.',
+  'place_blocked_one':
+      'في حجز واحد لسه شغال على المكان. اقفله من طلبات الحجز الأول وبعدين ارجع امسح المكان.',
+  'place_blocked_n':
+      'في {n} حجوزات لسه شغالة على المكان. اقفلهم من طلبات الحجز الأول وبعدين ارجع امسح المكان.',
   'delete_word': 'احذف',
   'no_units_place': 'لسه مفيش منشآت في المكان ده',
   'no_units_hint': 'أماكن متوافق عليها ولسه بتستنى أول منشأة',
@@ -1058,7 +1091,8 @@ const _ar = {
   'copy_number': 'نسخ الرقم',
   'copy_code': 'نسخ الكود',
   'room_summary': 'هتفتح غرفة {v} هدفها {g}',
-  'deposit_line': 'حوّل العربون على الرقم ده، وصاحب المكان بيأكد الحجز بعد ما يوصله',
+  'deposit_line':
+      'حوّل العربون على الرقم ده، وصاحب المكان بيأكد الحجز بعد ما يوصله',
   'no_pay_number': 'لسه مضافش رقم للتحويل',
   'pay_number_field': 'رقم استقبال الفلوس',
   'pay_method_field': 'طريقة التحويل (اختياري)',
@@ -1079,7 +1113,8 @@ const _ar = {
   'voice_test_ok': 'الصوت شغال على الشبكة دي',
   'voice_test_fail': 'الصوت مش شغال على الشبكة دي',
   'voice_test_type': 'نوع الاتصال',
-  'voice_test_hint': 'الاختبار بيشوف لو الشبكة اللي انت عليها تقدر توصّل صوت عن طريق سيرفر وسيط. جربه مرة على الواي فاي ومرة على بيانات الموبايل.',
+  'voice_test_hint':
+      'الاختبار بيشوف لو الشبكة اللي انت عليها تقدر توصّل صوت عن طريق سيرفر وسيط. جربه مرة على الواي فاي ومرة على بيانات الموبايل.',
   'voice_test_run': 'ابدأ الاختبار',
   'study_rank': 'ترتيب الأسبوع في منطقتك',
   'study_rank_all': 'شوف الترتيب كامل',
@@ -1163,7 +1198,8 @@ const _ar = {
   'lp_no_results': 'مفيش نتايج، جرّب اسم تاني',
   'lp_getting_address': 'بجيب العنوان...',
   'lp_address_failed': 'مش قادر أجيب عنوان النقطة دي، اكتبه بإيدك',
-  'lp_location_failed': 'مش قادر أجيب موقعك. اتأكد إن الـGPS شغال والسماح مفعّل',
+  'lp_location_failed':
+      'مش قادر أجيب موقعك. اتأكد إن الـGPS شغال والسماح مفعّل',
   'share_name_line': '«{name}» على دايرا',
   'share_download': 'نزّل التطبيق من هنا: \u2066{url}\u2069',
   'close': 'إغلاق',
@@ -1180,7 +1216,8 @@ const _en = {
   'share_copy': 'Copy link',
   'share_copied': 'Link copied',
   'share_qr_hint': 'Scan the code with your camera',
-  'share_guest_note': 'The link opens a page with the details, no account needed, and the code is filled in at signup.',
+  'share_guest_note':
+      'The link opens a page with the details, no account needed, and the code is filled in at signup.',
   'lb_rank': 'This week',
   'lb_school_rank': 'This week in your school',
   'lb_all': 'Everyone',
@@ -1193,7 +1230,8 @@ const _en = {
   'school_hint': 'Pick your school or university',
   'photo_uploaded': 'Photo uploaded',
   'photo_save_fail': 'Cannot save the photo right now',
-  'study_server_hint': 'Time is counted on the server. Keep the screen open and the app sends a pulse every so often.',
+  'study_server_hint':
+      'Time is counted on the server. Keep the screen open and the app sends a pulse every so often.',
   'no_nearby': 'Nothing nearby',
 
   'join_by_code': 'Join with a code',
@@ -1201,7 +1239,8 @@ const _en = {
   'email_new': 'New email',
   'email_changed': 'Email changed',
   'forgot_title': 'Forgot password',
-  'forgot_intro': 'Enter the email or phone you signed up with and we will send a 6-digit code to your email.',
+  'forgot_intro':
+      'Enter the email or phone you signed up with and we will send a 6-digit code to your email.',
   'send_code': 'Send the code',
   'code_label': 'Code',
   'code_sent': 'We sent a 6-digit code to your email. Enter it here.',
@@ -1269,7 +1308,8 @@ const _en = {
   'ch_closed': 'Ended',
   'ch_done': 'Target reached',
   'ch_ends': 'Ends',
-  'ch_hint': 'Study time you log with the timer counts toward the challenge automatically',
+  'ch_hint':
+      'Study time you log with the timer counts toward the challenge automatically',
   'ch_join': 'Join challenge',
   'ch_joined': 'You joined the challenge',
   'ch_leave': 'Leave challenge',
@@ -1310,7 +1350,8 @@ const _en = {
   'my_favs': 'Favorites',
   'my_places': 'My places',
   'my_requests': 'My requests',
-  'need_hint': 'Need a player or a partner? Post a request and nearby people will see it',
+  'need_hint':
+      'Need a player or a partner? Post a request and nearby people will see it',
   'need_player': 'Need a player',
   'new_need': 'New request',
   'no_challenges': 'No challenges right now',
@@ -1347,7 +1388,8 @@ const _en = {
   'place_edit': 'Edit place',
   'place_features': 'Features',
   'place_features_hint': 'Separate with commas, e.g. Wi-Fi, A/C',
-  'place_intro': 'Own a place or a cafe? Add it here and it appears after review',
+  'place_intro':
+      'Own a place or a cafe? Add it here and it appears after review',
   'place_name': 'Place name',
   'place_name_required': 'Enter the place name',
   'place_new': 'New place',
@@ -1490,7 +1532,8 @@ const _en = {
   'frame_none': 'No frame',
   'frame_set': 'Your current frame',
   'voice_mic_denied': 'Microphone permission is needed to join',
-  'voice_pro_hint': 'Rooms and group study work on every plan. Voice inside the room is Pro only.',
+  'voice_pro_hint':
+      'Rooms and group study work on every plan. Voice inside the room is Pro only.',
   'voice_try_old': 'Try the old voice',
   'voice_fail': 'Could not open the room, try again',
   'voice_fail_member': 'You need to be a member of the room to join the call',
@@ -1531,15 +1574,18 @@ const _en = {
   'room_members': 'Inside',
   'room_leave': 'Leave the room',
   'room_voice': 'Voice room',
-  'room_voice_mic': 'To talk in the room the app needs the microphone. Allow the microphone in the app settings and try again.',
-  'room_voice_off': 'I could not open the voice room right now. Check the connection and try again.',
+  'room_voice_mic':
+      'To talk in the room the app needs the microphone. Allow the microphone in the app settings and try again.',
+  'room_voice_off':
+      'I could not open the voice room right now. Check the connection and try again.',
   'room_closed': 'This room is closed',
   'room_bad_name': 'Room name must be 2 to 60 characters',
   'room_too_many': 'You have 3 open rooms, close one first',
   'room_study_badge': 'Studying',
   'room_alone': 'No one but you right now',
   'room_left': 'You left the room',
-  'room_hint': 'The count refreshes every minute, and anyone who closes the app drops off by itself after 3 minutes',
+  'room_hint':
+      'The count refreshes every minute, and anyone who closes the app drops off by itself after 3 minutes',
   'room_vis': 'Who can join?',
   'room_vis_public': 'Public',
   'room_vis_private': 'Private',
@@ -1574,7 +1620,8 @@ const _en = {
   'ban_body': 'Your account is paused for 12 hours',
   'ban_reason': 'Reason: ',
   'ban_back_in': 'Back in ',
-  'ban_review': 'Think this hold is a mistake? Write in the reports chat and we will review it.',
+  'ban_review':
+      'Think this hold is a mistake? Write in the reports chat and we will review it.',
   'ok': 'OK',
   'confirm': 'Are you sure?',
   'bio': 'Short bio',
@@ -1589,12 +1636,15 @@ const _en = {
   'points_history': 'Points history',
   'settings': 'Settings',
   'web_push_title': 'Browser notifications',
-  'web_push_off': 'Turn them on so new activity reaches you while the app is closed',
+  'web_push_off':
+      'Turn them on so new activity reaches you while the app is closed',
   'web_push_on': 'On for this browser',
   'web_push_turn_on': 'Turn on',
   'web_push_turn_off': 'Turn off',
-  'web_push_denied': 'Notifications are blocked in the browser. Open the site settings and allow notifications.',
-  'web_push_need_install': 'On iPhone: add Daira to the home screen first from the share button, then turn notifications on. Needs iOS 16.4 or newer.',
+  'web_push_denied':
+      'Notifications are blocked in the browser. Open the site settings and allow notifications.',
+  'web_push_need_install':
+      'On iPhone: add Daira to the home screen first from the share button, then turn notifications on. Needs iOS 16.4 or newer.',
   'web_push_unsupported': 'This browser does not support notifications',
   'web_push_error': 'Could not turn notifications on, try again',
   'language': 'Language',
@@ -1629,7 +1679,8 @@ const _en = {
   'bad_email': 'Invalid email',
   'name_required': 'Name is required',
   'google_finish_title': 'Two things left',
-  'google_finish_hint': 'Enter the invite code and the name you want people to see. We will finish your account on the same Google account.',
+  'google_finish_hint':
+      'Enter the invite code and the name you want people to see. We will finish your account on the same Google account.',
   'google_finish_btn': 'Finish my account',
   'google_failed': 'Google sign-in did not complete. Try again.',
   'contact_required': 'Enter a phone or email',
@@ -1662,7 +1713,8 @@ const _en = {
   'store_no_points': 'Not enough points',
   'store_buy_done': 'Purchased · your balance is {n} points',
   'store_trial_title': 'Plus free for 7 days',
-  'store_trial_sub': 'One time only, no payment. You go back to Free after 7 days if you do not subscribe.',
+  'store_trial_sub':
+      'One time only, no payment. You go back to Free after 7 days if you do not subscribe.',
   'store_trial_start': 'Start the trial',
   'store_point_unit': 'points',
   'store_balance': 'Balance',
@@ -1678,8 +1730,10 @@ const _en = {
   'store_balance_now': 'Your balance now',
   'store_after': 'After purchase',
   'store_not_enough': 'Not enough',
-  'store_short_hint': 'You need {n} more points. Keep using the app and come back.',
-  'store_no_renew': 'The plan does not renew by itself and ends after {n} days.',
+  'store_short_hint':
+      'You need {n} more points. Keep using the app and come back.',
+  'store_no_renew':
+      'The plan does not renew by itself and ends after {n} days.',
   'store_price_n': '{n} points',
   'store_earn_open': 'First open',
   'store_earn_timer': 'Every 10 minutes',
@@ -1746,12 +1800,14 @@ const _en = {
   'unpin_chat': 'Unpin',
   'clear_chat': 'Clear chat',
   'clear_chat_q': 'Clear this chat?',
-  'clear_chat_body': 'It is cleared for you only. Your friend still sees it. If they message you again, the chat comes back with only the new messages.',
+  'clear_chat_body':
+      'It is cleared for you only. Your friend still sees it. If they message you again, the chat comes back with only the new messages.',
   'clear_chat_done': 'Chat cleared',
   'pin_limit': 'You can pin 3 chats at most. Unpin one first.',
   'undo': 'Undo',
   'delete_for_all_q': 'Delete for everyone?',
-  'delete_for_all_body': 'It disappears for you and for everyone in the chat, and cannot be undone.',
+  'delete_for_all_body':
+      'It disappears for you and for everyone in the chat, and cannot be undone.',
   'delete': 'Delete',
 
   'book_now': 'Confirm booking',
@@ -1767,27 +1823,34 @@ const _en = {
   'd6': 'Sat',
   'd7': 'Sun',
   'ai_persona_title': 'Assistant personality',
-  'ai_persona_hint': 'Pick a personality with one tap, or describe how you want it to talk.',
+  'ai_persona_hint':
+      'Pick a personality with one tap, or describe how you want it to talk.',
   'ai_persona_custom': 'My own style',
-  'ai_persona_custom_hint': 'Example: talk to me casually and keep replies very short.',
+  'ai_persona_custom_hint':
+      'Example: talk to me casually and keep replies very short.',
   'ai_persona_saved': 'Personality saved. It applies from the next message.',
   'ai_persona_reset': 'Reset to default',
   'ai_persona_current': 'Current personality',
   'ai_persona_short': 'Write at least 20 characters',
   'ai_title': 'Study assistant',
   'ai_open': 'Study assistant',
-  'ai_hint': 'Ask anything about your lessons, or ask for a summary or practice questions.',
+  'ai_hint':
+      'Ask anything about your lessons, or ask for a summary or practice questions.',
   'ai_remaining': 'Left today',
   'ai_left_msgs': '{n} messages left',
+  'ai_left_pct': '{n}% left',
   'ai_header_title': 'Daira assistant',
   'ai_today': 'Today',
   'chat_today': 'Today',
   'chat_yesterday': 'Yesterday',
   'ai_yesterday': 'Yesterday',
   'email_current': 'Current email',
-  'email_change_intro': 'Change your account email here. We send a confirmation to your old address first.',
-  'email_change_sent': 'We sent a confirmation to your old email. The change happens after you confirm.',
-  'email_change_note': 'Nothing changes until you confirm from that message, and your old email stays your login until then.',
+  'email_change_intro':
+      'Change your account email here. We send a confirmation to your old address first.',
+  'email_change_sent':
+      'We sent a confirmation to your old email. The change happens after you confirm.',
+  'email_change_note':
+      'Nothing changes until you confirm from that message, and your old email stays your login until then.',
   'ai_of': 'of',
   'ai_new': 'New chat',
   'ai_library': 'My library',
@@ -1799,7 +1862,8 @@ const _en = {
   'ai_delete': 'Delete chat',
   'ai_deleted': 'Deleted',
   'ai_notice_title': 'Before you start',
-  'ai_notice': 'Your questions are processed by outside AI services. Do not write personal data (phone, address, password, national ID).',
+  'ai_notice':
+      'Your questions are processed by outside AI services. Do not write personal data (phone, address, password, national ID).',
   'ai_notice_ok': 'Got it',
   'ai_busy': 'The assistant is busy right now. Try again in a minute.',
   'ai_limit': 'You reached today\'s message limit. It resets tomorrow.',
@@ -1830,11 +1894,15 @@ const _en = {
   'invite_of': 'of',
   'invite_joined': 'Joined with your code',
   'invite_none_joined': 'Nobody has joined with your code yet.',
-  'invite_rule': 'Every member gets 10 invites. Anyone with a code can sign up, and each use counts.',
-  'invite_share_msg': 'Join us on Daira, our private app.\nDownload it here: https://dayra-link.surge.sh/daira.apk\nThen enter the invite code: ',
-  'invite_need': 'This app is invite-only. Enter the invite code a friend sent you.',
+  'invite_rule':
+      'Every member gets 10 invites. Anyone with a code can sign up, and each use counts.',
+  'invite_share_msg':
+      'Join us on Daira, our private app.\nDownload it here: https://dayra-link.surge.sh/daira.apk\nThen enter the invite code: ',
+  'invite_need':
+      'This app is invite-only. Enter the invite code a friend sent you.',
   'invite_bad': 'That code is wrong or used up. Ask your friend for a new one.',
-  'invite_off': 'This code is switched off right now. Ask the admins to renew it.',
+  'invite_off':
+      'This code is switched off right now. Ask the admins to renew it.',
   'invite_open': 'Invite your friends',
   'invite_open_sub': 'Your code, a QR, and share it',
   'about_you_hint': 'Places by name, hours and offers',
@@ -1872,13 +1940,15 @@ const _en = {
   'write_event_msg': 'Write a message to the event...',
   'write_short_bio': 'Write a short line about you',
   'write_experience': 'Write about your experience and how you explain',
-  'change_pw_intro': 'Enter your current password then the new one. The new one needs at least 8 characters.',
+  'change_pw_intro':
+      'Enter your current password then the new one. The new one needs at least 8 characters.',
   'enter_invite_code': 'Enter the invite code',
   'enter_invite_code_received': 'Enter the invite code you received',
   'write_group_desc': 'Write a short group description',
   'bracket_admin_note': 'The admin makes it after registration closes.',
   'wednesday': 'Wednesday',
-  'email_for_reset': 'This is the email that receives your password reset code.',
+  'email_for_reset':
+      'This is the email that receives your password reset code.',
   'both': 'Both',
   'join_with_code': 'Join with a code',
   'invite_only_join': 'Joining is by invite code only',
@@ -1892,7 +1962,8 @@ const _en = {
   'home_word': 'Home',
   'request_waiting_mentor': 'The request is waiting for the mentor',
   'request_sent_mentor': 'The request reached the mentor',
-  'mentor_review_note': 'Students see you after the admin reviews your request.',
+  'mentor_review_note':
+      'Students see you after the admin reviews your request.',
   'show_in_ranking': 'Show in the leaderboard',
   'code_invalid': 'The code is not working or has changed',
   'players': 'Players',
@@ -1901,10 +1972,12 @@ const _en = {
   'conversation': 'Conversation',
   'stage': 'Stage',
   'mentor_declined': 'The mentor declined this request. Try another mentor.',
-  'mentor_accepted': 'The mentor accepted. Message them in the chat or wait for a reply.',
+  'mentor_accepted':
+      'The mentor accepted. Message them in the chat or wait for a reply.',
   'mentors_word': 'Mentors',
   'mentor_delete': 'Delete mentor account',
-  'mentor_delete_q': 'Your mentor account will be removed: subject, description, experience and your place in the list. Open requests will be closed and the student will be told you are not available. This cannot be undone.',
+  'mentor_delete_q':
+      'Your mentor account will be removed: subject, description, experience and your place in the list. Open requests will be closed and the student will be told you are not available. This cannot be undone.',
   'mentor_deleted': 'Mentor account deleted',
   'mentor_edit_title': 'Edit mentor details',
   'bad_headline': 'The short line must be between 5 and 90 characters',
@@ -1932,12 +2005,14 @@ const _en = {
   'change_password': 'Change password',
   'notif_sub': 'Message and friend request alerts',
   'push_prompt_title': 'Turn on notifications',
-  'push_prompt_body': 'Get alerts for messages and friend requests, even when Daira is closed.',
+  'push_prompt_body':
+      'Get alerts for messages and friend requests, even when Daira is closed.',
   'push_prompt_later': 'Not now',
   'push_prompt_allow': 'Turn on',
   'push_open': 'Open',
   'suggest_title': 'Find your people',
-  'suggest_body': 'Join a group or send a friend request. You can skip this step.',
+  'suggest_body':
+      'Join a group or send a friend request. You can skip this step.',
   'suggest_groups': 'Groups for you',
   'suggest_people': 'People you may know',
   'suggest_skip': 'Skip',
@@ -1957,16 +2032,19 @@ const _en = {
   'voice_note_not_sent': 'Message not sent',
   'voice_note_label': 'Voice message',
   'voice_note_sending': 'Sending voice message…',
-  'room_voice_mute_first': 'Mute your room mic before recording a voice message.',
+  'room_voice_mute_first':
+      'Mute your room mic before recording a voice message.',
   'voice_note_record_failed': 'Could not record audio',
   'voice_note_play_failed': 'Could not play audio',
   'voice_note_slide_cancel': 'Slide to cancel',
   'voice_note_release_cancel': 'Release to cancel',
   'ann_visible_now': 'Announcement',
   'voice_note_mic_ready': 'Microphone is on. Hold again to record.',
-  'voice_note_mic_denied': 'Recording needs the microphone. Turn it on in app settings.',
+  'voice_note_mic_denied':
+      'Recording needs the microphone. Turn it on in app settings.',
   'voice_note_send_failed': 'The voice note did not upload',
-  'voice_upload_denied': 'The server refused the upload — this account is not allowed',
+  'voice_upload_denied':
+      'The server refused the upload — this account is not allowed',
   'voice_upload_failed': 'The upload stopped partway, try again',
   'voice_note_too_large': 'The recording is longer than allowed',
   'push_phone_settings': 'Allow notifications on this phone',
@@ -1977,7 +2055,8 @@ const _en = {
   'group_closed': 'Closed group',
   'app_things': 'Things inside the app',
   'delete_account': 'Delete account',
-  'delete_account_q': 'Delete the account for good? Everything is erased and cannot come back.',
+  'delete_account_q':
+      'Delete the account for good? Everything is erased and cannot come back.',
   'leave_group': 'Leave group',
   'pitch_discounts': 'Discounts at places',
   'week_plan': 'Week plan',
@@ -2020,7 +2099,8 @@ const _en = {
   'contact_intro': 'A question or a problem? Email us and we will reply.',
   'agree_rules_a': 'I agree to the ',
   'agree_rules_b': 'Daira rules',
-  'agree_privacy_a': 'You agree to treat people in Daira with respect, and to the ',
+  'agree_privacy_a':
+      'You agree to treat people in Daira with respect, and to the ',
   'agree_privacy_b': 'privacy policy',
   'google_signup': 'Sign up with Google',
   'or_word': 'or',
@@ -2038,7 +2118,8 @@ const _en = {
   'pw_mismatch': 'The new password does not match the confirmation',
   'current_pw': 'Current password',
   'current_pw_wrong': 'The current password is wrong. Try again.',
-  'email_needed': 'A valid email is needed so you can change the password later',
+  'email_needed':
+      'A valid email is needed so you can change the password later',
   'summarize_lesson': 'Summarise a lesson',
   'assistant_intro': 'Summarise a lesson, ask a question, or make a plan',
   'no_photos_yet': 'No photos yet',
@@ -2070,14 +2151,16 @@ const _en = {
   'group_details': 'Group details',
   'notif_on_sub': 'On, you get alerts for messages and news',
   'no_notif_night': 'No notifications at night',
-  'store_empty_note': 'Nothing is on sale yet, and points are not spent on anything until the offers are ready.',
+  'store_empty_note':
+      'Nothing is on sale yet, and points are not spent on anything until the offers are ready.',
   'nothing_today': 'Nothing scheduled today',
   'nobody_studying': 'Nobody is studying right now',
   'no_msgs_start': 'No messages yet. Start it.',
   'no_requests_sent': 'You have not sent any requests',
   'no_requests_got': 'No requests yet',
   'no_invite_code_yet': 'No invite code yet',
-  'no_mentors_yet': 'No mentors yet. If you are good at a subject, be the first.',
+  'no_mentors_yet':
+      'No mentors yet. If you are good at a subject, be the first.',
   'no_results': 'No results',
   'no_desc': 'No description',
   'accepted_word': 'Accepted',
@@ -2091,7 +2174,8 @@ const _en = {
   'forgot_pw_q': 'Forgot your password?',
   'point_word': 'Points',
   'group_desc': 'Group description',
-  'group_assistant_help': 'Helps the whole group: summarises what was said, answers questions and makes a plan. Available on the paid plan.',
+  'group_assistant_help':
+      'Helps the whole group: summarises what was said, answers questions and makes a plan. Available on the paid plan.',
   'lets_start': 'Let\'s start',
   'group_owner_label': 'Group owner',
   'group_owner_protected': 'The group owner cannot be removed or demoted',
@@ -2121,7 +2205,8 @@ const _en = {
   'n_playing': '{n} playing',
   'round_n': 'Round {n}',
   'n_min': '{n} min',
-  'cancel_by': 'To cancel, the last time is {d}. After that, cancelling is not possible.',
+  'cancel_by':
+      'To cancel, the last time is {d}. After that, cancelling is not possible.',
   'share_group_msg': 'Join the group {name} on Daira:\n{link}',
   'n_members': '{n} members',
   'media_n': 'Media · {n}',
@@ -2168,13 +2253,15 @@ const _en = {
   'units_title': 'Units',
   'unit_delete': 'Delete unit',
   'unit_delete_q': 'Delete "{n}"? Its slots will be removed too.',
-  'unit_has_bookings': 'This unit still has a live booking, so it cannot be deleted now. Cancel or refuse it first, then try again.',
+  'unit_has_bookings':
+      'This unit still has a live booking, so it cannot be deleted now. Cancel or refuse it first, then try again.',
   'unit_deleted': 'Unit deleted',
   'establishment_not_approved': 'The place is not approved for booking yet',
   'bad_date': 'That date does not match the slot',
   'bad_request': 'The data is not valid',
   'unauthorized': 'Sign in first',
-  'has_bookings': 'There is still a live booking, so this cannot be deleted now. Cancel or refuse it first, then try again.',
+  'has_bookings':
+      'There is still a live booking, so this cannot be deleted now. Cancel or refuse it first, then try again.',
   'type_required': 'Pick the place type',
   'est_deleted': 'Removed',
   'place_pending_note': 'Under review - not visible to people until approved',
@@ -2200,16 +2287,21 @@ const _en = {
   'slot_booked': 'Booked',
   'slot_closed': 'Closed',
   'slots_week_btn': 'Make a week of slots',
-  'slots_week_q': 'This fills a full week: every day 4pm to 11pm, hourly. Existing slots are left alone.',
-  'slots_week_table_q': 'This fills a full week: every day 12pm to 11pm, hourly. Existing slots are left alone.',
+  'slots_week_q':
+      'This fills a full week: every day 4pm to 11pm, hourly. Existing slots are left alone.',
+  'slots_week_table_q':
+      'This fills a full week: every day 12pm to 11pm, hourly. Existing slots are left alone.',
   'slots_week_done': '{n} slots created',
   'slots_week_already': 'All slots already exist, nothing new',
   'place_delete': 'Delete place',
   'place_delete_q': 'Delete "{n}"? It will be removed from your places.',
   'place_deleted': 'Place deleted',
-  'place_has_bookings': 'This place still has a live booking, so it cannot be deleted now. Cancel or refuse it first, then try again.',
-  'place_blocked_one': 'One booking on this place is still live. Cancel it from booking requests first, then delete the place.',
-  'place_blocked_n': '{n} bookings on this place are still live. Cancel them from booking requests first, then delete the place.',
+  'place_has_bookings':
+      'This place still has a live booking, so it cannot be deleted now. Cancel or refuse it first, then try again.',
+  'place_blocked_one':
+      'One booking on this place is still live. Cancel it from booking requests first, then delete the place.',
+  'place_blocked_n':
+      '{n} bookings on this place are still live. Cancel them from booking requests first, then delete the place.',
   'delete_word': 'Delete',
   'no_units_place': 'No units in this place yet',
   'no_units_hint': 'Approved places still waiting for their first unit',
@@ -2226,7 +2318,8 @@ const _en = {
   'copy_number': 'Copy number',
   'copy_code': 'Copy code',
   'room_summary': 'Opening a {v} room with a {g} goal',
-  'deposit_line': 'Send the deposit to this number, and the owner confirms the booking when it arrives',
+  'deposit_line':
+      'Send the deposit to this number, and the owner confirms the booking when it arrives',
   'no_pay_number': 'No transfer number added yet',
   'pay_number_field': 'Number that receives the money',
   'pay_method_field': 'Transfer method (optional)',
@@ -2247,14 +2340,16 @@ const _en = {
   'voice_test_ok': 'Voice works on this network',
   'voice_test_fail': 'Voice does not work on this network',
   'voice_test_type': 'Connection type',
-  'voice_test_hint': 'The test checks whether your network can carry voice through a relay server. Try it once on Wi-Fi and once on mobile data.',
+  'voice_test_hint':
+      'The test checks whether your network can carry voice through a relay server. Try it once on Wi-Fi and once on mobile data.',
   'voice_test_run': 'Run the test',
   'study_rank': 'This week in your area',
   'study_rank_all': 'See the full ranking',
   'u_h': 'h',
   'u_m': 'm',
   'study_rank_me': 'you',
-  'study_rank_empty': 'Nobody in your area has logged study time this week yet. Be the first.',
+  'study_rank_empty':
+      'Nobody in your area has logged study time this week yet. Be the first.',
   'study_none_today': 'No session yet today',
   'study_last7': 'Last 7 days',
   'study_assistant': 'Study assistant',
@@ -2330,8 +2425,10 @@ const _en = {
   'lp_searching': 'Searching...',
   'lp_no_results': 'No results, try another name',
   'lp_getting_address': 'Getting the address...',
-  'lp_address_failed': 'Could not get an address for this spot, type it yourself',
-  'lp_location_failed': 'Could not get your location. Check that GPS is on and permission is allowed',
+  'lp_address_failed':
+      'Could not get an address for this spot, type it yourself',
+  'lp_location_failed':
+      'Could not get your location. Check that GPS is on and permission is allowed',
   'share_name_line': '{name} on Daira',
   'share_download': 'Download the app here: {url}',
   'close': 'Close',
@@ -2363,11 +2460,38 @@ String enumLabel(String prefix, Object? value, {String fallback = 'not_set'}) {
 /// English value that equals its own key is not mistaken for a missing key.
 bool hasKey(String lang, String k) => (lang == 'ar' ? _ar : _en).containsKey(k);
 
-const _arMonths = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const _enMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const _arMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+const _enMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /// اسم الشهر في اللغة اللي التطبيق شغال بيها.
-String monthName(int m) => (gLang == 'ar' ? _arMonths : _enMonths)[(m - 1).clamp(0, 11)];
+String monthName(int m) =>
+    (gLang == 'ar' ? _arMonths : _enMonths)[(m - 1).clamp(0, 11)];
 
 /// The language the app is showing right now. Kept here so plain widgets can
 /// call [T] without holding the app state.

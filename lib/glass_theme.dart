@@ -38,20 +38,20 @@ class GlassGlows extends StatelessWidget {
   const GlassGlows({super.key, this.intensity = 1});
 
   Widget _glow(double size, Color c, double alpha) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              c.withValues(alpha: alpha),
-              c.withValues(alpha: alpha * 0.45),
-              c.withValues(alpha: 0),
-            ],
-            stops: const [0.0, 0.45, 1.0],
-          ),
-        ),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(
+        colors: [
+          c.withValues(alpha: alpha),
+          c.withValues(alpha: alpha * 0.45),
+          c.withValues(alpha: 0),
+        ],
+        stops: const [0.0, 0.45, 1.0],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -61,14 +61,28 @@ class GlassGlows extends StatelessWidget {
         if (!glass) return const SizedBox.shrink();
         return IgnorePointer(
           child: ClipRect(
-            child: Stack(children: [
-              // ذهبي فوق ناحية اليمين
-              Positioned(top: -200, right: -180, child: _glow(560, GlassStyle.glowGold, 0.15 * intensity)),
-              // أخضر كبير تحت
-              Positioned(bottom: -330, left: -220, child: _glow(820, GlassStyle.glowGreen, 0.17 * intensity)),
-              // أخضر خفيف في النص
-              Positioned(top: 210, left: -300, child: _glow(640, GlassStyle.glowGreen, 0.075 * intensity)),
-            ]),
+            child: Stack(
+              children: [
+                // ذهبي فوق ناحية اليمين
+                Positioned(
+                  top: -200,
+                  right: -180,
+                  child: _glow(560, GlassStyle.glowGold, 0.15 * intensity),
+                ),
+                // أخضر كبير تحت
+                Positioned(
+                  bottom: -330,
+                  left: -220,
+                  child: _glow(820, GlassStyle.glowGreen, 0.17 * intensity),
+                ),
+                // أخضر خفيف في النص
+                Positioned(
+                  top: 210,
+                  left: -300,
+                  child: _glow(640, GlassStyle.glowGreen, 0.075 * intensity),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -82,12 +96,20 @@ class GlassRimPainter extends CustomPainter {
   final Color? tint;
   final double width;
   final bool dark;
-  const GlassRimPainter({required this.radius, this.tint, this.width = 1, this.dark = true});
+  const GlassRimPainter({
+    required this.radius,
+    this.tint,
+    this.width = 1,
+    this.dark = true,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rr = RRect.fromRectAndRadius(rect.deflate(width / 2), Radius.circular(radius));
+    final rr = RRect.fromRectAndRadius(
+      rect.deflate(width / 2),
+      Radius.circular(radius),
+    );
     final base = tint ?? (dark ? Colors.white : Colors.black);
     final shader = LinearGradient(
       begin: Alignment.topCenter,
@@ -105,11 +127,18 @@ class GlassRimPainter extends CustomPainter {
             ],
       stops: const [0.0, 0.55, 1.0],
     ).createShader(rect);
-    canvas.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = width..shader = shader);
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..shader = shader,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant GlassRimPainter old) => old.radius != radius || old.tint != tint || old.width != width;
+  bool shouldRepaint(covariant GlassRimPainter old) =>
+      old.radius != radius || old.tint != tint || old.width != width;
 }
 
 /// كارت الزجاج اللي كل الشاشات بتستخدمه: تعبئة بيضاء ٦٪، إطار ١ بكسل،
@@ -170,13 +199,24 @@ class GlassCard extends StatelessWidget {
           // الإطار بيترسم على الحرف الخارجي بالظبط، والحشو جواه
           child: glass && rim
               ? CustomPaint(
-                  painter: GlassRimPainter(radius: radius, tint: glass ? (tint == null ? null : Colors.white) : tint, dark: !light),
-                  child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+                  painter: GlassRimPainter(
+                    radius: radius,
+                    tint: glass ? (tint == null ? null : Colors.white) : tint,
+                    dark: !light,
+                  ),
+                  child: Padding(
+                    padding: padding ?? EdgeInsets.zero,
+                    child: child,
+                  ),
                 )
               : Padding(padding: padding ?? EdgeInsets.zero, child: child),
         );
         if (onTap == null) return body;
-        return InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: body);
+        return InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: body,
+        );
       },
     );
   }
@@ -211,7 +251,10 @@ class GlassBlur extends StatelessWidget {
         final light = glassLight(c);
         if (!glass) {
           return Container(
-            decoration: BoxDecoration(color: normalColor ?? cardColorOf(c), borderRadius: BorderRadius.circular(radius)),
+            decoration: BoxDecoration(
+              color: normalColor ?? cardColorOf(c),
+              borderRadius: BorderRadius.circular(radius),
+            ),
             child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
           );
         }
@@ -220,10 +263,19 @@ class GlassBlur extends StatelessWidget {
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.82 : fill)),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: light ? 0.82 : fill),
+              ),
               child: CustomPaint(
-                painter: GlassRimPainter(radius: radius, tint: tint, dark: !light),
-                child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+                painter: GlassRimPainter(
+                  radius: radius,
+                  tint: tint,
+                  dark: !light,
+                ),
+                child: Padding(
+                  padding: padding ?? EdgeInsets.zero,
+                  child: child,
+                ),
               ),
             ),
           ),
@@ -247,11 +299,16 @@ class GlassBackground extends StatelessWidget {
         // في الوضع العادي مفيش أي خلفية زيادة: الشاشة زي الأول بالظبط
         if (!glass) return child;
         final light = glassLight(c);
-        return Stack(fit: StackFit.expand, children: [
-          ColoredBox(color: light ? const Color(0xFFF7F4EC) : const Color(0xFF070B0D)),
-          GlassGlows(intensity: light ? intensity * 0.55 : intensity),
-          child,
-        ]);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: light ? const Color(0xFFF7F4EC) : const Color(0xFF070B0D),
+            ),
+            GlassGlows(intensity: light ? intensity * 0.55 : intensity),
+            child,
+          ],
+        );
       },
     );
   }
@@ -261,7 +318,11 @@ class GlassBackground extends StatelessWidget {
 class GlassGroup extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
-  const GlassGroup({super.key, required this.child, this.padding = EdgeInsets.zero});
+  const GlassGroup({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -276,10 +337,19 @@ class GlassGroup extends StatelessWidget {
 
 /// ديكوريشن كارت زجاج موحّد: نفس التعبئة + إطار ١ بكسل فاتح من بره.
 /// بيتستخدم في أي كارت عامل بـ Container بدل GlassCard.
-BoxDecoration glassCardDecoration(BuildContext context, double radius, {double fill = GlassStyle.fill, Color? normal}) {
+BoxDecoration glassCardDecoration(
+  BuildContext context,
+  double radius, {
+  double fill = GlassStyle.fill,
+  Color? normal,
+}) {
   if (!gGlass.value) {
     return BoxDecoration(
-      color: normal ?? (Theme.of(context).brightness == Brightness.dark ? kCardDark : Colors.white),
+      color:
+          normal ??
+          (Theme.of(context).brightness == Brightness.dark
+              ? kCardDark
+              : Colors.white),
       borderRadius: BorderRadius.circular(radius),
     );
   }
@@ -314,10 +384,20 @@ class GlassPane extends StatelessWidget {
         return ClipRRect(
           borderRadius: BorderRadius.circular(radius),
           child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: GlassStyle.blurSigma, sigmaY: GlassStyle.blurSigma),
+            filter: ui.ImageFilter.blur(
+              sigmaX: GlassStyle.blurSigma,
+              sigmaY: GlassStyle.blurSigma,
+            ),
             child: Container(
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: light ? 0.82 : GlassStyle.fill)),
-              child: CustomPaint(painter: GlassRimPainter(radius: radius, dark: !light), child: child),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(
+                  alpha: light ? 0.82 : GlassStyle.fill,
+                ),
+              ),
+              child: CustomPaint(
+                painter: GlassRimPainter(radius: radius, dark: !light),
+                child: child,
+              ),
             ),
           ),
         );
@@ -356,7 +436,8 @@ Future<T?> showGlassSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
-    showDragHandle: showDragHandle,
+    // مقبض موحّد لكل الشيتس في وضع الزجاج عشان شكلها يبقى واحد.
+    showDragHandle: glass ? true : showDragHandle,
     useSafeArea: useSafeArea,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
@@ -366,32 +447,59 @@ Future<T?> showGlassSheet<T>({
     // بعض الشيتس بتجيب خلفيتها بنفسها (opaque) فمابنحطلهاش زجاج تاني
     builder: (c) => opaque
         ? builder(c)
-        : GlassPane(radius: 26, child: SizedBox(width: double.infinity, child: builder(c))),
+        : GlassPane(
+            radius: 26,
+            child: SizedBox(width: double.infinity, child: builder(c)),
+          ),
   );
 }
 
 /// فلتر الزجاج: ضباب ٢٤ (Flutter مابيدعمش saturate جوه ImageFilter، فالضباب لوحده).
-ui.ImageFilter glassFilter({double sigma = 24}) =>
-    ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: ui.TileMode.clamp);
+ui.ImageFilter glassFilter({double sigma = 24}) => ui.ImageFilter.blur(
+  sigmaX: sigma,
+  sigmaY: sigma,
+  tileMode: ui.TileMode.clamp,
+);
 
 /// خلفية زجاجية: قص + BackdropFilter + تعبئة بيضاء متدرجة وحد رفيع.
-Widget glassSurface({required Widget child, double radius = 22, double blur = 24,
-    bool light = false, double fillTop = 0.26, double fillBottom = 0.08}) => ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: glassFilter(sigma: blur),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: light
-                ? [Colors.white.withValues(alpha: 0.80), Colors.white.withValues(alpha: 0.55)]
-                : [Colors.white.withValues(alpha: fillTop), Colors.white.withValues(alpha: fillBottom)]),
-            border: Border.all(color: light ? Colors.black.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.22), width: 1),
-          ),
-          child: child,
+Widget glassSurface({
+  required Widget child,
+  double radius = 22,
+  double blur = 24,
+  bool light = false,
+  double fillTop = 0.26,
+  double fillBottom = 0.08,
+}) => ClipRRect(
+  borderRadius: BorderRadius.circular(radius),
+  child: BackdropFilter(
+    filter: glassFilter(sigma: blur),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: light
+              ? [
+                  Colors.white.withValues(alpha: 0.80),
+                  Colors.white.withValues(alpha: 0.55),
+                ]
+              : [
+                  Colors.white.withValues(alpha: fillTop),
+                  Colors.white.withValues(alpha: fillBottom),
+                ],
+        ),
+        border: Border.all(
+          color: light
+              ? Colors.black.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.22),
+          width: 1,
         ),
       ),
-    );
+      child: child,
+    ),
+  ),
+);
 
 /// دايرا زجاج شفافة لزرار (٤٢×٤٢ زي الريفيرنس). الزرار نفسه بيتحط جواها.
 /// شكل شاشة المحادثة: false = الشكل العادي (زي ٢٠٨)، true = شات الزجاج.
@@ -399,22 +507,32 @@ Widget glassSurface({required Widget child, double radius = 22, double blur = 24
 /// محفوظة في تاج v209 في الريبو، فترجيعها = نسخ الملف من التاج + قلب الراية.
 const bool kGlassChat = false;
 
-Widget glassCircle({required Widget child, double size = 42, bool light = false, double blur = 18}) =>
-    SizedBox(
-      width: size,
-      height: size,
-      child: ClipOval(
-        child: BackdropFilter(
-          filter: glassFilter(sigma: blur),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: light ? Colors.white.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.14),
-              border: Border.all(
-                  color: light ? Colors.black.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.22), width: 1),
-            ),
-            child: Center(child: child),
+Widget glassCircle({
+  required Widget child,
+  double size = 42,
+  bool light = false,
+  double blur = 18,
+}) => SizedBox(
+  width: size,
+  height: size,
+  child: ClipOval(
+    child: BackdropFilter(
+      filter: glassFilter(sigma: blur),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: light
+              ? Colors.white.withValues(alpha: 0.55)
+              : Colors.white.withValues(alpha: 0.14),
+          border: Border.all(
+            color: light
+                ? Colors.black.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.22),
+            width: 1,
           ),
         ),
+        child: Center(child: child),
       ),
-    );
+    ),
+  ),
+);

@@ -45,19 +45,20 @@ class _HomeScreenState extends State<HomeScreen> {
             ? (h > 0 ? '$h ساعة' + (m > 0 ? ' و$m دقيقة' : '') : '$m دقيقة')
             : (h > 0 ? '$h h' + (m > 0 ? ' $m min' : '') : '$m min');
       }
-      final body = T('ban_body') +
+      final body =
+          T('ban_body') +
           (reason.isEmpty ? '' : ' · ' + T('ban_reason') + reason) +
           (left.isEmpty ? '.' : '. ' + T('ban_back_in') + left + '.') +
           '\n\n' +
           T('ban_review');
       if (!mounted) return;
-      await showDialog(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(T('ban_title')),
-          content: Text(body),
-          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(T('ok')))],
-        ),
+      await dairaAsk(
+        context,
+        context.read<AppState>(),
+        title: T('ban_title'),
+        body: body,
+        okLabel: T('ok'),
+        showCancel: false,
       );
     } catch (_) {}
   }
@@ -75,21 +76,35 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final tabs = [HomeTab(), ChatsTab2(), StudyTab(), FootballTab(), ProfileTab(push: widget.push)];
+    final tabs = [
+      HomeTab(),
+      ChatsTab2(),
+      StudyTab(),
+      FootballTab(),
+      ProfileTab(push: widget.push),
+    ];
     return Scaffold(
       // المحتوى بيمشي تحت الشريط الزجاجي العايم، والشريط نفسه شفاف حواليه
       extendBody: true,
-      body: Stack(children: [
-        // محتوى الشاشات بيسيب ١٠٤ تحت زي ما ملف الستوري بيقول
-        MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            padding: MediaQuery.of(context).padding.copyWith(bottom: GlassTabBar.contentPad),
+      body: Stack(
+        children: [
+          // محتوى الشاشات بيسيب ١٠٤ تحت زي ما ملف الستوري بيقول
+          MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: MediaQuery.of(
+                context,
+              ).padding.copyWith(bottom: GlassTabBar.contentPad),
+            ),
+            child: IndexedStack(index: tab, children: tabs),
           ),
-          child: IndexedStack(index: tab, children: tabs),
-        ),
-        if (tab == 0)
-          Positioned(left: 16, bottom: GlassTabBar.totalHeight + 6, child: const AssistantButton()),
-      ]),
+          if (tab == 0)
+            Positioned(
+              left: 16,
+              bottom: GlassTabBar.totalHeight + 6,
+              child: const AssistantButton(),
+            ),
+        ],
+      ),
       bottomNavigationBar: floatingTabBar(context),
     );
   }
@@ -105,7 +120,10 @@ class AssistantButton extends StatelessWidget {
     return JellyMotion(
       size: size,
       interactive: true,
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiScreen())),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const AiScreen()),
+      ),
       // في وضع الزجاج: نفس زجاج الشريط السفلي بضباب حقيقي ورا الزر،
       // والعلامة نفسها ما اتغيرتش. في الوضع العادي: المكعب الأخضر زي ما هو.
       child: ValueListenableBuilder<bool>(
@@ -117,7 +135,11 @@ class AssistantButton extends StatelessWidget {
             radius: size / 2,
             fill: GlassStyle.fill,
             sigma: GlassStyle.blurSigma,
-            child: SizedBox(width: size, height: size, child: Center(child: MarkGlyph(size: size * 0.62))),
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Center(child: MarkGlyph(size: size * 0.62)),
+            ),
           );
         },
       ),
