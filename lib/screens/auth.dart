@@ -37,6 +37,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   String? error;
   bool agreed = false;
 
+  /// إظهار كلمة السر في شاشة الدخول (العين اللي في أول الخانة).
+  bool showPw = false;
+
   @override
   void dispose() {
     _c.dispose();
@@ -110,6 +113,271 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initial: id.text.trim())));
   }
 
+  /// شاشة الدخول بشكل التصميم اللي اختاره: اللوجو صغير، اسم دايرا، ترحيب،
+  /// الإيميل وكلمة السر، لينك النسيان تحت كلمة السر، زرار أبيض، «أو»،
+  /// زرار جوجل، وفي الآخر إنشاء حساب وكود الدعوة.
+  Widget _loginScreen(AppState s, ThemeData t) {
+    final dark = t.brightness == Brightness.dark;
+    final ink = dark ? kCream : const Color(0xFF14171F);
+    final dim = t.hintColor;
+    final labelInk = dark ? const Color(0xFFC9C2B4) : const Color(0xFF5A6070);
+
+    Widget lab(String v) => Padding(
+        padding: const EdgeInsets.only(bottom: 7, right: 4, left: 4),
+        child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(v, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: labelInk))));
+
+    InputDecoration dec(String hint, {Widget? icon}) => InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(fontSize: 13.5, color: dim.withValues(alpha: .8), fontWeight: FontWeight.w400),
+          filled: true,
+          fillColor: cardColorOf(context),
+          isDense: true,
+          prefixIcon: icon == null
+              ? null
+              : Padding(padding: const EdgeInsetsDirectional.only(start: 14, end: 6), child: icon),
+          prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: accentOn(context).withValues(alpha: .6), width: 1.4)),
+        );
+
+    final linkStyle = TextButton.styleFrom(
+        minimumSize: Size.zero,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(builder: (context, cons) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 22),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: math.max(0, cons.maxHeight - 26)),
+            child: IntrinsicHeight(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // زرار اللغة زي الشاشة الحالية بالظبط، بشكل بيضاوي زي التصميم.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: dark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.09)),
+                ),
+                padding: const EdgeInsetsDirectional.only(start: 8, end: 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.language_rounded, size: 13, color: dim),
+                  const SizedBox(width: 5),
+                  TextButton(
+                    style: linkStyle,
+                    onPressed: () => s.setLang(s.lang == 'ar' ? 'en' : 'ar'),
+                    child: Text(s.lang == 'ar' ? 'English' : 'العربية',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: ink.withValues(alpha: .85))),
+                  ),
+                ]),
+              ),
+            ),
+
+            const Spacer(flex: 3),
+
+            // اللوجو بنفس حركة الدخول اللي اختارها: بيلف ويكبر مع نبضة وراه.
+            SizedBox(
+              height: 62,
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (context, _) {
+                    final glow = math.sin(_pulse.value * math.pi);
+                    return SizedBox(
+                      width: 62,
+                      height: 62,
+                      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                        if (glow > 0)
+                          OverflowBox(
+                            maxWidth: 190,
+                            maxHeight: 190,
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 190,
+                                height: 190,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: RadialGradient(colors: [
+                                    accentOn(context).withValues(alpha: 0.22 * glow),
+                                    accentOn(context).withValues(alpha: 0),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Opacity(
+                          opacity: _markFade.value,
+                          child: Transform.rotate(
+                            angle: (1 - _markSpin.value) * -math.pi,
+                            child: Transform.scale(
+                              scale: 0.55 + 0.45 * _markSpin.value,
+                              child: const DairaMark(size: 62),
+                            ),
+                          ),
+                        ),
+                      ]),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 14),
+            Center(
+                child: Text('Daira',
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: ink))),
+            const SizedBox(height: 24),
+            Center(
+              child: Text(T('welcome_login_title'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontFamily: kHeadFont, fontSize: 21.5, fontWeight: FontWeight.w700, height: 1.35, color: ink)),
+            ),
+            const SizedBox(height: 7),
+            Center(
+              child: Text(T('welcome_login_sub'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.5, color: dim, fontWeight: FontWeight.w400)),
+            ),
+
+            const SizedBox(height: 26),
+            lab(T('email')),
+            SizedBox(
+              height: 48,
+              child: TextField(
+                controller: id,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                decoration: dec('name@example.com', icon: Icon(Icons.mail_outline_rounded, size: 18, color: dim)),
+              ),
+            ),
+            const SizedBox(height: 13),
+            lab(T('password')),
+            SizedBox(
+              height: 48,
+              child: TextField(
+                controller: pw,
+                obscureText: !showPw,
+                decoration: dec('••••••••',
+                    icon: GestureDetector(
+                      onTap: () => setState(() => showPw = !showPw),
+                      child: Icon(showPw ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                          size: 18, color: dim),
+                    )),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                style: linkStyle,
+                onPressed: () => _forgot(s),
+                child: Text(T('forgot_pw_q'),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: labelInk)),
+              ),
+            ),
+
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5, height: 1.5)),
+              ),
+
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: busy ? null : submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  backgroundColor: dark ? Colors.white : null,
+                  foregroundColor: dark ? const Color(0xFF141926) : null,
+                  side: BorderSide.none,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                ),
+                child: busy
+                    ? const BlockWait(size: 24, color: Color(0xFF06201B))
+                    : Text(T('login_word'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              ),
+            ),
+
+            const SizedBox(height: 14),
+            _orLine(t),
+            const SizedBox(height: 13),
+
+            SizedBox(
+              height: 50,
+              child: OutlinedButton(
+                onPressed: busy ? null : _google,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: dark ? Colors.white.withValues(alpha: 0.055) : Colors.white,
+                  side: BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.10)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Image.asset('assets/google_g.png', width: 19, height: 19, filterQuality: FilterQuality.high),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(T('google_login'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
+                  ),
+                ]),
+              ),
+            ),
+
+            const Spacer(flex: 1),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(T('no_account_q'), style: TextStyle(fontSize: 12.5, color: dim)),
+              TextButton(
+                style: linkStyle,
+                onPressed: () => setState(() {
+                  register = true;
+                  error = null;
+                }),
+                child: Text(T('register'),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ink)),
+              ),
+            ]),
+            Center(
+              child: TextButton(
+                style: linkStyle,
+                onPressed: () => setState(() {
+                  register = true;
+                  error = null;
+                }),
+                child: Text(T('have_invite_code'),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: accentOn(context))),
+              ),
+            ),
+
+            if (!kConfigured)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(s.t('server_missing'),
+                    textAlign: TextAlign.center, style: TextStyle(color: dim, fontSize: 11)),
+              ),
+          ]),
+            ),
+          ),
+        )),
+      ),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +403,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       if (name.text.isEmpty && s.googleName.isNotEmpty) name.text = s.googleName;
     }
     final gErr = s.googleError;
+
+    // الدخول بس هو اللي بياخد شكل التصميم الجديد؛ التسجيل وكمّل-جوجل زي ما هما.
+    if (!pending && !register) return _loginScreen(s, t);
 
     return Scaffold(
       body: SafeArea(child: SingleChildScrollView(
