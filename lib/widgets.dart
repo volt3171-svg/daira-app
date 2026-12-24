@@ -11,7 +11,6 @@ import 'glass_theme.dart';
 import 'strings.dart';
 import 'toast_designs.dart';
 
-
 /// Wraps the app so a window size change (split screen, freeform, rotation,
 /// keyboard) forces a full relayout and repaint instead of leaving the old
 /// surface in place. Nothing here reads a cached size.
@@ -26,10 +25,16 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
   double? _w, _h;
 
   @override
-  void initState() { super.initState(); WidgetsBinding.instance.addObserver(this); }
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
-  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void didChangeMetrics() {
@@ -37,7 +42,8 @@ class _WindowSafeState extends State<WindowSafe> with WidgetsBindingObserver {
     final v = View.of(context);
     final size = v.physicalSize / v.devicePixelRatio;
     if (_w == size.width && _h == size.height) return;
-    _w = size.width; _h = size.height;
+    _w = size.width;
+    _h = size.height;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -55,14 +61,16 @@ const kPrimary = Color(0xFF334155);
 const kOnWhite = Color(0xFF14171F);
 
 /// ألوان النص على الأسطح الزجاجية الشفافة (زي 177): فاتح، ومفيش مينت.
-Color inkOn(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? kInk : kOnWhite;
+Color inkOn(BuildContext c) =>
+    Theme.of(c).brightness == Brightness.dark ? kInk : kOnWhite;
 Color softInkOn(BuildContext c) => const Color(0xFF9AA3AE);
 Color accentOn(BuildContext c) => !gGlass.value
     ? kMintText
     : (Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary);
 
 /// لون المحتوى فوق كارت زجاج: أبيض في الغامق، غامق في الفاتح.
-Color onGlass(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary;
+Color onGlass(BuildContext c) =>
+    Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary;
 
 /// نفس اللون المميز من غير context، للمكان اللي مفيهوش build context.
 Color get accentNow => gGlass.value ? Colors.white : kMintText;
@@ -95,19 +103,26 @@ ButtonStyle primaryButtonStyle({
     }),
     elevation: const WidgetStatePropertyAll(0),
     padding: padding == null ? null : WidgetStatePropertyAll(padding),
-    shape: WidgetStatePropertyAll(RoundedRectangleBorder(
-      borderRadius: radius ?? BorderRadius.circular(14),
-      side: glass ? const BorderSide(color: Color(0xFFCDD3DB), width: 1) : BorderSide.none,
-    )),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: radius ?? BorderRadius.circular(14),
+        side: glass
+            ? const BorderSide(color: Color(0xFFCDD3DB), width: 1)
+            : BorderSide.none,
+      ),
+    ),
   );
 }
+
 /// لون أزرار الأيقونات زي المرجع اللي بعته: أخضر فاتح وأيقونة غامقة.
 /// خط النص العادي في التطبيق كله. لاتيني أولًا (Plus Jakarta Sans)
 /// والعربي بيرجع لـ Tajawal لأنه مفيش فيه حروف عربية.
 const String kAppFont = 'Plus Jakarta Sans';
+
 /// خط العربي الأساسي، بيستخدم كـ fallback للنص العربي.
 const String kArFont = 'Tajawal';
 const List<String> kAppFallback = <String>['Tajawal', 'Noto Sans Arabic'];
+
 /// خط العناوين: أسماء الشاشات، عناوين الأقسام، الأرقام الكبيرة، واسم التطبيق.
 const String kHeadFont = 'Changa';
 const kFabGreen = Color(0xFFE9EDF3);
@@ -122,6 +137,7 @@ const int kAssistantAvatar = 2;
 const kCream = Color(0xFFF5EFE2);
 const kAmber = Color(0xFF9DB4D9);
 const kPaidGold = Color(0xFFE3B872);
+
 /// لون مربع المساعد اللي اتختار (٢): زمردي أغمق شوية.
 const kAssistantCube = Color(0xFF4353C9);
 
@@ -129,6 +145,7 @@ const kAssistantCube = Color(0xFF4353C9);
 const JellyLook kJellyLook = JellyLook.dark;
 
 enum JellyLook { dark, green }
+
 const kMintText = Color(0xFF64748B);
 const kCardDark = Color(0xFF1B2030);
 const kBgDark = Color(0xFF0E1119);
@@ -140,21 +157,31 @@ Color cardColorOf(BuildContext c) => gGlass.value
     ? Colors.white.withValues(alpha: GlassStyle.fill)
     : (Theme.of(c).brightness == Brightness.dark ? kCardDark : Colors.white);
 
-
 /// كل صفحة بتترسم فوق خلفية التطبيق، ونفس حركة الانتقال الأصلية من غير أي تغيير.
 class _BgTransition extends PageTransitionsBuilder {
   final PageTransitionsBuilder base;
   const _BgTransition(this.base);
   @override
-  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
-      base.buildTransitions<T>(route, context, animation, secondaryAnimation, AppBackground(soften: route.isFirst ? 0 : kBgSoften, child: child));
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => base.buildTransitions<T>(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    AppBackground(soften: route.isFirst ? 0 : kBgSoften, child: child),
+  );
 }
 
 PageTransitionsTheme _bgTransitions() {
   final d = const PageTransitionsTheme().builders;
-  return PageTransitionsTheme(builders: {
-    for (final e in d.entries) e.key: _BgTransition(e.value),
-  });
+  return PageTransitionsTheme(
+    builders: {for (final e in d.entries) e.key: _BgTransition(e.value)},
+  );
 }
 
 ThemeData buildTheme(Brightness b, {int step = 2}) {
@@ -164,32 +191,67 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
   final bg = dark ? kBgSteps[i] : kBgSteps[0];
   final card = dark ? kCardSteps[i] : kCardSteps[0];
   // وضع الزجاج: مفيش مينت خالص، الأكسنت أبيض أو رمادي هادي.
-  final scheme = ColorScheme.fromSeed(seedColor: kPrimary, brightness: b).copyWith(
-    primary: gGlass.value ? Colors.white : kPrimary,
-    onPrimary: gGlass.value ? const Color(0xFF14171F) : kInk,
-    secondary: gGlass.value ? Colors.white : kMintText,
-    secondaryContainer: gGlass.value ? Colors.white.withValues(alpha: 0.16) : kPrimary,
-    onSecondaryContainer: gGlass.value ? Colors.white : kInk,
-    surface: bg,
-    onSurface: dark ? kCream : const Color(0xFF14171F),
-  );
+  final scheme = ColorScheme.fromSeed(seedColor: kPrimary, brightness: b)
+      .copyWith(
+        primary: gGlass.value ? Colors.white : kPrimary,
+        onPrimary: gGlass.value ? const Color(0xFF14171F) : kInk,
+        secondary: gGlass.value ? Colors.white : kMintText,
+        secondaryContainer: gGlass.value
+            ? Colors.white.withValues(alpha: 0.16)
+            : kPrimary,
+        onSecondaryContainer: gGlass.value ? Colors.white : kInk,
+        surface: bg,
+        onSurface: dark ? kCream : const Color(0xFF14171F),
+      );
   final t = ThemeData(
-    useMaterial3: true, fontFamily: kAppFont, fontFamilyFallback: kAppFallback, colorScheme: scheme, scaffoldBackgroundColor: Colors.transparent,
+    useMaterial3: true,
+    fontFamily: kAppFont,
+    fontFamilyFallback: kAppFallback,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: Colors.transparent,
     pageTransitionsTheme: _bgTransitions(),
-    appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
-        titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: dark ? kCream : const Color(0xFF14171F))),
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: TextStyle(
+        fontSize: 21,
+        fontWeight: FontWeight.w800,
+        color: dark ? kCream : const Color(0xFF14171F),
+      ),
+    ),
     cardTheme: CardThemeData(
-        color: gGlass.value ? Colors.white.withValues(alpha: light ? 0.86 : GlassStyle.fill) : card,
-        elevation: 0, margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14), width: 1) : BorderSide.none,
-        )),
+      color: gGlass.value
+          ? Colors.white.withValues(alpha: light ? 0.86 : GlassStyle.fill)
+          : card,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: gGlass.value
+            ? BorderSide(
+                color: (light ? Colors.black : Colors.white).withValues(
+                  alpha: light ? 0.07 : 0.14,
+                ),
+                width: 1,
+              )
+            : BorderSide.none,
+      ),
+    ),
     // في وضع الزجاج: الشرائح والحوارات والشيتس كلها نفس عيلة الزجاج
     chipTheme: ChipThemeData(
-      backgroundColor: gGlass.value ? Colors.white.withValues(alpha: light ? 0.80 : GlassStyle.fillLite) : card,
+      backgroundColor: gGlass.value
+          ? Colors.white.withValues(alpha: light ? 0.80 : GlassStyle.fillLite)
+          : card,
       selectedColor: kPrimary,
-      side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
+      side: gGlass.value
+          ? BorderSide(
+              color: (light ? Colors.black : Colors.white).withValues(
+                alpha: light ? 0.07 : 0.14,
+              ),
+            )
+          : BorderSide.none,
       shape: const StadiumBorder(),
       showCheckmark: false,
     ),
@@ -197,86 +259,188 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
       backgroundColor: gGlass.value ? Colors.transparent : card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
+        side: gGlass.value
+            ? BorderSide(
+                color: (light ? Colors.black : Colors.white).withValues(
+                  alpha: light ? 0.07 : 0.14,
+                ),
+              )
+            : BorderSide.none,
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: gGlass.value ? Colors.transparent : card,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        side: gGlass.value ? BorderSide(color: (light ? Colors.black : Colors.white).withValues(alpha: light ? 0.07 : 0.14)) : BorderSide.none,
+        side: gGlass.value
+            ? BorderSide(
+                color: (light ? Colors.black : Colors.white).withValues(
+                  alpha: light ? 0.07 : 0.14,
+                ),
+              )
+            : BorderSide.none,
       ),
     ),
     // ستايل واحد لكل حقول الكتابة في التطبيق: حواف مدورة، تعبئة ناعمة، ومفيش
     // إطار أبيض صارخ. وقت التركيز بيظهر إطار رفيع مينت بنفس السماكة فمفيش قفزة.
     inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: gGlass.value
-            ? Colors.white.withValues(alpha: 0.07)
-            : (dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7)),
-        hintStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 14),
-        labelStyle: TextStyle(color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280), fontSize: 13.5),
-        border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(22),
-            borderSide: gGlass.value
-                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
-                : BorderSide.none),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(22),
-            borderSide: gGlass.value
-                ? BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? 0.14 : 0.07), width: 1)
-                : BorderSide.none),
-        disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: kMintText.withValues(alpha: 0.55), width: 1.4)),
-        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: kPink, width: 1.2)),
-        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: kPink, width: 1.4)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        // اللابل بيفضل مكانه: مفيش لابل بيطير لفوق وقت الكتابة
-        floatingLabelBehavior: FloatingLabelBehavior.never),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+      filled: true,
+      fillColor: gGlass.value
+          ? Colors.white.withValues(alpha: 0.07)
+          : (dark ? const Color(0xFF1F2330) : const Color(0xFFF1F3F7)),
+      hintStyle: TextStyle(
+        color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280),
+        fontSize: 14,
+      ),
+      labelStyle: TextStyle(
+        color: dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280),
+        fontSize: 13.5,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: gGlass.value
+            ? BorderSide(
+                color: (dark ? Colors.white : Colors.black).withValues(
+                  alpha: dark ? 0.14 : 0.07,
+                ),
+                width: 1,
+              )
+            : BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: gGlass.value
+            ? BorderSide(
+                color: (dark ? Colors.white : Colors.black).withValues(
+                  alpha: dark ? 0.14 : 0.07,
+                ),
+                width: 1,
+              )
+            : BorderSide.none,
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: BorderSide(
+          color: kMintText.withValues(alpha: 0.55),
+          width: 1.4,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: const BorderSide(color: kPink, width: 1.2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: const BorderSide(color: kPink, width: 1.4),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      // اللابل بيفضل مكانه: مفيش لابل بيطير لفوق وقت الكتابة
+      floatingLabelBehavior: FloatingLabelBehavior.never,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(56),
         backgroundColor: gGlass.value ? Colors.white : kPrimary,
         foregroundColor: gGlass.value ? kOnWhite : kInk,
-        side: gGlass.value ? const BorderSide(color: Color(0xFFCDD3DB)) : BorderSide.none,
+        side: gGlass.value
+            ? const BorderSide(color: Color(0xFFCDD3DB))
+            : BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
         backgroundColor: gGlass.value ? Colors.white : kPrimary,
         foregroundColor: gGlass.value ? kOnWhite : kInk,
-        side: gGlass.value ? const BorderSide(color: Color(0xFFCDD3DB)) : BorderSide.none,
-        elevation: 0)),
+        side: gGlass.value
+            ? const BorderSide(color: Color(0xFFCDD3DB))
+            : BorderSide.none,
+        elevation: 0,
+      ),
+    ),
     navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: dark ? const Color(0xFF14161F) : Colors.white,
-        indicatorColor: kPrimary, height: 68, elevation: 0,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
-            size: 22, color: st.contains(WidgetState.selected) ? kInk : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)))),
-        labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700,
-            color: st.contains(WidgetState.selected) ? kMintText : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280))))),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: kPrimary, foregroundColor: kInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+      backgroundColor: dark ? const Color(0xFF14161F) : Colors.white,
+      indicatorColor: kPrimary,
+      height: 68,
+      elevation: 0,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (st) => IconThemeData(
+          size: 22,
+          color: st.contains(WidgetState.selected)
+              ? kInk
+              : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)),
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (st) => TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: st.contains(WidgetState.selected)
+              ? kMintText
+              : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)),
+        ),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: kPrimary,
+      foregroundColor: kInk,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
     dividerColor: dark ? const Color(0xFF272B39) : const Color(0xFFE6E4F0),
-    snackBarTheme: SnackBarThemeData(backgroundColor: dark ? const Color(0xFF232733) : const Color(0xFF2A2E38),
-        contentTextStyle: const TextStyle(color: Color(0xFFE9ECF3), fontSize: 13, height: 1.3,
-            fontFamily: kAppFont, fontFamilyFallback: kAppFallback),
-        behavior: SnackBarBehavior.floating, elevation: 0, insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: dark ? const Color(0xFF232733) : const Color(0xFF2A2E38),
+      contentTextStyle: const TextStyle(
+        color: Color(0xFFE9ECF3),
+        fontSize: 13,
+        height: 1.3,
+        fontFamily: kAppFont,
+        fontFamilyFallback: kAppFallback,
+      ),
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
   );
   // خطين بس: تجوال للنص، وتشانجا للعناوين. الثيم بيوزعهم على الأنماط
   // فمفيش شاشة هتخلطهم بالغلط.
-  final body = t.textTheme.apply(fontFamily: kAppFont, fontFamilyFallback: kAppFallback);
-  final head = t.textTheme.apply(fontFamily: kHeadFont, fontFamilyFallback: kAppFallback);
+  final body = t.textTheme.apply(
+    fontFamily: kAppFont,
+    fontFamilyFallback: kAppFallback,
+  );
+  final head = t.textTheme.apply(
+    fontFamily: kHeadFont,
+    fontFamilyFallback: kAppFallback,
+  );
   return t.copyWith(
     textTheme: body.copyWith(
-      displayLarge: head.displayLarge, displayMedium: head.displayMedium, displaySmall: head.displaySmall,
-      headlineLarge: head.headlineLarge, headlineMedium: head.headlineMedium, headlineSmall: head.headlineSmall,
-      titleLarge: head.titleLarge, titleMedium: head.titleMedium,
+      displayLarge: head.displayLarge,
+      displayMedium: head.displayMedium,
+      displaySmall: head.displaySmall,
+      headlineLarge: head.headlineLarge,
+      headlineMedium: head.headlineMedium,
+      headlineSmall: head.headlineSmall,
+      titleLarge: head.titleLarge,
+      titleMedium: head.titleMedium,
     ),
     appBarTheme: t.appBarTheme.copyWith(
-      titleTextStyle: t.appBarTheme.titleTextStyle?.copyWith(fontFamily: kHeadFont, fontFamilyFallback: const ['Tajawal'])),
-    primaryTextTheme: t.primaryTextTheme.apply(fontFamily: kAppFont, fontFamilyFallback: kAppFallback),
+      titleTextStyle: t.appBarTheme.titleTextStyle?.copyWith(
+        fontFamily: kHeadFont,
+        fontFamilyFallback: const ['Tajawal'],
+      ),
+    ),
+    primaryTextTheme: t.primaryTextTheme.apply(
+      fontFamily: kAppFont,
+      fontFamilyFallback: kAppFallback,
+    ),
   );
 }
-
 
 /// إطارات صورة البروفايل: نفس الكتالوج اللي على السيرفر (public.cosmetic_frames)،
 /// والسيرفر هو اللي بيقول مين يقدر يلبس إيه. ده بس رسم.
@@ -300,15 +464,25 @@ class _FrameRingPainter extends CustomPainter {
   _FrameRingPainter(this.f, this.stroke);
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    final r = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..shader = SweepGradient(colors: [f.a, f.b, f.a], stops: const [0.0, 0.5, 1.0]).createShader(r);
+      ..shader = SweepGradient(
+        colors: [f.a, f.b, f.a],
+        stops: const [0.0, 0.5, 1.0],
+      ).createShader(r);
     canvas.drawArc(r, 0, 2 * math.pi, false, p);
   }
+
   @override
-  bool shouldRepaint(covariant _FrameRingPainter o) => o.f != f || o.stroke != stroke;
+  bool shouldRepaint(covariant _FrameRingPainter o) =>
+      o.f != f || o.stroke != stroke;
 }
 
 /// غلاف الإطار: بيوسّع الصورة شوية ويرسم الحلقة حواليها من غير ما يقصها.
@@ -317,7 +491,13 @@ class FramedAvatar extends StatelessWidget {
   final String name;
   final double size;
   final String? frame;
-  const FramedAvatar({super.key, this.photo, required this.name, this.size = 48, this.frame});
+  const FramedAvatar({
+    super.key,
+    this.photo,
+    required this.name,
+    this.size = 48,
+    this.frame,
+  });
   @override
   Widget build(BuildContext context) {
     final st = frame == null ? null : kFrames[frame!];
@@ -325,18 +505,33 @@ class FramedAvatar extends StatelessWidget {
     final stroke = math.max(2.0, size * 0.055);
     final gap = math.max(1.5, size * 0.02);
     final box = size + 2 * (stroke + gap);
-    return SizedBox(width: box, height: box, child: Stack(alignment: Alignment.center, children: [
-      Positioned.fill(child: CustomPaint(painter: _FrameRingPainter(st, stroke))),
-      Avatar(photo: photo, name: name, size: size),
-      if (st.crown) Positioned(
-        top: -stroke * 0.6, right: stroke * 0.2,
-        child: Container(
-          padding: EdgeInsets.all(math.max(1.5, size * 0.02)),
-          decoration: BoxDecoration(color: st.b, shape: BoxShape.circle),
-          child: Icon(Icons.workspace_premium_rounded, size: math.max(9, size * 0.22), color: const Color(0xFF0B1410)),
-        ),
+    return SizedBox(
+      width: box,
+      height: box,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: _FrameRingPainter(st, stroke)),
+          ),
+          Avatar(photo: photo, name: name, size: size),
+          if (st.crown)
+            Positioned(
+              top: -stroke * 0.6,
+              right: stroke * 0.2,
+              child: Container(
+                padding: EdgeInsets.all(math.max(1.5, size * 0.02)),
+                decoration: BoxDecoration(color: st.b, shape: BoxShape.circle),
+                child: Icon(
+                  Icons.workspace_premium_rounded,
+                  size: math.max(9, size * 0.22),
+                  color: const Color(0xFF0B1410),
+                ),
+              ),
+            ),
+        ],
       ),
-    ]));
+    );
   }
 }
 
@@ -345,35 +540,73 @@ class FramedAvatar extends StatelessWidget {
 /// سطح الزر في وضع الزجاج: بلور حقيقي للي وراه، طبقة فاتحة شفافة بلمسة خضراء،
 /// وحد شعري فاتح من فوق. مفيش أي تعبئة مصمتة.
 Widget _glassButtonFace(BorderRadius shape, Widget child) {
-  return Stack(children: [
-    Positioned.fill(child: ClipRRect(
-      borderRadius: shape,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Stack(fit: StackFit.expand, children: [
-          // ضباب فاتح: الطبقة الأساسية
-          DecoratedBox(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.40))),
-          // لمسة خضراء خفيفة
-          DecoratedBox(decoration: BoxDecoration(color: kFabGreen.withValues(alpha: 0.12))),
-          // لمعة من فوق
-          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Colors.white.withValues(alpha: 0.18), Colors.white.withValues(alpha: 0.0)],
-          ))),
-        ]),
+  return Stack(
+    children: [
+      Positioned.fill(
+        child: ClipRRect(
+          borderRadius: shape,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // ضباب فاتح: الطبقة الأساسية
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.40),
+                  ),
+                ),
+                // لمسة خضراء خفيفة
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: kFabGreen.withValues(alpha: 0.12),
+                  ),
+                ),
+                // لمعة من فوق
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.18),
+                        Colors.white.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-    )),
-    Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-      borderRadius: shape,
-      border: Border.all(color: Colors.white.withValues(alpha: 0.42), width: 1),
-    ))),
-    child,
-  ]);
+      Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: shape,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.42),
+              width: 1,
+            ),
+          ),
+        ),
+      ),
+      child,
+    ],
+  );
 }
 
 Widget _glassButtonShadow(BorderRadius shape, Widget child) => DecoratedBox(
-  decoration: BoxDecoration(borderRadius: shape,
-    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 6))]),
+  decoration: BoxDecoration(
+    borderRadius: shape,
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.30),
+        blurRadius: 18,
+        offset: const Offset(0, 6),
+      ),
+    ],
+  ),
   child: child,
 );
 
@@ -384,8 +617,15 @@ class GlassSquareButton extends StatelessWidget {
   final double radius;
   final double iconSize;
   final String? tooltip;
-  const GlassSquareButton({super.key, required this.icon, required this.onTap,
-    this.size = 58, this.radius = 18, this.iconSize = 24, this.tooltip});
+  const GlassSquareButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.size = 58,
+    this.radius = 18,
+    this.iconSize = 24,
+    this.tooltip,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -393,15 +633,30 @@ class GlassSquareButton extends StatelessWidget {
       valueListenable: gGlass,
       builder: (c, glass, _) {
         final shape = BorderRadius.circular(radius);
-        final icon = Center(child: Icon(this.icon, size: iconSize, color: kFabInk));
-        final ink = Material(color: Colors.transparent, child: InkWell(borderRadius: shape, onTap: onTap, child: icon));
+        final icon = Center(
+          child: Icon(this.icon, size: iconSize, color: kFabInk),
+        );
+        final ink = Material(
+          color: Colors.transparent,
+          child: InkWell(borderRadius: shape, onTap: onTap, child: icon),
+        );
         return Tooltip(
           message: tooltip ?? '',
           child: SizedBox(
-            width: size, height: size,
+            width: size,
+            height: size,
             child: glass
                 ? _glassButtonShadow(shape, _glassButtonFace(shape, ink))
-                : Material(color: Colors.transparent, child: Ink(decoration: BoxDecoration(color: kFabGreen, borderRadius: shape), child: ink)),
+                : Material(
+                    color: Colors.transparent,
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        color: kFabGreen,
+                        borderRadius: shape,
+                      ),
+                      child: ink,
+                    ),
+                  ),
           ),
         );
       },
@@ -414,7 +669,12 @@ class GlassPillButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  const GlassPillButton({super.key, required this.icon, required this.label, required this.onTap});
+  const GlassPillButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -424,16 +684,38 @@ class GlassPillButton extends StatelessWidget {
         final shape = BorderRadius.circular(18);
         final row = Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 20, color: kFabInk),
-            const SizedBox(width: 8),
-            Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kFabInk)),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: kFabInk),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: kFabInk,
+                ),
+              ),
+            ],
+          ),
         );
-        final ink = Material(color: Colors.transparent, child: InkWell(borderRadius: shape, onTap: onTap, child: row));
+        final ink = Material(
+          color: Colors.transparent,
+          child: InkWell(borderRadius: shape, onTap: onTap, child: row),
+        );
         return glass
             ? _glassButtonShadow(shape, _glassButtonFace(shape, ink))
-            : Material(color: Colors.transparent, child: Ink(decoration: BoxDecoration(color: kFabGreen, borderRadius: shape), child: ink));
+            : Material(
+                color: Colors.transparent,
+                child: Ink(
+                  decoration: BoxDecoration(
+                    color: kFabGreen,
+                    borderRadius: shape,
+                  ),
+                  child: ink,
+                ),
+              );
       },
     );
   }
@@ -452,7 +734,13 @@ class RxChip extends StatelessWidget {
   final int count;
   final bool mine;
   final VoidCallback onTap;
-  const RxChip({super.key, required this.emoji, required this.count, required this.onTap, this.mine = false});
+  const RxChip({
+    super.key,
+    required this.emoji,
+    required this.count,
+    required this.onTap,
+    this.mine = false,
+  });
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -461,17 +749,35 @@ class RxChip extends StatelessWidget {
         height: 20,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: mine ? kPrimary.withValues(alpha: 0.22) : const Color(0xFF1F2330).withValues(alpha: 0.94),
+          color: mine
+              ? kPrimary.withValues(alpha: 0.22)
+              : const Color(0xFF1F2330).withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: mine ? kPrimary.withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.16), width: 1),
+          border: Border.all(
+            color: mine
+                ? kPrimary.withValues(alpha: 0.85)
+                : Colors.white.withValues(alpha: 0.16),
+            width: 1,
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(emoji, style: const TextStyle(fontSize: 10.5, height: 1)),
-          if (count > 1) ...[
-            const SizedBox(width: 3),
-            Text('$count', style: TextStyle(fontSize: 10, height: 1, fontWeight: FontWeight.w700, color: mine ? kPrimary : Colors.white.withValues(alpha: 0.9))),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 10.5, height: 1)),
+            if (count > 1) ...[
+              const SizedBox(width: 3),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                  color: mine ? kPrimary : Colors.white.withValues(alpha: 0.9),
+                ),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -483,15 +789,25 @@ class PlaneSendButton extends StatefulWidget {
   final Color? inactiveColor;
   final double size;
   final double iconSize;
-  const PlaneSendButton({super.key, required this.onSend, this.active = true,
-    this.inactiveColor, this.size = 44, this.iconSize = 20});
+  const PlaneSendButton({
+    super.key,
+    required this.onSend,
+    this.active = true,
+    this.inactiveColor,
+    this.size = 44,
+    this.iconSize = 20,
+  });
   @override
   State<PlaneSendButton> createState() => _PlaneSendButtonState();
 }
 
-class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProviderStateMixin {
+class _PlaneSendButtonState extends State<PlaneSendButton>
+    with SingleTickerProviderStateMixin {
   // ٥٦٠ طلوع + ١٠٤٠ سكون + ٤٨٠ رجوع
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2080));
+  late final AnimationController c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2080),
+  );
   // خروج سلس: بيبدأ سريع شوية وبعدين بيكمّل، عشان الطيارة تبان وهي طالعة
   // بره الزرار مش تنط بره في آخر لحظة.
   static const _out = Cubic(.22, .55, .3, 1);
@@ -499,10 +815,15 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
   bool _flying = false;
 
   @override
-  void dispose() { c.dispose(); super.dispose(); }
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
 
   static double _kf(double p, List<double> vals, [List<double>? offs]) {
-    final o = offs ?? List<double>.generate(vals.length, (i) => i / (vals.length - 1));
+    final o =
+        offs ??
+        List<double>.generate(vals.length, (i) => i / (vals.length - 1));
     if (p <= o.first) return vals.first;
     if (p >= o.last) return vals.last;
     for (var i = 0; i < o.length - 1; i++) {
@@ -518,7 +839,9 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
     if (_flying || widget.onSend == null) return;
     widget.onSend!.call();
     setState(() => _flying = true);
-    c.forward(from: 0).whenComplete(() { if (mounted) setState(() => _flying = false); });
+    c.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => _flying = false);
+    });
   }
 
   @override
@@ -527,21 +850,42 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
       valueListenable: gGlass,
       builder: (ctx, glass, _) {
         final on = widget.active || _flying;
-        final dim = widget.inactiveColor ?? Colors.white.withValues(alpha: 0.08);
+        final dim =
+            widget.inactiveColor ?? Colors.white.withValues(alpha: 0.08);
         final ink = on ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
         const shape = CircleBorder();
         // الطيارة لازم تطلع بره دايرا الزرار، فالقص على الخلفية بس.
-        return SizedBox(width: widget.size, height: widget.size, child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: Material(
-            color: on ? kPrimary : dim,
-            shape: shape,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(customBorder: shape, onTap: on ? _tap : null, child: const SizedBox()),
-          )),
-          Positioned.fill(child: IgnorePointer(child: Center(
-            child: AnimatedBuilder(animation: c, builder: (_, __) => _plane(ink)),
-          ))),
-        ]));
+        return SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Material(
+                  color: on ? kPrimary : dim,
+                  shape: shape,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    customBorder: shape,
+                    onTap: on ? _tap : null,
+                    child: const SizedBox(),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: AnimatedBuilder(
+                      animation: c,
+                      builder: (_, __) => _plane(ink),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
@@ -577,7 +921,12 @@ class _PlaneSendButtonState extends State<PlaneSendButton> with SingleTickerProv
           angle: rot,
           child: Transform.scale(
             scale: sc,
-            child: Icon(Icons.send_rounded, size: widget.iconSize, color: ink, textDirection: TextDirection.ltr),
+            child: Icon(
+              Icons.send_rounded,
+              size: widget.iconSize,
+              color: ink,
+              textDirection: TextDirection.ltr,
+            ),
           ),
         ),
       ),
@@ -592,10 +941,19 @@ class GlassCircleButton extends StatelessWidget {
   final double iconSize;
   final bool active;
   final Color? inactiveColor;
+
   /// لون اللمسة في وضع الزجاج (زي أحمر لزر الخروج). لو فاضي بيستخدم لون التطبيق.
   final Color? glassTint;
-  const GlassCircleButton({super.key, required this.icon, required this.onTap,
-    this.size = 44, this.iconSize = 20, this.active = true, this.inactiveColor, this.glassTint});
+  const GlassCircleButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.size = 44,
+    this.iconSize = 20,
+    this.active = true,
+    this.inactiveColor,
+    this.glassTint,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -604,28 +962,91 @@ class GlassCircleButton extends StatelessWidget {
       builder: (c, glass, _) {
         const shape = CircleBorder();
         final dim = inactiveColor ?? Colors.white.withValues(alpha: 0.08);
-        final ink = active ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
-        final child = Icon(icon, size: iconSize, textDirection: TextDirection.ltr, color: ink);
-        final inkWell = InkWell(customBorder: shape, onTap: onTap, child: Center(child: child));
+        final ink = active
+            ? (glass ? kFabInk : kInk)
+            : Theme.of(context).hintColor;
+        final child = Icon(
+          icon,
+          size: iconSize,
+          textDirection: TextDirection.ltr,
+          color: ink,
+        );
+        final inkWell = InkWell(
+          customBorder: shape,
+          onTap: onTap,
+          child: Center(child: child),
+        );
         if (!glass || (!active && glassTint == null)) {
-          return SizedBox(width: size, height: size, child: Material(
-            color: active ? kPrimary : dim, shape: shape, child: inkWell));
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Material(
+              color: active ? kPrimary : dim,
+              shape: shape,
+              child: inkWell,
+            ),
+          );
         }
-        return SizedBox(width: size, height: size, child: DecoratedBox(
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 14, offset: const Offset(0, 5))]),
-          child: ClipOval(child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Stack(fit: StackFit.expand, children: [
-              DecoratedBox(decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.40))),
-              DecoratedBox(decoration: BoxDecoration(color: (glassTint ?? kPrimary).withValues(alpha: glassTint == null ? 0.12 : 0.30))),
-              DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [Colors.white.withValues(alpha: 0.18), Colors.white.withValues(alpha: 0.0)]))),
-              DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.42), width: 1))),
-              Material(color: Colors.transparent, child: inkWell),
-            ]),
-          )),
-        ));
+        return SizedBox(
+          width: size,
+          height: size,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.40),
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: (glassTint ?? kPrimary).withValues(
+                          alpha: glassTint == null ? 0.12 : 0.30,
+                        ),
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.18),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.42),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    Material(color: Colors.transparent, child: inkWell),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
       },
     );
   }
@@ -656,7 +1077,15 @@ class PlanBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: c.withValues(alpha: 0.5), width: 0.8),
       ),
-      child: Text(label, style: TextStyle(fontSize: 9.5 * size, height: 1.25, fontWeight: FontWeight.w800, color: c)),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 9.5 * size,
+          height: 1.25,
+          fontWeight: FontWeight.w800,
+          color: c,
+        ),
+      ),
     );
   }
 }
@@ -673,9 +1102,21 @@ String verifiedKindOf(dynamic p) {
 }
 
 /// اسم وتحته/جنبه شارة التوثيق لو الحساب موثّق.
-Widget nameWithBadge(String name, {TextStyle? style, String kind = '', double badge = 15,
-    int maxLines = 1, TextAlign? align}) => _NameWithBadge(name: name, style: style, kind: kind,
-        badge: badge, maxLines: maxLines, align: align);
+Widget nameWithBadge(
+  String name, {
+  TextStyle? style,
+  String kind = '',
+  double badge = 15,
+  int maxLines = 1,
+  TextAlign? align,
+}) => _NameWithBadge(
+  name: name,
+  style: style,
+  kind: kind,
+  badge: badge,
+  maxLines: maxLines,
+  align: align,
+);
 
 class _NameWithBadge extends StatefulWidget {
   final String name;
@@ -684,8 +1125,14 @@ class _NameWithBadge extends StatefulWidget {
   final double badge;
   final int maxLines;
   final TextAlign? align;
-  const _NameWithBadge({required this.name, this.style, this.kind = '', this.badge = 15,
-      this.maxLines = 1, this.align});
+  const _NameWithBadge({
+    required this.name,
+    this.style,
+    this.kind = '',
+    this.badge = 15,
+    this.maxLines = 1,
+    this.align,
+  });
 
   @override
   State<_NameWithBadge> createState() => _NameWithBadgeState();
@@ -712,7 +1159,9 @@ class _NameWithBadgeState extends State<_NameWithBadge> {
   Future<void> _measure() async {
     final base = widget.style ?? const TextStyle(fontSize: 15);
     final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
-    final st = arabic ? base.copyWith(fontFamily: kArFont, fontFamilyFallback: kAppFallback) : base;
+    final st = arabic
+        ? base.copyWith(fontFamily: kArFont, fontFamilyFallback: kAppFallback)
+        : base;
     final dir = arabic ? TextDirection.rtl : TextDirection.ltr;
     final tp = TextPainter(
       text: TextSpan(text: widget.name, style: st),
@@ -747,7 +1196,10 @@ class _NameWithBadgeState extends State<_NameWithBadge> {
       for (var y = 0; y < h; y++) {
         for (var x = 0; x < w; x++) {
           final a = bytes[(y * w + x) * 4 + 3];
-          if (a > 24) { sum += y * a; wsum += a; }
+          if (a > 24) {
+            sum += y * a;
+            wsum += a;
+          }
         }
       }
       if (wsum <= 0) return;
@@ -771,17 +1223,42 @@ class _NameWithBadgeState extends State<_NameWithBadge> {
       offset: Offset(0, -_lift),
       child: VerifiedBadge(kind: widget.kind, size: widget.badge, pad: 0),
     );
-    final label = Text(widget.name, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis,
-        textAlign: widget.align, style: st);
+    final label = Text(
+      widget.name,
+      maxLines: widget.maxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: widget.align,
+      style: st,
+    );
     // الشارة على شمال الاسم في اللغتين، والترتيب صريح مش معتمد على اتجاه الصفحة.
     if (arabic) {
-      return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.rtl,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [Flexible(child: label), Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: seal)]);
-    }
-    return Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr,
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        textDirection: TextDirection.rtl,
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [seal, Flexible(child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: label))]);
+        children: [
+          Flexible(child: label),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: seal,
+          ),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      textDirection: TextDirection.ltr,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        seal,
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: label,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -804,9 +1281,19 @@ class CountBadge extends StatelessWidget {
       constraints: BoxConstraints(minWidth: height),
       padding: EdgeInsets.symmetric(horizontal: height * 0.22),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: kCountRed, borderRadius: BorderRadius.circular(height / 2)),
-      child: Text(count > 99 ? '٩٩+' : arNum(count),
-          style: TextStyle(fontSize: height * 0.60, fontWeight: FontWeight.w700, color: Colors.white, height: 1.1)),
+      decoration: BoxDecoration(
+        color: kCountRed,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+      child: Text(
+        count > 99 ? '٩٩+' : arNum(count),
+        style: TextStyle(
+          fontSize: height * 0.60,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          height: 1.1,
+        ),
+      ),
     );
   }
 }
@@ -814,9 +1301,15 @@ class CountBadge extends StatelessWidget {
 class VerifiedBadge extends StatelessWidget {
   final String kind;
   final double size;
+
   /// المسافة قبل الشارة. صفر لما الشارة تتشال جنب الاسم بمسافة محسوبة من برّه.
   final double pad;
-  const VerifiedBadge({super.key, required this.kind, this.size = 15, this.pad = 4});
+  const VerifiedBadge({
+    super.key,
+    required this.kind,
+    this.size = 15,
+    this.pad = 4,
+  });
   @override
   Widget build(BuildContext context) {
     final k = kind.trim().toLowerCase();
@@ -825,7 +1318,11 @@ class VerifiedBadge extends StatelessWidget {
     final c = k == 'owner' ? const Color(0xFFE9A93B) : kBrandBlue;
     return Padding(
       padding: EdgeInsetsDirectional.only(start: pad),
-      child: SizedBox(width: size, height: size, child: CustomPaint(painter: _SealPainter(c))),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _SealPainter(c)),
+      ),
     );
   }
 }
@@ -846,24 +1343,37 @@ class _SealPainter extends CustomPainter {
       final r = i.isEven ? rOut : rIn;
       final a = -math.pi / 2 + i * math.pi / pts;
       final x = cx + r * math.cos(a), y = cy + r * math.sin(a);
-      if (i == 0) { shape.moveTo(x, y); } else { shape.lineTo(x, y); }
+      if (i == 0) {
+        shape.moveTo(x, y);
+      } else {
+        shape.lineTo(x, y);
+      }
     }
     shape.close();
     // التعبئة
-    canvas.drawPath(shape, Paint()..color = color..isAntiAlias = true);
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..color = color
+        ..isAntiAlias = true,
+    );
     // علامة الصح: تخينة وواسعة على عرض النجمة، بزوايا حادة ولون غامق.
     final check = Path()
       ..moveTo(w * 0.32, h * 0.50)
       ..lineTo(w * 0.44, h * 0.63)
       ..lineTo(w * 0.68, h * 0.38);
-    canvas.drawPath(check, Paint()
-      ..color = const Color(0xFF0F172A)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.105
-      ..strokeCap = StrokeCap.square
-      ..strokeJoin = StrokeJoin.miter
-      ..isAntiAlias = true);
+    canvas.drawPath(
+      check,
+      Paint()
+        ..color = const Color(0xFF0F172A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.105
+        ..strokeCap = StrokeCap.square
+        ..strokeJoin = StrokeJoin.miter
+        ..isAntiAlias = true,
+    );
   }
+
   @override
   bool shouldRepaint(covariant _SealPainter old) => old.color != color;
 }
@@ -877,18 +1387,52 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    const colors = [Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFF59E0B), Color(0xFF0EA5E9)];
+    const colors = [
+      Color(0xFF3B82F6),
+      Color(0xFF8B5CF6),
+      Color(0xFFEC4899),
+      Color(0xFFF59E0B),
+      Color(0xFF0EA5E9),
+    ];
     final c = colors[(name.isEmpty ? 0 : name.runes.first) % colors.length];
     final initial = name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
-    final fallback = Container(width: size, height: size, alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [c, c.withOpacity(0.6)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-        child: Text(initial, style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w800)));
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [c, c.withOpacity(0.6)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.42,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
     if (photo == null) return fallback;
-    return ClipOval(child: SignedImage(bucket: 'avatars', path: photo!, width: size, height: size, cacheWidth: (size * 3).toInt(), fallback: fallback));
+    return ClipOval(
+      child: SignedImage(
+        bucket: 'avatars',
+        path: photo!,
+        width: size,
+        height: size,
+        cacheWidth: (size * 3).toInt(),
+        fallback: fallback,
+      ),
+    );
   }
 }
 
-void toast(BuildContext c, String m, {ToastKind kind = ToastKind.info}) => showToast(c, m, kind: kind);
+void toast(BuildContext c, String m, {ToastKind kind = ToastKind.info}) =>
+    showToast(c, m, kind: kind);
 
 /// الساعة 12/12 في كل التطبيق. بالعربي ص/م، وبالإنجليزي AM/PM.
 String hm12(int hour, int minute, {bool arabicDigits = false}) {
@@ -927,7 +1471,10 @@ class _PasswordFieldState extends State<PasswordField> {
       builder: (c, v, _) {
         final deco = (widget.decoration ?? const InputDecoration()).copyWith(
           labelText: widget.labelText,
-          suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 0,
+            minHeight: 0,
+          ),
           suffixIcon: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -942,7 +1489,9 @@ class _PasswordFieldState extends State<PasswordField> {
                 tooltip: show ? T('w_hide') : T('w_show'),
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
-                  show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  show
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   size: 19,
                   color: hint,
                 ),
@@ -963,7 +1512,12 @@ class _PasswordFieldState extends State<PasswordField> {
 }
 
 class Time12Field extends StatelessWidget {
-  const Time12Field({super.key, required this.label, required this.value, required this.onChanged});
+  const Time12Field({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
@@ -975,62 +1529,171 @@ class Time12Field extends StatelessWidget {
     var m = int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0;
     var pm = h >= 12;
     var h12 = h % 12 == 0 ? 12 : h % 12;
-    final ok = await showGlassDialog<String>(context: context, builder: (c) => StatefulBuilder(builder: (c, setD) {
-      Widget chip(String txt, bool on, VoidCallback tap) => Padding(
-        padding: const EdgeInsets.all(4),
-        child: InkWell(borderRadius: BorderRadius.circular(12), onTap: tap,
-          child: Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
-              color: on ? kPrimary : Colors.transparent,
-              border: Border.all(color: on ? kPrimary : Theme.of(c).dividerColor)),
-            child: Text(txt, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: on ? Colors.white : null)))));
-      return AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 32),
-        contentPadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-        title: Text(label, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Wrap(alignment: WrapAlignment.center, children: [for (var i = 1; i <= 12; i++) chip('$i', h12 == i, () => setD(() => h12 = i))]),
-          const SizedBox(height: 12),
-          Wrap(alignment: WrapAlignment.center, children: [for (final mm in const [0, 15, 30, 45]) chip(mm.toString().padLeft(2, '0'), m == mm, () => setD(() => m = mm))]),
-          const SizedBox(height: 12),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            chip(s.lang == 'ar' ? 'ص' : 'AM', !pm, () => setD(() => pm = false)),
-            const SizedBox(width: 10),
-            chip(s.lang == 'ar' ? 'م' : 'PM', pm, () => setD(() => pm = true)),
-          ]),
-        ])),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-        actions: [SizedBox(width: double.infinity, height: 48, child: FilledButton(
-          onPressed: () => Navigator.pop(c, 'ok'),
-          child: Text(s.t('save'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900))))],
-      );
-    }));
+    final ok = await showGlassDialog<String>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) {
+          Widget chip(String txt, bool on, VoidCallback tap) => Padding(
+            padding: const EdgeInsets.all(4),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: tap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: on ? kPrimary : Colors.transparent,
+                  border: Border.all(
+                    color: on ? kPrimary : Theme.of(c).dividerColor,
+                  ),
+                ),
+                child: Text(
+                  txt,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: on ? Colors.white : null,
+                  ),
+                ),
+              ),
+            ),
+          );
+          return AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 32,
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+            title: Text(
+              label,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (var i = 1; i <= 12; i++)
+                        chip('$i', h12 == i, () => setD(() => h12 = i)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final mm in const [0, 15, 30, 45])
+                        chip(
+                          mm.toString().padLeft(2, '0'),
+                          m == mm,
+                          () => setD(() => m = mm),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      chip(
+                        s.lang == 'ar' ? 'ص' : 'AM',
+                        !pm,
+                        () => setD(() => pm = false),
+                      ),
+                      const SizedBox(width: 10),
+                      chip(
+                        s.lang == 'ar' ? 'م' : 'PM',
+                        pm,
+                        () => setD(() => pm = true),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+            actions: [
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(c, 'ok'),
+                  child: Text(
+                    s.t('save'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
     if (ok != 'ok') return;
     final h24 = pm ? (h12 % 12) + 12 : (h12 % 12);
-    onChanged('${h24.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}');
+    onChanged(
+      '${h24.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => _pick(context),
-      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: t.dividerColor), color: t.cardTheme.color?.withValues(alpha: 0.35)),
-        child: Row(children: [
-          Icon(Icons.schedule_rounded, size: 17, color: t.hintColor),
-          const SizedBox(width: 8),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, color: t.hintColor)),
-            const SizedBox(height: 3),
-            // سطر واحد على طول: القيمة بتصغر لو الخانة ضيقة، ومش بتنزل سطر تاني.
-            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(
-              clock12(value), maxLines: 1, softWrap: false,
-              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800))),
-          ])),
-          Icon(Icons.expand_more_rounded, size: 20, color: t.hintColor),
-        ])));
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _pick(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: t.dividerColor),
+          color: t.cardTheme.color?.withValues(alpha: 0.35),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.schedule_rounded, size: 17, color: t.hintColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: t.hintColor),
+                  ),
+                  const SizedBox(height: 3),
+                  // سطر واحد على طول: القيمة بتصغر لو الخانة ضيقة، ومش بتنزل سطر تاني.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      clock12(value),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.expand_more_rounded, size: 20, color: t.hintColor),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -1060,33 +1723,221 @@ String fmtTime(String? s, {bool full = false}) {
   String two(int n) => n.toString().padLeft(2, '0');
   final hm = hm12(d.hour, d.minute);
   final now = DateTime.now();
-  if (!full && d.year == now.year && d.month == now.month && d.day == now.day) return hm;
+  if (!full && d.year == now.year && d.month == now.month && d.day == now.day)
+    return hm;
   return '${two(d.day)}/${two(d.month)}${full ? '/${d.year}' : ''} $hm';
 }
 
-Future<bool> confirmDialog(BuildContext c, AppState s, String text) async =>
-    await showGlassDialog<bool>(context: c, builder: (_) => AlertDialog(content: Text(text), actions: [
-      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
-      TextButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('ok'))),
-    ])) ?? false;
+/// حوار دايرة الموحّد: عنوان، سطر شرح اختياري، محتوى اختياري، وزرارين واضحين.
+/// كل حوارات التطبيق بتتبني من هنا عشان الشكل يبقى واحد في كل مكان.
+class DairaDialog extends StatelessWidget {
+  const DairaDialog({
+    super.key,
+    required this.title,
+    this.body,
+    this.child,
+    this.cancelLabel,
+    required this.confirmLabel,
+    this.danger = false,
+  });
+
+  final String title;
+  final String? body;
+  final Widget? child;
+
+  /// null يعني مفيش زرار إلغاء (حوار فيه زرار واحد بعرض كامل).
+  final String? cancelLabel;
+  final String confirmLabel;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final dark = t.brightness == Brightness.dark;
+    final glass = gGlass.value;
+    final fg = glass ? (dark ? kCream : kOnWhite) : (dark ? kInk : kOnWhite);
+    final ghostSide = (dark ? Colors.white : Colors.black).withValues(
+      alpha: dark ? .16 : .12,
+    );
+    final btn = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+
+    final cancel = cancelLabel == null
+        ? null
+        : OutlinedButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+              padding: EdgeInsets.zero,
+              side: BorderSide(color: ghostSide),
+              shape: btn,
+              foregroundColor: fg,
+              textStyle: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: Text(cancelLabel!),
+          );
+
+    final confirm = FilledButton(
+      onPressed: () => Navigator.pop(context, true),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(44),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        elevation: 0,
+        backgroundColor: danger ? kDanger : (glass ? Colors.white : kPrimary),
+        foregroundColor: danger ? Colors.white : (glass ? kOnWhite : kInk),
+        side: danger
+            ? BorderSide.none
+            : (glass
+                  ? const BorderSide(color: Color(0xFFCDD3DB))
+                  : BorderSide.none),
+        shape: btn,
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+      ),
+      child: Text(confirmLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              fontSize: 17.5,
+              fontWeight: FontWeight.w700,
+              height: 1.4,
+              color: fg,
+            ),
+          ),
+          if (body != null && body!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Text(
+                body!,
+                textAlign: TextAlign.start,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.75,
+                  color: t.hintColor,
+                ),
+              ),
+            ),
+          if (child != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 300),
+                child: SingleChildScrollView(child: child!),
+              ),
+            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (cancel != null) Expanded(child: cancel),
+              if (cancel != null) const SizedBox(width: 9),
+              Expanded(child: confirm),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// يفتح DairaDialog ويرجّع true لو اتضغط الزرار الأساسي.
+Future<bool> dairaAsk(
+  BuildContext c,
+  AppState s, {
+  required String title,
+  String? body,
+  String? okLabel,
+  bool danger = false,
+  Widget? child,
+  bool showCancel = true,
+}) async {
+  final r = await showGlassDialog<bool>(
+    context: c,
+    builder: (_) => ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 330),
+      child: DairaDialog(
+        title: title,
+        body: body,
+        child: child,
+        cancelLabel: showCancel ? s.t('cancel') : null,
+        confirmLabel: okLabel ?? s.t('ok'),
+        danger: danger,
+      ),
+    ),
+  );
+  return r == true;
+}
+
+/// تأكيد سريع: العنوان هو السؤال، والزرار باسم الفعل.
+Future<bool> confirmDialog(
+  BuildContext c,
+  AppState s,
+  String text, {
+  String? okLabel,
+  bool danger = false,
+  String? body,
+}) => dairaAsk(c, s, title: text, body: body, okLabel: okLabel, danger: danger);
 
 /// Report any user, message or group with a reason.
-Future<void> reportDialog(BuildContext c, AppState s, String type, Object id) async {
+Future<void> reportDialog(
+  BuildContext c,
+  AppState s,
+  String type,
+  Object id,
+) async {
   final ctrl = TextEditingController();
-  final title = {'user': 'report_user', 'message': 'report_msg', 'group': 'report_group'}[type]!;
-  final ok = await showGlassDialog<bool>(context: c, builder: (_) => AlertDialog(
-    title: Text(s.t(title)),
-    content: TextField(controller: ctrl, maxLines: 3, maxLength: 500, decoration: InputDecoration(hintText: s.t('report_reason'))),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
-      FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(90, 44)), onPressed: () => Navigator.pop(c, true), child: Text(s.t('report'))),
-    ]));
+  final title = {
+    'user': 'report_user',
+    'message': 'report_msg',
+    'group': 'report_group',
+  }[type]!;
+  final ok = await showGlassDialog<bool>(
+    context: c,
+    builder: (_) => AlertDialog(
+      title: Text(s.t(title)),
+      content: TextField(
+        controller: ctrl,
+        maxLines: 3,
+        maxLength: 500,
+        decoration: InputDecoration(hintText: s.t('report_reason')),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(s.t('cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(90, 44)),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(s.t('report')),
+        ),
+      ],
+    ),
+  );
   if (ok != true) return;
-  if (ctrl.text.trim().length < 3) { if (c.mounted) toast(c, s.t('reason_required'), kind: ToastKind.error); return; }
+  if (ctrl.text.trim().length < 3) {
+    if (c.mounted) toast(c, s.t('reason_required'), kind: ToastKind.error);
+    return;
+  }
   try {
-    await s.api.rpc('create_report', {'p_type': type, 'p_id': '$id', 'p_reason': ctrl.text.trim()});
+    await s.api.rpc('create_report', {
+      'p_type': type,
+      'p_id': '$id',
+      'p_reason': ctrl.text.trim(),
+    });
     if (c.mounted) toast(c, s.t('report_sent'), kind: ToastKind.done);
-  } catch (e) { if (c.mounted) toast(c, s.err(e), kind: ToastKind.error); }
+  } catch (e) {
+    if (c.mounted) toast(c, s.err(e), kind: ToastKind.error);
+  }
 }
 
 class EmptyState extends StatelessWidget {
@@ -1094,10 +1945,27 @@ class EmptyState extends StatelessWidget {
   final String text;
   const EmptyState(this.icon, this.text, {super.key});
   @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
-    Icon(icon, size: 64, color: (gGlass.value ? Colors.white : kPrimary).withOpacity(0.6)), const SizedBox(height: 14),
-    Text(text, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15)),
-  ])));
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 64,
+            color: (gGlass.value ? Colors.white : kPrimary).withOpacity(0.6),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).hintColor, fontSize: 15),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// الصورة الكبيرة: حلقة كريمي رفيعة حوالين الصورة، ونقطة دهبي برّا الحلقة فوق يمين.
@@ -1106,9 +1974,17 @@ class DairaAvatar extends StatelessWidget {
   final String name;
   final double size;
   final String? frame;
+
   /// بديل للصورة نفسها (بيتستخدم في الاختبارات عشان نرسم صورة حقيقية).
   final Widget? photoWidget;
-  const DairaAvatar({super.key, this.photo, required this.name, this.size = 95, this.frame, this.photoWidget});
+  const DairaAvatar({
+    super.key,
+    this.photo,
+    required this.name,
+    this.size = 95,
+    this.frame,
+    this.photoWidget,
+  });
   @override
   Widget build(BuildContext context) {
     // الحلقة لازقة في الصورة: فاصل صغير واحد حواليها على نفس المسافة في كل الاتجاهات،
@@ -1120,12 +1996,35 @@ class DairaAvatar extends StatelessWidget {
     final box = 2 * (midR + dotR) + 4;
     // الترتيب هو الإصلاح: الصورة، بعدها الإطار، والنقطة آخر حاجة بتترسم فوق الاتنين.
     // مفيش أي clip على الستاك، فالنقطة بتطلع دايرا كاملة مهما كانت الصورة أو الإطار.
-    return SizedBox(width: box, height: box, child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-      Positioned.fill(child: CustomPaint(painter: _DairaRingPainter(midR: midR, dotR: dotR, stroke: stroke))),
-      photoWidget ?? FramedAvatar(photo: photo, name: name, size: size, frame: frame),
-      // النقطة آخر عنصر في الشجرة: فوق الصورة وفوق الإطار وفوق أي زخرفة.
-      Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _DairaDotPainter(midR: midR, dotR: dotR)))),
-    ]));
+    return SizedBox(
+      width: box,
+      height: box,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _DairaRingPainter(
+                midR: midR,
+                dotR: dotR,
+                stroke: stroke,
+              ),
+            ),
+          ),
+          photoWidget ??
+              FramedAvatar(photo: photo, name: name, size: size, frame: frame),
+          // النقطة آخر عنصر في الشجرة: فوق الصورة وفوق الإطار وفوق أي زخرفة.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _DairaDotPainter(midR: midR, dotR: dotR),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1138,30 +2037,49 @@ class _DairaDotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     const d = 0.7071;
-    canvas.drawCircle(c + Offset(midR * d, -midR * d), dotR, Paint()..color = kPink);
+    canvas.drawCircle(
+      c + Offset(midR * d, -midR * d),
+      dotR,
+      Paint()..color = kPink,
+    );
   }
+
   @override
-  bool shouldRepaint(covariant _DairaDotPainter old) => old.midR != midR || old.dotR != dotR;
+  bool shouldRepaint(covariant _DairaDotPainter old) =>
+      old.midR != midR || old.dotR != dotR;
 }
 
 class _DairaRingPainter extends CustomPainter {
   final double midR;
   final double dotR;
   final double stroke;
-  _DairaRingPainter({required this.midR, required this.dotR, this.stroke = 2.5});
+  _DairaRingPainter({
+    required this.midR,
+    required this.dotR,
+    this.stroke = 2.5,
+  });
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     // الحلقة بتقف عند النقطة الصفرا وبتكمّل بعدها، والفجوة حواليها متساوية.
     final half = math.asin(math.min(1.0, dotR / midR)) + 0.06;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: midR), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..strokeCap = StrokeCap.round..color = kCream);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: midR),
+      -math.pi / 4 + half,
+      2 * math.pi - 2 * half,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = kCream,
+    );
   }
+
   @override
   bool shouldRepaint(covariant _DairaRingPainter old) =>
       old.midR != midR || old.dotR != dotR || old.stroke != stroke;
 }
-
 
 /// بار التنقّل: حبة مينت بتتحرك بين التابات بحركة ناعمة، والأيقونة واللابل بيتحوّلوا معاها.
 class DairaNavItem {
@@ -1169,14 +2087,24 @@ class DairaNavItem {
   final IconData selectedIcon;
   final String label;
   final int badge;
-  const DairaNavItem({required this.icon, required this.selectedIcon, required this.label, this.badge = 0});
+  const DairaNavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    this.badge = 0,
+  });
 }
 
 class DairaNavBar extends StatefulWidget {
   final int index;
   final ValueChanged<int> onSelect;
   final List<DairaNavItem> items;
-  const DairaNavBar({super.key, required this.index, required this.onSelect, required this.items});
+  const DairaNavBar({
+    super.key,
+    required this.index,
+    required this.onSelect,
+    required this.items,
+  });
 
   static const double height = 66;
 
@@ -1191,8 +2119,13 @@ class DairaNavBar extends StatefulWidget {
   State<DairaNavBar> createState() => _DairaNavBarState();
 }
 
-class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 300), value: 1);
+class _DairaNavBarState extends State<DairaNavBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    value: 1,
+  );
   late double _from = widget.index.toDouble();
   late double _to = widget.index.toDouble();
 
@@ -1208,7 +2141,8 @@ class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStat
     }
   }
 
-  double get _cur => _from + (_to - _from) * Curves.easeOutCubic.transform(_c.value);
+  double get _cur =>
+      _from + (_to - _from) * Curves.easeOutCubic.transform(_c.value);
 
   @override
   void dispose() {
@@ -1223,46 +2157,73 @@ class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStat
     final idle = dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280);
     return Material(
       color: dark ? const Color(0xFF14161F) : Colors.white,
-      child: SafeArea(top: false, child: SizedBox(
-        height: DairaNavBar.height,
-        child: LayoutBuilder(builder: (c, cons) {
-          final slot = cons.maxWidth / widget.items.length;
-          // دايرا صغيرة حوالين الأيقونة المختارة بس.
-          final pillW = DairaNavBar.pillW;
-          return AnimatedBuilder(
-            animation: _c,
-            builder: (c, _) {
-              final x = slot * _cur + (slot - pillW) / 2;
-              return Stack(children: [
-                Positioned(
-                  left: rtl ? null : x,
-                  right: rtl ? x : null,
-                  top: DairaNavBar.pillTop,
-                  width: pillW,
-                  height: DairaNavBar.pillH,
-                  child: Container(decoration: BoxDecoration(color: kMintText, borderRadius: BorderRadius.circular(DairaNavBar.pillH / 2))),
-                ),
-                Row(children: [
-                  for (var i = 0; i < widget.items.length; i++)
-                    Expanded(child: _item(context, i, dark, idle)),
-                ]),
-              ]);
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: DairaNavBar.height,
+          child: LayoutBuilder(
+            builder: (c, cons) {
+              final slot = cons.maxWidth / widget.items.length;
+              // دايرا صغيرة حوالين الأيقونة المختارة بس.
+              final pillW = DairaNavBar.pillW;
+              return AnimatedBuilder(
+                animation: _c,
+                builder: (c, _) {
+                  final x = slot * _cur + (slot - pillW) / 2;
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: rtl ? null : x,
+                        right: rtl ? x : null,
+                        top: DairaNavBar.pillTop,
+                        width: pillW,
+                        height: DairaNavBar.pillH,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: kMintText,
+                            borderRadius: BorderRadius.circular(
+                              DairaNavBar.pillH / 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < widget.items.length; i++)
+                            Expanded(child: _item(context, i, dark, idle)),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              );
             },
-          );
-        }),
-      )),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _item(BuildContext c, int i, bool dark, Color idle) {
     final sel = i == widget.index;
     final it = widget.items[i];
-    Widget icon = Icon(sel ? it.selectedIcon : it.icon, size: 24, color: sel ? const Color(0xFF0B0E13) : idle);
+    Widget icon = Icon(
+      sel ? it.selectedIcon : it.icon,
+      size: 24,
+      color: sel ? const Color(0xFF0B0E13) : idle,
+    );
     if (it.badge > 0) {
-      icon = Stack(clipBehavior: Clip.none, children: [
-        icon,
-        PositionedDirectional(top: -6, start: -10, child: CountBadge(count: it.badge, height: 17)),
-      ]);
+      icon = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          icon,
+          PositionedDirectional(
+            top: -6,
+            start: -10,
+            child: CountBadge(count: it.badge, height: 17),
+          ),
+        ],
+      );
     }
     return InkWell(
       onTap: () => widget.onSelect(i),
@@ -1270,30 +2231,46 @@ class _DairaNavBarState extends State<DairaNavBar> with SingleTickerProviderStat
       highlightColor: Colors.transparent,
       child: SizedBox(
         height: DairaNavBar.height,
-        child: Column(mainAxisAlignment: MainAxisAlignment.start, children: [
-          AnimatedPadding(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            padding: EdgeInsets.only(top: sel ? 2 : 8),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: SizedBox(key: ValueKey<bool>(sel), height: 38, child: Center(child: icon)),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            AnimatedPadding(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.only(top: sel ? 2 : 8),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: SizedBox(
+                  key: ValueKey<bool>(sel),
+                  height: 38,
+                  child: Center(child: icon),
+                ),
+              ),
             ),
-          ),
-          ClipRect(
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
-              child: sel
-                  ? Padding(
-                      padding: EdgeInsets.zero,
-                      child: Text(it.label, maxLines: 1, style: const TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: kMintText)),
-                    )
-                  : const SizedBox(width: 1, height: 0),
+            ClipRect(
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: sel
+                    ? Padding(
+                        padding: EdgeInsets.zero,
+                        child: Text(
+                          it.label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: kMintText,
+                          ),
+                        ),
+                      )
+                    : const SizedBox(width: 1, height: 0),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -1305,9 +2282,19 @@ class SignedImage extends StatefulWidget {
   final int? cacheWidth;
   final Widget? fallback;
   final BoxFit fit;
+
   /// للاختبارات والصور التوضيحية بس: لو اتحط، بيترسم من غير شبكة.
   static Widget Function(String path, BoxFit fit)? debugBuilder;
-  const SignedImage({super.key, required this.bucket, required this.path, this.width, this.height, this.cacheWidth, this.fallback, this.fit = BoxFit.cover});
+  const SignedImage({
+    super.key,
+    required this.bucket,
+    required this.path,
+    this.width,
+    this.height,
+    this.cacheWidth,
+    this.fallback,
+    this.fit = BoxFit.cover,
+  });
   @override
   State<SignedImage> createState() => _SignedImageState();
 }
@@ -1315,21 +2302,39 @@ class SignedImage extends StatefulWidget {
 class _SignedImageState extends State<SignedImage> {
   Future<String?>? f;
   @override
-  void initState() { super.initState(); f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path); }
+  void initState() {
+    super.initState();
+    f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
+  }
+
   @override
   void didUpdateWidget(SignedImage o) {
     super.didUpdateWidget(o);
-    if (o.path != widget.path) f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
+    if (o.path != widget.path)
+      f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
   }
+
   @override
   Widget build(BuildContext context) {
     final dbg = SignedImage.debugBuilder;
     if (dbg != null) return dbg(widget.path, widget.fit);
-    return FutureBuilder<String?>(future: f, builder: (_, snap) {
-      final fb = widget.fallback ?? SizedBox(width: widget.width, height: widget.height);
-      if (!snap.hasData || snap.data == null) return fb;
-      return Image.network(snap.data!, width: widget.width, height: widget.height, fit: widget.fit, cacheWidth: widget.cacheWidth, errorBuilder: (_, __, ___) => fb);
-    });
+    return FutureBuilder<String?>(
+      future: f,
+      builder: (_, snap) {
+        final fb =
+            widget.fallback ??
+            SizedBox(width: widget.width, height: widget.height);
+        if (!snap.hasData || snap.data == null) return fb;
+        return Image.network(
+          snap.data!,
+          width: widget.width,
+          height: widget.height,
+          fit: widget.fit,
+          cacheWidth: widget.cacheWidth,
+          errorBuilder: (_, __, ___) => fb,
+        );
+      },
+    );
   }
 }
 
@@ -1345,6 +2350,7 @@ String arNum(Object? v) {
   }
   return b.toString();
 }
+
 /// رقم كمية بصيغة اللغة الحالية: 50,000 في الإنجليزي و٥٠٠٠٠ في العربي.
 /// بيتستخدم مع النقط والدقايق والماتشات، مش مع السنين ولا الأكواد.
 String qty(Object? v) {
@@ -1364,13 +2370,15 @@ String qty(Object? v) {
   return '${neg ? '-' : ''}$b$rest';
 }
 
-
-
 class AiMark extends StatelessWidget {
   final double size;
   const AiMark({super.key, this.size = 34});
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _AiMarkPainter()));
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(painter: _AiMarkPainter()),
+  );
 }
 
 class _AiMarkPainter extends CustomPainter {
@@ -1390,10 +2398,25 @@ class _AiMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     final c = Offset(s / 2, s / 2);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, s, s), Radius.circular(s * 0.28)), Paint()..color = kCardDark);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, s, s),
+        Radius.circular(s * 0.28),
+      ),
+      Paint()..color = kCardDark,
+    );
     const half = 0.42;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: s * 0.30), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = s * 0.075..strokeCap = StrokeCap.round..color = kCream);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: s * 0.30),
+      -math.pi / 4 + half,
+      2 * math.pi - 2 * half,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.075
+        ..strokeCap = StrokeCap.round
+        ..color = kCream,
+    );
     _star(canvas, c, s * 0.13, s * 0.045, kPink);
     _star(canvas, Offset(s * 0.70, s * 0.27), s * 0.065, s * 0.022, kMint);
   }
@@ -1409,7 +2432,11 @@ class MarkGlyph extends StatelessWidget {
   final double size;
   const MarkGlyph({super.key, this.size = 38});
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _MarkGlyphPainter()));
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(painter: _MarkGlyphPainter()),
+  );
 }
 
 class _MarkGlyphPainter extends CustomPainter {
@@ -1424,7 +2451,9 @@ class _MarkGlyphPainter extends CustomPainter {
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
       final mid = a + math.pi / 4;
       final ctrl = c + Offset(waist * math.cos(mid), waist * math.sin(mid));
-      final next = c + Offset(r * math.cos(a + math.pi / 2), r * math.sin(a + math.pi / 2));
+      final next =
+          c +
+          Offset(r * math.cos(a + math.pi / 2), r * math.sin(a + math.pi / 2));
       p.quadraticBezierTo(ctrl.dx, ctrl.dy, next.dx, next.dy);
     }
     p.close();
@@ -1436,10 +2465,25 @@ class _MarkGlyphPainter extends CustomPainter {
     final s = size.width;
     final c = Offset(s / 2, s / 2);
     final gap = math.pi * 52 / 180;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: s * 0.330), -math.pi / 4 + gap / 2, 2 * math.pi - gap, false,
-        Paint()..style = PaintingStyle.stroke..strokeWidth = s * 0.0525..strokeCap = StrokeCap.round..color = kCream);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: s * 0.330),
+      -math.pi / 4 + gap / 2,
+      2 * math.pi - gap,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.0525
+        ..strokeCap = StrokeCap.round
+        ..color = kCream,
+    );
     _sparkle(canvas, c, s * 0.178, s * 0.052, _gold);
-    _sparkle(canvas, c + Offset(s * 0.232, -s * 0.263), s * 0.061, s * 0.018, _mint);
+    _sparkle(
+      canvas,
+      c + Offset(s * 0.232, -s * 0.263),
+      s * 0.061,
+      s * 0.018,
+      _mint,
+    );
   }
 
   @override
@@ -1453,41 +2497,64 @@ class JellyCubeFace extends StatelessWidget {
   final double size;
   final Color accent;
   final Widget? child;
-  const JellyCubeFace({super.key, this.size = 62, this.accent = kPrimary, this.child});
+  const JellyCubeFace({
+    super.key,
+    this.size = 62,
+    this.accent = kPrimary,
+    this.child,
+  });
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(size * 18 / 62);
     return Container(
-      width: size, height: size,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         borderRadius: radius,
         gradient: LinearGradient(
-          begin: const Alignment(-0.62, -0.78), end: const Alignment(0.62, 0.78),
+          begin: const Alignment(-0.62, -0.78),
+          end: const Alignment(0.62, 0.78),
           colors: [Color.lerp(accent, Colors.white, 0.15)!, accent],
         ),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6))],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: Stack(children: [
-          Positioned.fill(child: CustomPaint(painter: _CubeInnerShadow(radius.topLeft.x))),
-          Positioned(
-            left: size * 12 / 62, top: size * 11 / 62,
-            child: Transform.rotate(
-              angle: -18 * math.pi / 180,
-              child: Container(
-                width: size * 18 / 62, height: size * 9 / 62,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(size)),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _CubeInnerShadow(radius.topLeft.x)),
+            ),
+            Positioned(
+              left: size * 12 / 62,
+              top: size * 11 / 62,
+              child: Transform.rotate(
+                angle: -18 * math.pi / 180,
+                child: Container(
+                  width: size * 18 / 62,
+                  height: size * 9 / 62,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(size),
+                  ),
+                ),
               ),
             ),
-          ),
-          Center(
-            child: SizedBox(
-              width: size * 0.62, height: size * 0.62,
-              child: child ?? MarkGlyph(size: size * 0.62),
+            Center(
+              child: SizedBox(
+                width: size * 0.62,
+                height: size * 0.62,
+                child: child ?? MarkGlyph(size: size * 0.62),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -1522,7 +2589,12 @@ class AssistantAvatarFace extends StatelessWidget {
       return JellyCubeFace(size: size, accent: kAssistantCube);
     }
     return ClipOval(
-      child: Image.asset('assets/assistant_avatar.png', width: size, height: size, fit: BoxFit.cover),
+      child: Image.asset(
+        'assets/assistant_avatar.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      ),
     );
   }
 }
@@ -1532,7 +2604,10 @@ class _CubeInnerShadow extends CustomPainter {
   _CubeInnerShadow(this.radius);
   @override
   void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
     canvas.clipRRect(rrect);
     canvas.drawRRect(
       rrect.shift(const Offset(0, -6)).inflate(2),
@@ -1543,6 +2618,7 @@ class _CubeInnerShadow extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
   }
+
   @override
   bool shouldRepaint(covariant _CubeInnerShadow old) => old.radius != radius;
 }
@@ -1553,21 +2629,39 @@ class _CubeInnerShadow extends CustomPainter {
 class JellyMotion extends StatefulWidget {
   final Widget child;
   final double size;
-  final bool demo;        // سيناريو الفيديو
+  final bool demo; // سيناريو الفيديو
   final bool interactive; // يسحب بالصباع
   final VoidCallback? onTap;
-  const JellyMotion({super.key, required this.child, this.size = 62, this.demo = false, this.interactive = false, this.onTap});
+  const JellyMotion({
+    super.key,
+    required this.child,
+    this.size = 62,
+    this.demo = false,
+    this.interactive = false,
+    this.onTap,
+  });
   @override
   State<JellyMotion> createState() => _JellyMotionState();
 }
 
-class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStateMixin {
-  static const double _pressScale = 0.96;                     // scale(0.96)
-  static const Cubic _pressIn = Cubic(0.2, 0.8, 0.2, 1);      // cubic-bezier(.2,.8,.2,1)
-  static const Cubic _pressOut = Cubic(0.2, 0.9, 0.34, 1.16); // cubic-bezier(.2,.9,.34,1.16)
-  static const double _maxStretch = 0.18;                     // min(0.18, dist/280)
+class _JellyMotionState extends State<JellyMotion>
+    with SingleTickerProviderStateMixin {
+  static const double _pressScale = 0.96; // scale(0.96)
+  static const Cubic _pressIn = Cubic(
+    0.2,
+    0.8,
+    0.2,
+    1,
+  ); // cubic-bezier(.2,.8,.2,1)
+  static const Cubic _pressOut = Cubic(
+    0.2,
+    0.9,
+    0.34,
+    1.16,
+  ); // cubic-bezier(.2,.9,.34,1.16)
+  static const double _maxStretch = 0.18; // min(0.18, dist/280)
   static const double _stretchDiv = 280;
-  static const double _settle = 0.48;                         // بيستقر في ٠٫٤٨ ثانية
+  static const double _settle = 0.48; // بيستقر في ٠٫٤٨ ثانية
   static const double _demoLoop = 5000;
 
   Offset _offset = Offset.zero;
@@ -1614,6 +2708,7 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
       final over = a - max;
       return v.sign * (max + over * 0.35 / (1 + over / 28));
     }
+
     _offset = Offset(f(raw.dx), f(raw.dy));
     final dist = _offset.distance;
     _stretch = math.min(_maxStretch, dist / _stretchDiv);
@@ -1658,10 +2753,19 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
   void _runDemo(double t) {
     final s = (t * 1000) % _demoLoop / 1000;
     if (s < 0.7) {
-      _offset = Offset.zero; _stretch = 0; _angle = 0; _press = 1; _releaseAt = -1;
+      _offset = Offset.zero;
+      _stretch = 0;
+      _angle = 0;
+      _press = 1;
+      _releaseAt = -1;
     } else if (s < 0.9) {
-      _press = 1 - (1 - _pressScale) * _pressIn.transform(((s - 0.7) / 0.2).clamp(0.0, 1.0));
-      _offset = Offset.zero; _stretch = 0; _angle = 0;
+      _press =
+          1 -
+          (1 - _pressScale) *
+              _pressIn.transform(((s - 0.7) / 0.2).clamp(0.0, 1.0));
+      _offset = Offset.zero;
+      _stretch = 0;
+      _angle = 0;
     } else if (s < 1.7) {
       final e = Curves.easeInOut.transform(((s - 0.9) / 0.8).clamp(0.0, 1.0));
       const dir = Offset(1, -0.55);
@@ -1681,9 +2785,16 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
       _offset = d * 58 * k;
       _stretch = st * k + 0.4 * st * k2;
       _angle = math.atan2(d.dy, d.dx);
-      _press = 1 - (1 - _pressScale) * (1 - _pressOut.transform(((s - 1.7) / 0.45).clamp(0.0, 1.0)));
+      _press =
+          1 -
+          (1 - _pressScale) *
+              (1 - _pressOut.transform(((s - 1.7) / 0.45).clamp(0.0, 1.0)));
     } else {
-      _offset = Offset.zero; _stretch = 0; _angle = 0; _press = 1; _releaseAt = -1;
+      _offset = Offset.zero;
+      _stretch = 0;
+      _angle = 0;
+      _press = 1;
+      _releaseAt = -1;
     }
   }
 
@@ -1706,7 +2817,10 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
     if (widget.interactive) {
       w = GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) { _wake(); setState(() => _press = _pressScale); },
+        onTapDown: (_) {
+          _wake();
+          setState(() => _press = _pressScale);
+        },
         onTapCancel: () => setState(() => _press = 1),
         onTapUp: (_) => setState(() => _press = 1),
         onTap: widget.onTap,
@@ -1722,10 +2836,19 @@ class _JellyMotionState extends State<JellyMotion> with SingleTickerProviderStat
         },
         onPanUpdate: (d) {
           final down = _down;
-          if (down != null) setState(() => _setFromDrag(d.globalPosition - down));
+          if (down != null)
+            setState(() => _setFromDrag(d.globalPosition - down));
         },
-        onPanEnd: (_) => setState(() { _dragging = false; _press = 1; _release(); }),
-        onPanCancel: () => setState(() { _dragging = false; _press = 1; _release(); }),
+        onPanEnd: (_) => setState(() {
+          _dragging = false;
+          _press = 1;
+          _release();
+        }),
+        onPanCancel: () => setState(() {
+          _dragging = false;
+          _press = 1;
+          _release();
+        }),
         child: w,
       );
     }
@@ -1767,35 +2890,55 @@ class InlineBanner extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: a.withValues(alpha: 0.35)),
         ),
-        child: Row(children: [
-          Container(
-            width: 26, height: 26,
-            decoration: BoxDecoration(color: a.withValues(alpha: 0.14), shape: BoxShape.circle),
-            child: Icon(icon, size: 15, color: a),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(message, style: const TextStyle(fontSize: 12, height: 1.5))),
-          const SizedBox(width: 8),
-          if (onAction != null)
-            FilledButton(
-              onPressed: busy ? null : onAction,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: a.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
               ),
-              child: busy
-                  ? const BlockWait(size: 18)
-                  : Text(actionLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              child: Icon(icon, size: 15, color: a),
             ),
-          IconButton(
-            onPressed: onClose,
-            icon: const Icon(Icons.close_rounded, size: 17),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            color: Theme.of(context).hintColor,
-          ),
-        ]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(fontSize: 12, height: 1.5),
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (onAction != null)
+              FilledButton(
+                onPressed: busy ? null : onAction,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: busy
+                    ? const BlockWait(size: 18)
+                    : Text(
+                        actionLabel,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
+            IconButton(
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded, size: 17),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              color: Theme.of(context).hintColor,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1806,24 +2949,40 @@ enum ToastKind { info, done, error }
 /// كل رسائل الأسفل (تم الحفظ، اتنسخ، أخطاء) بتفضل ظاهرة المدة دي، من مكان واحد.
 const Duration kToastHold = Duration(seconds: 2);
 
-void showToast(BuildContext context, String message, {ToastKind kind = ToastKind.info, String? actionLabel, VoidCallback? onAction}) {
+void showToast(
+  BuildContext context,
+  String message, {
+  ToastKind kind = ToastKind.info,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   final text = message.trim();
   if (text.isEmpty) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   late OverlayEntry entry;
-  entry = OverlayEntry(builder: (_) => _ToastHost(
-        message: text,
-        kind: kind,
-        actionLabel: actionLabel,
-        onAction: onAction,
-        onDone: () { if (entry.mounted) entry.remove(); },
-      ));
+  entry = OverlayEntry(
+    builder: (_) => _ToastHost(
+      message: text,
+      kind: kind,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      onDone: () {
+        if (entry.mounted) entry.remove();
+      },
+    ),
+  );
   overlay.insert(entry);
 }
 
 class _ToastHost extends StatefulWidget {
-  const _ToastHost({required this.message, required this.kind, required this.onDone, this.actionLabel, this.onAction});
+  const _ToastHost({
+    required this.message,
+    required this.kind,
+    required this.onDone,
+    this.actionLabel,
+    this.onAction,
+  });
   final String? actionLabel;
   final VoidCallback? onAction;
   final String message;
@@ -1833,9 +2992,12 @@ class _ToastHost extends StatefulWidget {
   State<_ToastHost> createState() => _ToastHostState();
 }
 
-class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+class _ToastHostState extends State<_ToastHost>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 160),
+  );
   Timer? _timer;
 
   @override
@@ -1852,7 +3014,11 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
   }
 
   @override
-  void dispose() { _timer?.cancel(); _c.dispose(); super.dispose(); }
+  void dispose() {
+    _timer?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1868,77 +3034,129 @@ class _ToastHostState extends State<_ToastHost> with SingleTickerProviderStateMi
     };
     // فوق الشريط العايم على طول: الرسالة عمرها ما تغطّيه.
     final bottom = toastBottom(context);
-    return Stack(children: [
-      // ضغطة بره الرسالة تقفلها على طول (والضغطة بتوصل للزرار اللي وراها كمان).
-      Positioned.fill(child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () { _timer?.cancel(); _close(); },
-      )),
-      Positioned(
-      left: 18, right: 18, bottom: bottom,
-      child: FadeTransition(
-        opacity: _c,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0, 0.18), end: Offset.zero)
-              .animate(CurvedAnimation(parent: _c, curve: Curves.easeOut)),
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Material(
-              color: Colors.transparent,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 330),
-                  child: kToastStyle != 0
-                      ? ToastDesign(
-                          style: kToastStyle,
-                          message: widget.message,
-                          kind: widget.kind,
-                          actionLabel: widget.actionLabel,
-                          onAction: widget.onAction,
-                          onClose: () { _timer?.cancel(); _close(); },
-                        )
-                      : Container(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF121A17),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: accent.withValues(alpha: 0.5)),
-                      boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6))],
+    return Stack(
+      children: [
+        // ضغطة بره الرسالة تقفلها على طول (والضغطة بتوصل للزرار اللي وراها كمان).
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () {
+              _timer?.cancel();
+              _close();
+            },
+          ),
+        ),
+        Positioned(
+          left: 18,
+          right: 18,
+          bottom: bottom,
+          child: FadeTransition(
+            opacity: _c,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.18),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: _c, curve: Curves.easeOut)),
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 330),
+                      child: kToastStyle != 0
+                          ? ToastDesign(
+                              style: kToastStyle,
+                              message: widget.message,
+                              kind: widget.kind,
+                              actionLabel: widget.actionLabel,
+                              onAction: widget.onAction,
+                              onClose: () {
+                                _timer?.cancel();
+                                _close();
+                              },
+                            )
+                          : Container(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF121A17),
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(
+                                  color: accent.withValues(alpha: 0.5),
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x40000000),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(alpha: 0.16),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(icon, size: 15, color: accent),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      widget.message,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        height: 1.45,
+                                        color: Color(0xFFE9F1EE),
+                                      ),
+                                    ),
+                                  ),
+                                  if (widget.actionLabel != null) ...[
+                                    const SizedBox(width: 10),
+                                    GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        widget.onAction?.call();
+                                        _timer?.cancel();
+                                        _close();
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 4,
+                                        ),
+                                        child: Text(
+                                          widget.actionLabel!,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: kMintText,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                     ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Container(
-                        width: 24, height: 24,
-                        decoration: BoxDecoration(color: accent.withValues(alpha: 0.16), shape: BoxShape.circle),
-                        child: Icon(icon, size: 15, color: accent),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text(widget.message, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xFFE9F1EE)))),
-                      if (widget.actionLabel != null) ...[
-                        const SizedBox(width: 10),
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () { widget.onAction?.call(); _timer?.cancel(); _close(); },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                            child: Text(widget.actionLabel!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: kMintText)),
-                          ),
-                        ),
-                      ],
-                    ]),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-      ),
-    ]);
+      ],
+    );
   }
 }
-
 
 /// خلفية التطبيق (غامق بس): أساس كحلي، وهج دافي فوق شمال، حلقات مدار فوق يمين،
 /// وهج تركواز تحت يمين، ونجوم صغيرة. بتترسم بالكود فبتتظبط على أي مقاس.
@@ -1952,26 +3170,46 @@ class SoftLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Theme.of(context).brightness != Brightness.dark) return child;
-    return Stack(children: [
-      Positioned.fill(child: ColoredBox(color: const Color(0xFF111620).withValues(alpha: kBgSoften))),
-      Positioned.fill(child: child),
-    ]);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ColoredBox(
+            color: const Color(0xFF111620).withValues(alpha: kBgSoften),
+          ),
+        ),
+        Positioned.fill(child: child),
+      ],
+    );
   }
 }
 
 class AppBackground extends StatelessWidget {
   final Widget child;
+
   /// 0 = الخلفية كاملة. أكبر من 0 = طبقة غامقة خفيفة فوقها عشان النص يبان أكتر.
   final double soften;
   const AppBackground({super.key, required this.child, this.soften = 0});
   @override
   Widget build(BuildContext context) {
-    if (Theme.of(context).brightness != Brightness.dark) return ColoredBox(color: Theme.of(context).colorScheme.surface, child: child);
-    return Stack(children: [
-      Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _AppBgPainter()))),
-      if (soften > 0) Positioned.fill(child: ColoredBox(color: const Color(0xFF111620).withValues(alpha: soften))),
-      Positioned.fill(child: child),
-    ]);
+    if (Theme.of(context).brightness != Brightness.dark)
+      return ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: child,
+      );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(child: CustomPaint(painter: _AppBgPainter())),
+        ),
+        if (soften > 0)
+          Positioned.fill(
+            child: ColoredBox(
+              color: const Color(0xFF111620).withValues(alpha: soften),
+            ),
+          ),
+        Positioned.fill(child: child),
+      ],
+    );
   }
 }
 
@@ -1980,27 +3218,52 @@ class _AppBgPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
     c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF111620));
-    void glow(Offset o, double r, Color col) => c.drawCircle(o, r, Paint()..shader = RadialGradient(colors: [col, Colors.transparent]).createShader(Rect.fromCircle(center: o, radius: r)));
-    glow(Offset(w * 0.14, h * 0.10), w * 0.75, const Color(0xFFC8A464).withValues(alpha: 0.13));
-    glow(Offset(w * 0.90, h * 0.88), w * 0.85, const Color(0xFF3B5BDB).withValues(alpha: 0.14));
-    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.07);
+    void glow(Offset o, double r, Color col) => c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [col, Colors.transparent],
+        ).createShader(Rect.fromCircle(center: o, radius: r)),
+    );
+    glow(
+      Offset(w * 0.14, h * 0.10),
+      w * 0.75,
+      const Color(0xFFC8A464).withValues(alpha: 0.13),
+    );
+    glow(
+      Offset(w * 0.90, h * 0.88),
+      w * 0.85,
+      const Color(0xFF3B5BDB).withValues(alpha: 0.14),
+    );
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.07);
     final o = Offset(w * 0.80, h * 0.14);
     for (final r in [w * 0.19, w * 0.29, w * 0.40]) {
       c.drawCircle(o, r, ring);
     }
     // النقطة الدهبي اللي كانت على الحلقة اتشالت: كانت بتقع تحت سهم الرجوع
     // وبتتبان كأنها حاجة زيادة في الشريط.
-    final box = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.white.withValues(alpha: 0.05);
+    final box = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.05);
     // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
     // وبيبان كأنه كارت مقطوع ورا شريط التابات.
     // مفيش دايرا زخرفية تحت: كانت بتترسم ورا شريط التابات.
     void star(Offset p, double r, Color col) {
       final path = Path()
-        ..moveTo(p.dx, p.dy - r)..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
-        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r)..quadraticBezierTo(p.dx, p.dy, p.dx - r, p.dy)
-        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r)..close();
+        ..moveTo(p.dx, p.dy - r)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx - r, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r)
+        ..close();
       c.drawPath(path, Paint()..color = col);
     }
+
     const teal = Color(0xFF7C93E8), gold = Color(0xFFC8A464);
     star(Offset(w * 0.11, h * 0.30), 8, teal.withValues(alpha: 0.5));
     star(Offset(w * 0.86, h * 0.42), 6, gold.withValues(alpha: 0.4));
@@ -2035,7 +3298,10 @@ class _BlockWaitState extends State<BlockWait> {
   }
 
   @override
-  void dispose() { _t?.cancel(); super.dispose(); }
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2064,10 +3330,18 @@ class DairaLoader extends StatefulWidget {
   State<DairaLoader> createState() => _DairaLoaderState();
 }
 
-class _DairaLoaderState extends State<DairaLoader> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))..repeat();
+class _DairaLoaderState extends State<DairaLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2000),
+  )..repeat();
   @override
-  void dispose() { c.dispose(); super.dispose(); }
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -2091,7 +3365,8 @@ class _LoaderPainter extends CustomPainter {
       final grow = Curves.easeOutCubic.transform((u / 0.8).clamp(0.0, 1.0));
       final scale = 0.15 + 0.85 * grow;
       final rot = math.pi / 2 * grow;
-      final op = (u < 0.12 ? u / 0.12 : (u > 0.6 ? (1 - (u - 0.6) / 0.4) : 1.0)).clamp(0.0, 1.0);
+      final op = (u < 0.12 ? u / 0.12 : (u > 0.6 ? (1 - (u - 0.6) / 0.4) : 1.0))
+          .clamp(0.0, 1.0);
       final side2 = (side - stroke) * scale;
       canvas.save();
       canvas.translate(mid.dx, mid.dy);
@@ -2110,10 +3385,11 @@ class _LoaderPainter extends CustomPainter {
       canvas.restore();
     }
   }
-  @override
-  bool shouldRepaint(covariant _LoaderPainter old) => old.t != t || old.color != color;
-}
 
+  @override
+  bool shouldRepaint(covariant _LoaderPainter old) =>
+      old.t != t || old.color != color;
+}
 
 /// «حركة جيلي»: بيتط مع الضغط، بيتمطط ويميل مع السحب، وبيرجع بسبرينج.
 /// بيلف حوالين أي widget من غير ما يغيّر شكله.
@@ -2125,14 +3401,21 @@ class JellyPress extends StatefulWidget {
   State<JellyPress> createState() => _JellyPressState();
 }
 
-class _JellyPressState extends State<JellyPress> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
+class _JellyPressState extends State<JellyPress>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
   double _sx = 1, _sy = 1, _rot = 0;
   double _fromSx = 1, _fromSy = 1, _fromRot = 0;
   Offset _pull = Offset.zero;
 
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   void _apply(double dx, double dy) {
     if (_c.isAnimating) _c.stop();
@@ -2145,48 +3428,69 @@ class _JellyPressState extends State<JellyPress> with SingleTickerProviderStateM
     });
   }
 
-  void _squish() { _c.stop(); setState(() { _sx = 1.06; _sy = 0.92; _rot = 0; }); }
+  void _squish() {
+    _c.stop();
+    setState(() {
+      _sx = 1.06;
+      _sy = 0.92;
+      _rot = 0;
+    });
+  }
 
   void _release() {
-    _fromSx = _sx; _fromSy = _sy; _fromRot = _rot;
+    _fromSx = _sx;
+    _fromSy = _sy;
+    _fromRot = _rot;
     _c.forward(from: 0);
   }
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _squish(),
-        onTapCancel: _release,
-        onTapUp: (_) { _release(); widget.onTap?.call(); },
-        onPanStart: (_) { _c.stop(); _pull = Offset.zero; },
-        onPanUpdate: (d) => _apply(d.delta.dx, d.delta.dy),
-        onPanEnd: (_) => _release(),
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) {
-            var sx = _sx, sy = _sy, rot = _rot;
-            if (_c.isAnimating) {
-              final t = Curves.elasticOut.transform(_c.value);
-              sx = _fromSx + (1 - _fromSx) * t;
-              sy = _fromSy + (1 - _fromSy) * t;
-              rot = _fromRot + (0 - _fromRot) * t;
-            }
-            return JellyShell(sx: sx, sy: sy, rot: rot, child: widget.child);
-          },
-        ),
-      );
+    behavior: HitTestBehavior.opaque,
+    onTapDown: (_) => _squish(),
+    onTapCancel: _release,
+    onTapUp: (_) {
+      _release();
+      widget.onTap?.call();
+    },
+    onPanStart: (_) {
+      _c.stop();
+      _pull = Offset.zero;
+    },
+    onPanUpdate: (d) => _apply(d.delta.dx, d.delta.dy),
+    onPanEnd: (_) => _release(),
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) {
+        var sx = _sx, sy = _sy, rot = _rot;
+        if (_c.isAnimating) {
+          final t = Curves.elasticOut.transform(_c.value);
+          sx = _fromSx + (1 - _fromSx) * t;
+          sy = _fromSy + (1 - _fromSy) * t;
+          rot = _fromRot + (0 - _fromRot) * t;
+        }
+        return JellyShell(sx: sx, sy: sy, rot: rot, child: widget.child);
+      },
+    ),
+  );
 }
 
 /// نفس التحويل بقيم ثابتة، عشان نقدر نرندر الحالات في الاختبار.
 class JellyShell extends StatelessWidget {
   final Widget child;
   final double sx, sy, rot;
-  const JellyShell({super.key, required this.child, this.sx = 1, this.sy = 1, this.rot = 0});
+  const JellyShell({
+    super.key,
+    required this.child,
+    this.sx = 1,
+    this.sy = 1,
+    this.rot = 0,
+  });
   @override
   Widget build(BuildContext context) => Transform.rotate(
-        angle: rot,
-        child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
-      );
+    angle: rot,
+    child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
+  );
 }
 
 /// درج المرفقات فوق مربع الكتابة: سطر «المرفقات» وعددها، وتحته شرائح لكل ملف
@@ -2195,12 +3499,18 @@ class AttachDrawer extends StatelessWidget {
   final List<Map<String, dynamic>> items;
   final ValueChanged<int> onRemove;
   final String title;
-  const AttachDrawer({super.key, required this.items, required this.onRemove, this.title = ''});
+  const AttachDrawer({
+    super.key,
+    required this.items,
+    required this.onRemove,
+    this.title = '',
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final line = (t.brightness == Brightness.dark ? Colors.white : Colors.black).withValues(alpha: 0.08);
+    final line = (t.brightness == Brightness.dark ? Colors.white : Colors.black)
+        .withValues(alpha: 0.08);
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 0),
       decoration: BoxDecoration(
@@ -2210,43 +3520,96 @@ class AttachDrawer extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Text(title.isEmpty ? T('w_attachments') : title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              decoration: BoxDecoration(color: kMint.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
-              child: Text('${items.length}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: kMintText)),
-            ),
-          ]),
-          const SizedBox(height: 9),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (var i = 0; i < items.length; i++)
-              Container(
-                padding: const EdgeInsetsDirectional.fromSTEB(9, 6, 4, 6),
-                decoration: BoxDecoration(
-                  color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: line),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  title.isEmpty ? T('w_attachments') : title,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(items[i]['kind'] == 'img' ? Icons.image_outlined : Icons.picture_as_pdf_outlined, size: 15, color: t.hintColor),
-                  const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 150),
-                    child: Text('${items[i]['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12.5)),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 1,
                   ),
-                  const SizedBox(width: 2),
-                  InkWell(
-                    onTap: () => onRemove(i),
-                    customBorder: const CircleBorder(),
-                    child: Padding(padding: const EdgeInsets.all(4), child: Icon(Icons.close_rounded, size: 14, color: t.hintColor)),
+                  decoration: BoxDecoration(
+                    color: kMint.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(9),
                   ),
-                ]),
-              ),
-          ]),
-        ]),
+                  child: Text(
+                    '${items.length}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: kMintText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Container(
+                    padding: const EdgeInsetsDirectional.fromSTEB(9, 6, 4, 6),
+                    decoration: BoxDecoration(
+                      color: t.colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.55,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: line),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          items[i]['kind'] == 'img'
+                              ? Icons.image_outlined
+                              : Icons.picture_as_pdf_outlined,
+                          size: 15,
+                          color: t.hintColor,
+                        ),
+                        const SizedBox(width: 6),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: Text(
+                            '${items[i]['name'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        InkWell(
+                          onTap: () => onRemove(i),
+                          customBorder: const CircleBorder(),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 14,
+                              color: t.hintColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2284,7 +3647,12 @@ class GlassPanel extends StatelessWidget {
           decoration: BoxDecoration(
             color: (dark ? Colors.white : Colors.black).withValues(alpha: tint),
             borderRadius: r,
-            border: edge ? Border.all(color: Colors.white.withValues(alpha: dark ? 0.10 : 0.45), width: 0.8) : null,
+            border: edge
+                ? Border.all(
+                    color: Colors.white.withValues(alpha: dark ? 0.10 : 0.45),
+                    width: 0.8,
+                  )
+                : null,
           ),
           child: child,
         ),
@@ -2299,7 +3667,12 @@ class GlassTabItem {
   final IconData activeIcon;
   final String label;
   final int badge;
-  const GlassTabItem({required this.icon, required this.activeIcon, required this.label, this.badge = 0});
+  const GlassTabItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    this.badge = 0,
+  });
 }
 
 /// نابض واحد بيتحرك بخطوات زمنية زي ما UIKit بتعمل: a = w2(target - x) - 2*zeta*w*v
@@ -2309,13 +3682,15 @@ class _SpringSim {
   double target;
   double omega;
   double zeta;
-  _SpringSim({required this.x, required this.omega, required this.zeta}) : target = x;
+  _SpringSim({required this.x, required this.omega, required this.zeta})
+    : target = x;
   bool get atRest => (x - target).abs() < 0.05 && v.abs() < 0.5;
   void jumpTo(double value) {
     x = value;
     target = value;
     v = 0;
   }
+
   void tick(double dt) {
     // خطوات صغيرة جوه الفريم: لو الفريم اتأخر (٣٠ فريم/ث أو أقل) التكامل
     // المباشر بيقلب ويكبر لوحده، فبنقسّم الزمن لخطوات ≤ ١/٢٤٠ ثانية.
@@ -2340,14 +3715,19 @@ class _OuterShadowPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final shape = Path()..addRRect(RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius)));
+    final shape = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius)),
+      );
     canvas.save();
     // نقص الشكل نفسه من مساحة الرسم، فالظل يبان حواليه من بره وبس
-    canvas.clipPath(Path.combine(
-      PathOperation.difference,
-      Path()..addRect(rect.inflate(80)),
-      shape,
-    ));
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(80)),
+        shape,
+      ),
+    );
     canvas.drawPath(
       shape.shift(const Offset(0, 8)),
       Paint()
@@ -2358,7 +3738,8 @@ class _OuterShadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OuterShadowPainter old) => old.dark != dark || old.radius != radius;
+  bool shouldRepaint(_OuterShadowPainter old) =>
+      old.dark != dark || old.radius != radius;
 }
 
 /// إطار الكبسولة: لمعة قوية فوق، خفيف على الجناب، ولمعة صغيرة تحت.
@@ -2370,7 +3751,10 @@ class _GlassRimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rr = RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius));
+    final rr = RRect.fromRectAndRadius(
+      rect.deflate(0.5),
+      Radius.circular(radius),
+    );
     final shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
@@ -2400,7 +3784,8 @@ class _GlassRimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GlassRimPainter old) => old.dark != dark || old.radius != radius;
+  bool shouldRepaint(_GlassRimPainter old) =>
+      old.dark != dark || old.radius != radius;
 }
 
 /// إطار العدسة: رفيع ولامع من فوق، ولمعة داخلية على الجزء العلوي.
@@ -2412,7 +3797,10 @@ class _LensRimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rr = RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius));
+    final rr = RRect.fromRectAndRadius(
+      rect.deflate(0.5),
+      Radius.circular(radius),
+    );
     canvas.drawRRect(
       rr,
       Paint()
@@ -2423,13 +3811,24 @@ class _LensRimPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? [Colors.white.withValues(alpha: 0.60), Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.20)]
-              : [Colors.white.withValues(alpha: 1.0), Colors.white.withValues(alpha: 0.55), Colors.white.withValues(alpha: 0.62)],
+              ? [
+                  Colors.white.withValues(alpha: 0.60),
+                  Colors.white.withValues(alpha: 0.16),
+                  Colors.white.withValues(alpha: 0.20),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 1.0),
+                  Colors.white.withValues(alpha: 0.55),
+                  Colors.white.withValues(alpha: 0.62),
+                ],
           stops: const [0.0, 0.55, 1.0],
         ).createShader(rect),
     );
     // لمعة علوية جوّه العدسة
-    final hi = RRect.fromRectAndRadius(rect.deflate(2.2), Radius.circular(radius - 2.2));
+    final hi = RRect.fromRectAndRadius(
+      rect.deflate(2.2),
+      Radius.circular(radius - 2.2),
+    );
     canvas.drawRRect(
       hi,
       Paint()
@@ -2449,7 +3848,8 @@ class _LensRimPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LensRimPainter old) => old.dark != dark || old.radius != radius;
+  bool shouldRepaint(_LensRimPainter old) =>
+      old.dark != dark || old.radius != radius;
 }
 
 /// انكسار على حرف الزجاج بالشيدر. غيّر السطر ده لوحده عشان تشغّله أو تقفله.
@@ -2474,7 +3874,11 @@ class GlassRim {
   static bool get ready => _program != null;
 
   /// فلتر الانكسار، أو null لو الشيدر مش متاح (ساعتها بنستخدم الضباب بس).
-  static ui.ImageFilter? filter({required Size size, required double radius, required double dpr}) {
+  static ui.ImageFilter? filter({
+    required Size size,
+    required double radius,
+    required double dpr,
+  }) {
     final p = _program;
     if (p == null) return null;
     try {
@@ -2496,12 +3900,33 @@ final ValueNotifier<int> gTab = ValueNotifier<int>(0);
 
 /// عناصر التابات الخمسة.
 List<GlassTabItem> appTabItems(AppState s) => [
-      GlassTabItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: T('home_word')),
-      GlassTabItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: T('chat_word'), badge: s.unreadTotal),
-      GlassTabItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: T('ev_study')),
-      GlassTabItem(icon: Icons.sports_soccer_outlined, activeIcon: Icons.sports_soccer, label: T('football')),
-      GlassTabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: T('profile')),
-    ];
+  GlassTabItem(
+    icon: Icons.home_outlined,
+    activeIcon: Icons.home_rounded,
+    label: T('home_word'),
+  ),
+  GlassTabItem(
+    icon: Icons.chat_bubble_outline_rounded,
+    activeIcon: Icons.chat_bubble_rounded,
+    label: T('chat_word'),
+    badge: s.unreadTotal,
+  ),
+  GlassTabItem(
+    icon: Icons.menu_book_outlined,
+    activeIcon: Icons.menu_book_rounded,
+    label: T('ev_study'),
+  ),
+  GlassTabItem(
+    icon: Icons.sports_soccer_outlined,
+    activeIcon: Icons.sports_soccer,
+    label: T('football'),
+  ),
+  GlassTabItem(
+    icon: Icons.person_outline_rounded,
+    activeIcon: Icons.person_rounded,
+    label: T('profile'),
+  ),
+];
 
 /// الشريط العايم زي ما هو في الرئيسية: بيتحط في أي شاشة، والضغط على تاب
 /// بيرجّع للجذر ويغيّر التاب.
@@ -2526,6 +3951,7 @@ class GlassTabBar extends StatefulWidget {
   final List<GlassTabItem> items;
   final int index;
   final ValueChanged<int> onSelect;
+
   /// انكسار الحرف بالشيدر (افتراضيًا من kGlassRefraction).
   final bool refraction;
 
@@ -2550,16 +3976,24 @@ class GlassTabBar extends StatefulWidget {
 
   /// المسافة المحجوزة تحت: ٦٢ ارتفاع + ٢١ هامش = ٨٣ (زي ملف الستوري).
   static const double totalHeight = 83;
+
   /// البادينج اللي محتوى الشاشة لازم يسيبها تحت عشان مفيش حاجة تستخبى ورا الشريط.
   static const double contentPad = 104;
 
-  const GlassTabBar({super.key, required this.items, required this.index, required this.onSelect, this.refraction = kGlassRefraction});
+  const GlassTabBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onSelect,
+    this.refraction = kGlassRefraction,
+  });
 
   @override
   State<GlassTabBar> createState() => _GlassTabBarState();
 }
 
-class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin {
+class _GlassTabBarState extends State<GlassTabBar>
+    with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
@@ -2585,9 +4019,21 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
 
   static double _omega(double response) => 2 * math.pi / response;
 
-  late final _SpringSim _lens = _SpringSim(x: 0, omega: _omega(_travelR), zeta: _travelD);
-  late final _SpringSim _lift = _SpringSim(x: 0, omega: _omega(_liftR), zeta: _liftD);
-  late final _SpringSim _flex = _SpringSim(x: 1, omega: _omega(_flexPressR), zeta: _flexPressD);
+  late final _SpringSim _lens = _SpringSim(
+    x: 0,
+    omega: _omega(_travelR),
+    zeta: _travelD,
+  );
+  late final _SpringSim _lift = _SpringSim(
+    x: 0,
+    omega: _omega(_liftR),
+    zeta: _liftD,
+  );
+  late final _SpringSim _flex = _SpringSim(
+    x: 1,
+    omega: _omega(_flexPressR),
+    zeta: _flexPressD,
+  );
   Ticker? _ticker;
   Duration _lastTick = Duration.zero;
 
@@ -2624,7 +4070,9 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
   void _onTick(Duration elapsed) {
     final dt = _lastTick == Duration.zero
         ? 1 / 120
-        : ((elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond).clamp(0.0, 1 / 30);
+        : ((elapsed - _lastTick).inMicroseconds /
+                  Duration.microsecondsPerSecond)
+              .clamp(0.0, 1 / 30);
     _lastTick = elapsed;
     _lens.tick(dt);
     _lift.tick(dt);
@@ -2725,7 +4173,11 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     final blur = ImageFilter.blur(sigmaX: 18, sigmaY: 18);
     if (!widget.refraction || !GlassRim.ready) return blur;
     final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 3.0;
-    final rim = GlassRim.filter(size: Size(barW, GlassTabBar.barHeight), radius: r, dpr: dpr);
+    final rim = GlassRim.filter(
+      size: Size(barW, GlassTabBar.barHeight),
+      radius: r,
+      dpr: dpr,
+    );
     if (rim == null) return blur;
     return ImageFilter.compose(outer: rim, inner: blur);
   }
@@ -2739,293 +4191,394 @@ class _GlassTabBarState extends State<GlassTabBar> with TickerProviderStateMixin
     return SizedBox(
       height: GlassTabBar.totalHeight,
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(GlassTabBar.barInset, 0, GlassTabBar.barInset, GlassTabBar.barInset),
-        child: LayoutBuilder(builder: (ctx, cons) {
-          final maxW = cons.maxWidth;
-          final natural = GlassTabBar.naturalBase + GlassTabBar.naturalPerTab * n;
-          final barW = math.min(natural, maxW);
-          final itemW = math.min(
-            GlassTabBar.itemPerSlot * barW / (n == 0 ? 1 : n) + GlassTabBar.itemPerBar * barW + GlassTabBar.itemOffset,
-            barW - 2 * GlassTabBar.itemInset,
-          );
-          if ((barW - _barW).abs() > 0.5) {
-            _barW = barW;
-            _ready = false;
-          }
-          _itemW = itemW;
-          final first = GlassTabBar.itemInset + itemW / 2;
-          _centres = n <= 1
-              ? [barW / 2]
-              : List<double>.generate(n, (i) => first + (barW - 2 * first) * i / (n - 1));
-          if (!_ready) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              _lens.jumpTo(_centreOf(widget.index));
-              setState(() => _ready = true);
-            });
-          }
-          const r = GlassTabBar.barHeight / 2;
-          return Center(
-            child: SizedBox(
-              width: barW,
-              height: GlassTabBar.barHeight,
-              child: Transform.scale(
-                scale: _flex.x,
-                child: Listener(
-                  onPointerDown: (e) {
-                    _fingers++;
-                    if (_fingers > 1) {
-                      _cancelled = true;
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          GlassTabBar.barInset,
+          0,
+          GlassTabBar.barInset,
+          GlassTabBar.barInset,
+        ),
+        child: LayoutBuilder(
+          builder: (ctx, cons) {
+            final maxW = cons.maxWidth;
+            final natural =
+                GlassTabBar.naturalBase + GlassTabBar.naturalPerTab * n;
+            final barW = math.min(natural, maxW);
+            final itemW = math.min(
+              GlassTabBar.itemPerSlot * barW / (n == 0 ? 1 : n) +
+                  GlassTabBar.itemPerBar * barW +
+                  GlassTabBar.itemOffset,
+              barW - 2 * GlassTabBar.itemInset,
+            );
+            if ((barW - _barW).abs() > 0.5) {
+              _barW = barW;
+              _ready = false;
+            }
+            _itemW = itemW;
+            final first = GlassTabBar.itemInset + itemW / 2;
+            _centres = n <= 1
+                ? [barW / 2]
+                : List<double>.generate(
+                    n,
+                    (i) => first + (barW - 2 * first) * i / (n - 1),
+                  );
+            if (!_ready) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                _lens.jumpTo(_centreOf(widget.index));
+                setState(() => _ready = true);
+              });
+            }
+            const r = GlassTabBar.barHeight / 2;
+            return Center(
+              child: SizedBox(
+                width: barW,
+                height: GlassTabBar.barHeight,
+                child: Transform.scale(
+                  scale: _flex.x,
+                  child: Listener(
+                    onPointerDown: (e) {
+                      _fingers++;
+                      if (_fingers > 1) {
+                        _cancelled = true;
+                        _settleBack();
+                        return;
+                      }
+                      _press(e.localPosition.dx);
+                    },
+                    onPointerMove: (e) {
+                      if (_fingers != 1) return;
+                      _drag(e.localPosition.dx);
+                    },
+                    onPointerUp: (e) {
+                      _fingers = math.max(0, _fingers - 1);
+                      _release(e.localPosition.dx, e.localPosition.dy);
+                    },
+                    onPointerCancel: (e) {
+                      _fingers = math.max(0, _fingers - 1);
                       _settleBack();
-                      return;
-                    }
-                    _press(e.localPosition.dx);
-                  },
-                  onPointerMove: (e) {
-                    if (_fingers != 1) return;
-                    _drag(e.localPosition.dx);
-                  },
-                  onPointerUp: (e) {
-                    _fingers = math.max(0, _fingers - 1);
-                    _release(e.localPosition.dx, e.localPosition.dy);
-                  },
-                  onPointerCancel: (e) {
-                    _fingers = math.max(0, _fingers - 1);
-                    _settleBack();
-                  },
-                  child: Builder(builder: (ctx2) {
-                    final lift = _lift.x.clamp(0.0, 1.0);
-                    final lensU = _ready ? _lens.x : _centreOf(widget.index);
-                    // عدسة أفقية: وقت السكون عرضها بعرض التاب بالظبط، فبتقعد جوّه
-                    // الكبسولة بـ٤ من كل ناحية (٤ فوق و٤ تحت و٤ على الطرفين).
-                    // مع الليفت بتكبر وبتاخد نسبة الحبّة، ووقتها مسموح تطلع بره.
-                    // مواصفته: وهي مضغوطة أو مسحوبة الطول ١٫٣ من السكون (بيطلع
-                    // فوق وتحت الكبسولة)، والعرض ١٫١ بالظبط وثابت طول السحب -
-                    // مش بيتأثر بسرعة ولا مسافة السحب.
-                    final lh = GlassTabBar.itemHeight * (1 + 0.30 * lift);
-                    final lw = itemW * (1 + 0.10 * lift);
-                    // عدسة "المحتوى المتقسم": بنرسم الصف مرتين - طبقة عادية
-                    // (أيقونات outline وأسماء عادية) وطبقة محددة (أيقونات مليانة
-                    // وأسماء عريضة). المحددة بتظهر جوه شكل العدسة بس ومكبّرة
-                    // حوالين مركزها، والعادية بتتشال من جوه العدسة. القص بالبكسل،
-                    // فأي أيقونة أو كلمة نصها جوه العدسة بيبان نصها متحدد.
-                    // lensU محسوبة من جهة البداية (يمين في RTL)، والقص بيشتغل
-                    // بإحداثيات من الشمال، فبنحوّل هنا.
-                    final lensLeft = _rtl ? (_barW - lensU - lw / 2) : (lensU - lw / 2);
-                    final lensRect = Rect.fromLTWH(
-                      lensLeft,
-                      GlassTabBar.itemInset - (lh - GlassTabBar.itemHeight) / 2,
-                      lw,
-                      lh,
-                    );
-                    // حافة القص: مستطيل في السكون (عشان تاب الراحة يبان زي ما هو
-                    // بالظبط من غير ما الحبّة تقص طرف الاسم)، وحبّة كاملة وهي مرفوعة.
-                    final clipR = (lh / 2) * lift.clamp(0.0, 1.0);
-                    final mag = 1 + (_splitMagnify - 1) * lift;
-                    final lensC = lensRect.center;
+                    },
+                    child: Builder(
+                      builder: (ctx2) {
+                        final lift = _lift.x.clamp(0.0, 1.0);
+                        final lensU = _ready
+                            ? _lens.x
+                            : _centreOf(widget.index);
+                        // عدسة أفقية: وقت السكون عرضها بعرض التاب بالظبط، فبتقعد جوّه
+                        // الكبسولة بـ٤ من كل ناحية (٤ فوق و٤ تحت و٤ على الطرفين).
+                        // مع الليفت بتكبر وبتاخد نسبة الحبّة، ووقتها مسموح تطلع بره.
+                        // مواصفته: وهي مضغوطة أو مسحوبة الطول ١٫٣ من السكون (بيطلع
+                        // فوق وتحت الكبسولة)، والعرض ١٫١ بالظبط وثابت طول السحب -
+                        // مش بيتأثر بسرعة ولا مسافة السحب.
+                        final lh = GlassTabBar.itemHeight * (1 + 0.30 * lift);
+                        final lw = itemW * (1 + 0.10 * lift);
+                        // عدسة "المحتوى المتقسم": بنرسم الصف مرتين - طبقة عادية
+                        // (أيقونات outline وأسماء عادية) وطبقة محددة (أيقونات مليانة
+                        // وأسماء عريضة). المحددة بتظهر جوه شكل العدسة بس ومكبّرة
+                        // حوالين مركزها، والعادية بتتشال من جوه العدسة. القص بالبكسل،
+                        // فأي أيقونة أو كلمة نصها جوه العدسة بيبان نصها متحدد.
+                        // lensU محسوبة من جهة البداية (يمين في RTL)، والقص بيشتغل
+                        // بإحداثيات من الشمال، فبنحوّل هنا.
+                        final lensLeft = _rtl
+                            ? (_barW - lensU - lw / 2)
+                            : (lensU - lw / 2);
+                        final lensRect = Rect.fromLTWH(
+                          lensLeft,
+                          GlassTabBar.itemInset -
+                              (lh - GlassTabBar.itemHeight) / 2,
+                          lw,
+                          lh,
+                        );
+                        // حافة القص: مستطيل في السكون (عشان تاب الراحة يبان زي ما هو
+                        // بالظبط من غير ما الحبّة تقص طرف الاسم)، وحبّة كاملة وهي مرفوعة.
+                        final clipR = (lh / 2) * lift.clamp(0.0, 1.0);
+                        final mag = 1 + (_splitMagnify - 1) * lift;
+                        final lensC = lensRect.center;
 
-                    // في الفاتح الشريط أبيض، فأسماء التابات لازم تكون غامقة عشان تبان.
-                    final fgSel = dark ? Colors.white : const Color(0xFF1B2230);
-                    final fgIdle = dark ? Colors.white.withValues(alpha: 0.80) : const Color(0xFF5C6675);
-                    Widget cell(int i, bool sel) {
-                      final fg = sel ? fgSel : fgIdle;
-                      final sh = sel ? null : (dark ? const [Shadow(color: Color(0x59000000), blurRadius: 3, offset: Offset(0, 1))] : null);
-                      return Stack(clipBehavior: Clip.none, children: [
-                        PositionedDirectional(
-                          top: GlassTabBar.iconCenterY - GlassTabBar.iconSize / 2,
-                          start: 0,
-                          end: 0,
-                          child: Center(
-                            child: Icon(
-                              sel ? widget.items[i].activeIcon : widget.items[i].icon,
-                              size: GlassTabBar.iconSize,
-                              color: fg,
-                              shadows: sh,
-                            ),
-                          ),
-                        ),
-                        PositionedDirectional(
-                          top: GlassTabBar.labelTop,
-                          start: 0,
-                          end: 0,
-                          child: SizedBox(
-                            height: 12,
-                            child: DefaultTextStyle(
-                              style: DefaultTextStyle.of(context).style.copyWith(
-                                    fontSize: GlassTabBar.labelSize,
-                                    height: 12 / GlassTabBar.labelSize,
+                        // في الفاتح الشريط أبيض، فأسماء التابات لازم تكون غامقة عشان تبان.
+                        final fgSel = dark
+                            ? Colors.white
+                            : const Color(0xFF1B2230);
+                        final fgIdle = dark
+                            ? Colors.white.withValues(alpha: 0.80)
+                            : const Color(0xFF5C6675);
+                        Widget cell(int i, bool sel) {
+                          final fg = sel ? fgSel : fgIdle;
+                          final sh = sel
+                              ? null
+                              : (dark
+                                    ? const [
+                                        Shadow(
+                                          color: Color(0x59000000),
+                                          blurRadius: 3,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null);
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              PositionedDirectional(
+                                top:
+                                    GlassTabBar.iconCenterY -
+                                    GlassTabBar.iconSize / 2,
+                                start: 0,
+                                end: 0,
+                                child: Center(
+                                  child: Icon(
+                                    sel
+                                        ? widget.items[i].activeIcon
+                                        : widget.items[i].icon,
+                                    size: GlassTabBar.iconSize,
                                     color: fg,
                                     shadows: sh,
-                                    fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
                                   ),
-                              child: Text(
-                                widget.items[i].label,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
+                                ),
                               ),
-                            ),
-                          ),
-                        ),
-                      ]);
-                    }
-
-                    // صف كامل بطبقة واحدة. اللمس والـsemantics على الطبقة العادية بس
-                    // عشان مايبقاش فيه هدفين فوق بعض.
-                    Widget row(bool sel, {bool semantic = false}) => Stack(clipBehavior: Clip.none, children: [
-                          for (var i = 0; i < n; i++)
-                            PositionedDirectional(
-                              start: _centres[i] - itemW / 2,
-                              top: GlassTabBar.itemInset,
-                              width: itemW,
-                              height: GlassTabBar.itemHeight,
-                              child: semantic
-                                  ? Semantics(
-                                      selected: i == widget.index,
-                                      button: true,
-                                      label: widget.items[i].label,
-                                      onTap: () => widget.onSelect(i),
-                                      child: cell(i, sel),
-                                    )
-                                  : cell(i, sel),
-                            ),
-                        ]);
-
-                    final plate = PositionedDirectional(
-                      start: lensU - lw / 2,
-                      top: GlassTabBar.itemInset - (lh - GlassTabBar.itemHeight) / 2,
-                      width: lw,
-                      height: lh,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          key: const ValueKey('barLens'),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(lh / 2),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: dark
-                                  ? [
-                                      Colors.white.withValues(alpha: 0.15 + 0.06 * lift),
-                                      Colors.white.withValues(alpha: 0.06 + 0.03 * lift),
-                                    ]
-                                  : [
-                                      Colors.white.withValues(alpha: 0.62),
-                                      Colors.white.withValues(alpha: 0.36),
-                                    ],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.10 * lift),
-                                blurRadius: 26 * lift,
-                                offset: Offset(0, 3 * lift),
+                              PositionedDirectional(
+                                top: GlassTabBar.labelTop,
+                                start: 0,
+                                end: 0,
+                                child: SizedBox(
+                                  height: 12,
+                                  child: DefaultTextStyle(
+                                    style: DefaultTextStyle.of(context).style
+                                        .copyWith(
+                                          fontSize: GlassTabBar.labelSize,
+                                          height: 12 / GlassTabBar.labelSize,
+                                          color: fg,
+                                          shadows: sh,
+                                          fontWeight: sel
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                        ),
+                                    child: Text(
+                                      widget.items[i].label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ],
-                          ),
-                          child: CustomPaint(painter: _LensRimPainter(radius: lh / 2, dark: dark)),
-                        ),
-                      ),
-                    );
-                    // الشارات في طبقة لوحدها فوق الاتنين، من غير قص ولا تكبير،
-                    // عشان مايحصلش أي تقطيع ولا ازدواج للشارة وقت السحب.
-                    final badgeLayer = Positioned.fill(
-                      child: IgnorePointer(
-                        child: Stack(clipBehavior: Clip.none, children: [
-                          for (var i = 0; i < n; i++)
-                            if (widget.items[i].badge > 0)
-                              PositionedDirectional(
-                                start: _centres[i] + GlassTabBar.badgeOffsetX,
-                                top: GlassTabBar.itemInset + GlassTabBar.badgeOffsetY,
-                                child: CountBadge(count: widget.items[i].badge, height: GlassTabBar.badgeHeight),
-                              ),
-                        ]),
-                      ),
-                    );
-                    final normalLayer = Positioned.fill(
-                      child: ClipPath(
-                        key: const ValueKey('barRowNormal'),
-                        clipper: _LensOutsideClipper(lensRect, clipR),
-                        child: row(false, semantic: true),
-                      ),
-                    );
-                    final selectedLayer = Positioned.fill(
-                      child: ClipPath(
-                        key: const ValueKey('barRowSelected'),
-                        clipper: _LensInsideClipper(lensRect, clipR),
-                        child: Transform(
-                          transform: Matrix4.translationValues(lensC.dx, lensC.dy, 0) *
-                              Matrix4.diagonal3Values(mag, mag, 1) *
-                              Matrix4.translationValues(-lensC.dx, -lensC.dy, 0),
-                          child: row(true),
-                        ),
-                      ),
-                    );
-                    // الزجاج بيتقص على شكل الكبسولة، والعدسة بتترسم فوقه من غير قص عشان تقدر تطلع بره وقت السحب
-                    // الظل بره الكبسولة بس، مفيش أي حاجة سودة بتترسم تحتها من جوه
-                    final shadow = Positioned.fill(
-                      child: CustomPaint(
-                        key: const ValueKey('barShadow'),
-                        painter: _OuterShadowPainter(radius: r, dark: dark),
-                      ),
-                    );
-                    // في الوضع العادي: كبسولة مصمتة من غير ضباب. في الزجاج: زي ما هي.
-                    final Widget glass = ValueListenableBuilder<bool>(
-                      valueListenable: gGlass,
-                      builder: (c, on, _) {
-                        if (!on) {
-                          return DecoratedBox(
-                            key: const ValueKey('barCapsule'),
-                            decoration: BoxDecoration(
-                              color: dark ? kCardDark : const Color(0xFFFDFBF5),
-                              borderRadius: BorderRadius.circular(r),
-                              border: Border.all(color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.08)),
-                            ),
                           );
                         }
-                        return ClipRRect(
-                      borderRadius: BorderRadius.circular(r),
-                      child: BackdropFilter(
-                        filter: _glassFilter(context, barW, r),
-                        child: DecoratedBox(
-                          key: const ValueKey('barCapsule'),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: dark ? 0.075 : 0.50),
-                          ),
-                          child: Stack(fit: StackFit.expand, children: [
-                            DecoratedBox(
-                              key: const ValueKey('barSheen'),
+
+                        // صف كامل بطبقة واحدة. اللمس والـsemantics على الطبقة العادية بس
+                        // عشان مايبقاش فيه هدفين فوق بعض.
+                        Widget row(bool sel, {bool semantic = false}) => Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            for (var i = 0; i < n; i++)
+                              PositionedDirectional(
+                                start: _centres[i] - itemW / 2,
+                                top: GlassTabBar.itemInset,
+                                width: itemW,
+                                height: GlassTabBar.itemHeight,
+                                child: semantic
+                                    ? Semantics(
+                                        selected: i == widget.index,
+                                        button: true,
+                                        label: widget.items[i].label,
+                                        onTap: () => widget.onSelect(i),
+                                        child: cell(i, sel),
+                                      )
+                                    : cell(i, sel),
+                              ),
+                          ],
+                        );
+
+                        final plate = PositionedDirectional(
+                          start: lensU - lw / 2,
+                          top:
+                              GlassTabBar.itemInset -
+                              (lh - GlassTabBar.itemHeight) / 2,
+                          width: lw,
+                          height: lh,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              key: const ValueKey('barLens'),
                               decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(lh / 2),
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.white.withValues(alpha: dark ? 0.10 : 0.34),
-                                    Colors.white.withValues(alpha: 0.0),
-                                  ],
-                                  stops: const [0.0, 0.55],
+                                  colors: dark
+                                      ? [
+                                          Colors.white.withValues(
+                                            alpha: 0.15 + 0.06 * lift,
+                                          ),
+                                          Colors.white.withValues(
+                                            alpha: 0.06 + 0.03 * lift,
+                                          ),
+                                        ]
+                                      : [
+                                          Colors.white.withValues(alpha: 0.62),
+                                          Colors.white.withValues(alpha: 0.36),
+                                        ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: 0.10 * lift,
+                                    ),
+                                    blurRadius: 26 * lift,
+                                    offset: Offset(0, 3 * lift),
+                                  ),
+                                ],
+                              ),
+                              child: CustomPaint(
+                                painter: _LensRimPainter(
+                                  radius: lh / 2,
+                                  dark: dark,
                                 ),
                               ),
                             ),
-                            CustomPaint(painter: _GlassRimPainter(radius: r, dark: dark)),
-                          ]),
-                        ),
-                      ),
+                          ),
+                        );
+                        // الشارات في طبقة لوحدها فوق الاتنين، من غير قص ولا تكبير،
+                        // عشان مايحصلش أي تقطيع ولا ازدواج للشارة وقت السحب.
+                        final badgeLayer = Positioned.fill(
+                          child: IgnorePointer(
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                for (var i = 0; i < n; i++)
+                                  if (widget.items[i].badge > 0)
+                                    PositionedDirectional(
+                                      start:
+                                          _centres[i] +
+                                          GlassTabBar.badgeOffsetX,
+                                      top:
+                                          GlassTabBar.itemInset +
+                                          GlassTabBar.badgeOffsetY,
+                                      child: CountBadge(
+                                        count: widget.items[i].badge,
+                                        height: GlassTabBar.badgeHeight,
+                                      ),
+                                    ),
+                              ],
+                            ),
+                          ),
+                        );
+                        final normalLayer = Positioned.fill(
+                          child: ClipPath(
+                            key: const ValueKey('barRowNormal'),
+                            clipper: _LensOutsideClipper(lensRect, clipR),
+                            child: row(false, semantic: true),
+                          ),
+                        );
+                        final selectedLayer = Positioned.fill(
+                          child: ClipPath(
+                            key: const ValueKey('barRowSelected'),
+                            clipper: _LensInsideClipper(lensRect, clipR),
+                            child: Transform(
+                              transform:
+                                  Matrix4.translationValues(
+                                    lensC.dx,
+                                    lensC.dy,
+                                    0,
+                                  ) *
+                                  Matrix4.diagonal3Values(mag, mag, 1) *
+                                  Matrix4.translationValues(
+                                    -lensC.dx,
+                                    -lensC.dy,
+                                    0,
+                                  ),
+                              child: row(true),
+                            ),
+                          ),
+                        );
+                        // الزجاج بيتقص على شكل الكبسولة، والعدسة بتترسم فوقه من غير قص عشان تقدر تطلع بره وقت السحب
+                        // الظل بره الكبسولة بس، مفيش أي حاجة سودة بتترسم تحتها من جوه
+                        final shadow = Positioned.fill(
+                          child: CustomPaint(
+                            key: const ValueKey('barShadow'),
+                            painter: _OuterShadowPainter(radius: r, dark: dark),
+                          ),
+                        );
+                        // في الوضع العادي: كبسولة مصمتة من غير ضباب. في الزجاج: زي ما هي.
+                        final Widget glass = ValueListenableBuilder<bool>(
+                          valueListenable: gGlass,
+                          builder: (c, on, _) {
+                            if (!on) {
+                              return DecoratedBox(
+                                key: const ValueKey('barCapsule'),
+                                decoration: BoxDecoration(
+                                  color: dark
+                                      ? kCardDark
+                                      : const Color(0xFFFDFBF5),
+                                  borderRadius: BorderRadius.circular(r),
+                                  border: Border.all(
+                                    color: (dark ? Colors.white : Colors.black)
+                                        .withValues(alpha: 0.08),
+                                  ),
+                                ),
+                              );
+                            }
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(r),
+                              child: BackdropFilter(
+                                filter: _glassFilter(context, barW, r),
+                                child: DecoratedBox(
+                                  key: const ValueKey('barCapsule'),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(
+                                      alpha: dark ? 0.075 : 0.50,
+                                    ),
+                                  ),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      DecoratedBox(
+                                        key: const ValueKey('barSheen'),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.white.withValues(
+                                                alpha: dark ? 0.10 : 0.34,
+                                              ),
+                                              Colors.white.withValues(
+                                                alpha: 0.0,
+                                              ),
+                                            ],
+                                            stops: const [0.0, 0.55],
+                                          ),
+                                        ),
+                                      ),
+                                      CustomPaint(
+                                        painter: _GlassRimPainter(
+                                          radius: r,
+                                          dark: dark,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            shadow,
+                            Positioned.fill(child: glass),
+                            plate,
+                            normalLayer,
+                            selectedLayer,
+                            badgeLayer,
+                          ],
                         );
                       },
-                    );
-                    return Stack(clipBehavior: Clip.none, children: [
-                      shadow,
-                      Positioned.fill(child: glass),
-                      plate,
-                      normalLayer,
-                      selectedLayer,
-                      badgeLayer,
-                    ]);
-                  }),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
       ),
     );
   }
@@ -3038,7 +4591,14 @@ class GlassMoreRow extends StatelessWidget {
   final int badge;
   final bool enabled;
   final VoidCallback? onTap;
-  const GlassMoreRow({super.key, required this.icon, required this.label, this.badge = 0, this.enabled = true, this.onTap});
+  const GlassMoreRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.badge = 0,
+    this.enabled = true,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -3050,15 +4610,26 @@ class GlassMoreRow extends StatelessWidget {
         onTap: dim ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Row(children: [
-            Icon(icon, size: 20, color: fg),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: TextStyle(fontSize: 14.5, color: fg))),
-            if (badge > 0)
-              Padding(padding: const EdgeInsets.only(left: 6), child: CountBadge(count: badge, height: 18)),
-            const SizedBox(width: 6),
-            Icon(Icons.chevron_left, size: 18, color: fg ?? Theme.of(context).hintColor),
-          ]),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: fg),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label, style: TextStyle(fontSize: 14.5, color: fg)),
+              ),
+              if (badge > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: CountBadge(count: badge, height: 18),
+                ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_left,
+                size: 18,
+                color: fg ?? Theme.of(context).hintColor,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -3071,9 +4642,11 @@ class _LensInsideClipper extends CustomClipper<Path> {
   final double radius;
   const _LensInsideClipper(this.rect, this.radius);
   @override
-  Path getClip(Size size) => Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+  Path getClip(Size size) =>
+      Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
   @override
-  bool shouldReclip(covariant _LensInsideClipper old) => old.rect != rect || old.radius != radius;
+  bool shouldReclip(covariant _LensInsideClipper old) =>
+      old.rect != rect || old.radius != radius;
 }
 
 /// عكسها: كل حاجة بره العدسة، عشان الطبقة العادية تختفي من جوه العدسة.
@@ -3084,12 +4657,16 @@ class _LensOutsideClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     final p = Path()..fillType = PathFillType.evenOdd;
-    p.addRect(Rect.fromLTWH(-size.width, -size.height, size.width * 3, size.height * 3));
+    p.addRect(
+      Rect.fromLTWH(-size.width, -size.height, size.width * 3, size.height * 3),
+    );
     p.addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
     return p;
   }
+
   @override
-  bool shouldReclip(covariant _LensOutsideClipper old) => old.rect != rect || old.radius != radius;
+  bool shouldReclip(covariant _LensOutsideClipper old) =>
+      old.rect != rect || old.radius != radius;
 }
 
 /// بلوكات بتقع وتتراكم — منقولة حرفيًا من مرجع UI Moments (MIT):
@@ -3105,13 +4682,17 @@ class StackBlocks extends StatefulWidget {
   State<StackBlocks> createState() => _StackBlocksState();
 }
 
-class _StackBlocksState extends State<StackBlocks> with SingleTickerProviderStateMixin {
+class _StackBlocksState extends State<StackBlocks>
+    with SingleTickerProviderStateMixin {
   static const _period = Duration(milliseconds: 2200);
   static const _ease = Cubic(0.5, 0.0, 0.3, 1.0);
   static const _delays = [0.0, 0.12, 0.24];
   static const _bottoms = [0.18, 0.40, 0.62];
   static const _alphas = [1.0, 0.72, 0.48];
-  late final AnimationController _c = AnimationController(vsync: this, duration: _period)..repeat();
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _period,
+  )..repeat();
 
   @override
   void dispose() {
@@ -3125,7 +4706,8 @@ class _StackBlocksState extends State<StackBlocks> with SingleTickerProviderStat
     final bw = w * 0.36, bh = h * 0.18;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-    Widget block(double dx, double dy, double sx, double sy, double op) => Transform.translate(
+    Widget block(double dx, double dy, double sx, double sy, double op) =>
+        Transform.translate(
           offset: Offset(dx, dy),
           child: Opacity(
             opacity: op.clamp(0.0, 1.0),
@@ -3133,22 +4715,28 @@ class _StackBlocksState extends State<StackBlocks> with SingleTickerProviderStat
               alignment: Alignment.center,
               transform: Matrix4.identity()..scale(sx, sy),
               child: Container(
-                width: bw, height: bh,
+                width: bw,
+                height: bh,
                 decoration: BoxDecoration(
                   color: widget.color,
-                  borderRadius: BorderRadius.all(Radius.elliptical(bw * 0.12, bh * 0.12)),
+                  borderRadius: BorderRadius.all(
+                    Radius.elliptical(bw * 0.12, bh * 0.12),
+                  ),
                 ),
               ),
             ),
           ),
         );
 
-    Widget buildBlocks(double t) => Stack(clipBehavior: Clip.none, children: [
-          for (var i = 0; i < 3; i++)
-            Positioned(
-              left: w * 0.32,
-              bottom: _bottoms[i] * h,
-              child: Builder(builder: (_) {
+    Widget buildBlocks(double t) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (var i = 0; i < 3; i++)
+          Positioned(
+            left: w * 0.32,
+            bottom: _bottoms[i] * h,
+            child: Builder(
+              builder: (_) {
                 if (still) return block(0, 0, 1, 1, _alphas[i]);
                 final p = ((t - _delays[i]) % 1.0 + 1.0) % 1.0;
                 double dx = 0, dy = 0, sx = 1, sy = 1;
@@ -3160,13 +4748,17 @@ class _StackBlocksState extends State<StackBlocks> with SingleTickerProviderStat
                   sy = 1 - 0.14 * e;
                   op = _alphas[i] * _ease.transform((p / 0.10).clamp(0.0, 1.0));
                 } else if (p <= 0.30) {
-                  final e = _ease.transform(((p - 0.22) / 0.08).clamp(0.0, 1.0));
+                  final e = _ease.transform(
+                    ((p - 0.22) / 0.08).clamp(0.0, 1.0),
+                  );
                   sx = 1.08 - 0.08 * e;
                   sy = 0.86 + 0.14 * e;
                 } else if (p <= 0.66) {
                   // ثابتة في مكانها
                 } else if (p <= 0.86) {
-                  final e = _ease.transform(((p - 0.66) / 0.20).clamp(0.0, 1.0));
+                  final e = _ease.transform(
+                    ((p - 0.66) / 0.20).clamp(0.0, 1.0),
+                  );
                   dx = 1.6 * bw * e;
                   op = _alphas[i] * (1 - e);
                 } else {
@@ -3174,13 +4766,21 @@ class _StackBlocksState extends State<StackBlocks> with SingleTickerProviderStat
                   op = 0;
                 }
                 return block(dx, dy, sx, sy, op);
-              }),
+              },
             ),
-        ]);
+          ),
+      ],
+    );
 
     return SizedBox(
-      width: w, height: h,
-      child: still ? buildBlocks(0) : AnimatedBuilder(animation: _c, builder: (context, _) => buildBlocks(_c.value)),
+      width: w,
+      height: h,
+      child: still
+          ? buildBlocks(0)
+          : AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => buildBlocks(_c.value),
+            ),
     );
   }
 }
@@ -3219,7 +4819,10 @@ class _LoadingScreenState extends State<LoadingScreen> {
       backgroundColor: Colors.transparent,
       body: Center(
         child: _show
-            ? StackBlocks(size: widget.size, color: light ? const Color(0xFF14181F) : Colors.white)
+            ? StackBlocks(
+                size: widget.size,
+                color: light ? const Color(0xFF14181F) : Colors.white,
+              )
             : const SizedBox.shrink(),
       ),
     );
@@ -3244,7 +4847,8 @@ class DownloadPill extends StatefulWidget {
   State<DownloadPill> createState() => _DownloadPillState();
 }
 
-class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMixin {
+class _DownloadPillState extends State<DownloadPill>
+    with TickerProviderStateMixin {
   String get _label => widget.label.isEmpty ? T('w_download') : widget.label;
   static const _spring = Cubic(.3, 1.45, .5, 1);
   static const _ease = Cubic(.16, 1, .3, 1);
@@ -3258,8 +4862,10 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
   Ticker? _tick;
   Duration _prev = Duration.zero;
   final _rnd = math.Random();
-  late final AnimationController _checkAnim =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
+  late final AnimationController _checkAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 350),
+  );
   Timer? _reset;
 
   @override
@@ -3275,23 +4881,36 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
       _gen++;
       _tick?.dispose();
       _tick = null;
-      setState(() { _state = 'idle'; _p = 0; });
+      setState(() {
+        _state = 'idle';
+        _p = 0;
+      });
       return;
     }
     if (_state == 'done') return;
     final gen = ++_gen;
-    setState(() { _state = 'loading'; _p = 0; _got = false; });
+    setState(() {
+      _state = 'loading';
+      _p = 0;
+      _got = false;
+    });
     _prev = Duration.zero;
     _tick?.dispose();
     _tick = createTicker(_onTick)..start();
-    widget.onDownload().then((_) {
-      if (gen == _gen) _got = true;
-    }).catchError((_) {
-      if (gen != _gen || !mounted) return;
-      _tick?.dispose();
-      _tick = null;
-      setState(() { _state = 'idle'; _p = 0; });
-    });
+    widget
+        .onDownload()
+        .then((_) {
+          if (gen == _gen) _got = true;
+        })
+        .catchError((_) {
+          if (gen != _gen || !mounted) return;
+          _tick?.dispose();
+          _tick = null;
+          setState(() {
+            _state = 'idle';
+            _p = 0;
+          });
+        });
   }
 
   void _onTick(Duration d) {
@@ -3306,13 +4925,19 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
     if (p >= 1 && _got) {
       _tick?.dispose();
       _tick = null;
-      setState(() { _p = 1; _state = 'done'; });
+      setState(() {
+        _p = 1;
+        _state = 'done';
+      });
       _checkAnim.forward(from: 0);
       _reset?.cancel();
       _reset = Timer(const Duration(milliseconds: 1700), () {
         if (!mounted) return;
         _checkAnim.value = 0;
-        setState(() { _state = 'idle'; _p = 0; });
+        setState(() {
+          _state = 'idle';
+          _p = 0;
+        });
       });
       return;
     }
@@ -3326,9 +4951,15 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
     final done = _state == 'done';
     final bg = done
         ? kMint
-        : (dark ? Colors.white.withValues(alpha: .07) : Colors.black.withValues(alpha: .05));
+        : (dark
+              ? Colors.white.withValues(alpha: .07)
+              : Colors.black.withValues(alpha: .05));
     final fg = done ? kFabInk : (dark ? Colors.white : const Color(0xFF111318));
-    final line = done ? kMint : (dark ? Colors.white.withValues(alpha: .10) : Colors.black.withValues(alpha: .08));
+    final line = done
+        ? kMint
+        : (dark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.black.withValues(alpha: .08));
     return Semantics(
       button: true,
       label: done ? T('w_file_saved') : _label,
@@ -3340,31 +4971,59 @@ class _DownloadPillState extends State<DownloadPill> with TickerProviderStateMix
           curve: _spring,
           height: _h,
           width: busy ? _busyW : _idleW,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(_h / 2), border: Border.all(color: line)),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(_h / 2),
+            border: Border.all(color: line),
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(_h / 2),
-            child: Stack(alignment: Alignment.center, children: [
-            AnimatedOpacity(
-              opacity: busy ? 0 : 1,
-              duration: const Duration(milliseconds: 200),
-              child: OverflowBox(
-                maxWidth: _idleW - 4,
-                maxHeight: _h,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.download_rounded, size: 13, color: fg),
-                  const SizedBox(width: 5),
-                  Text(_label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
-                ]),
-              ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AnimatedOpacity(
+                  opacity: busy ? 0 : 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: OverflowBox(
+                    maxWidth: _idleW - 4,
+                    maxHeight: _h,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.download_rounded, size: 13, color: fg),
+                        const SizedBox(width: 5),
+                        Text(
+                          _label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: fg,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_state == 'loading')
+                  CustomPaint(
+                    size: const Size(22, 22),
+                    painter: _RingPainter(_p, line, kMint),
+                  ),
+                if (done)
+                  AnimatedBuilder(
+                    animation: _checkAnim,
+                    builder: (_, __) => CustomPaint(
+                      size: const Size(15, 15),
+                      painter: _CheckPainter(
+                        _checkAnim.value,
+                        fg,
+                        _checkLen,
+                        _ease,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            if (_state == 'loading')
-              CustomPaint(size: const Size(22, 22), painter: _RingPainter(_p, line, kMint)),
-            if (done)
-              AnimatedBuilder(
-                animation: _checkAnim,
-                builder: (_, __) => CustomPaint(size: const Size(15, 15), painter: _CheckPainter(_checkAnim.value, fg, _checkLen, _ease)),
-              ),
-          ]),
           ),
         ),
       ),
@@ -3391,11 +5050,18 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round
       ..color = bar;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * p.clamp(0.0, 1.0), false, b);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -math.pi / 2,
+      2 * math.pi * p.clamp(0.0, 1.0),
+      false,
+      b,
+    );
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.p != p || old.bar != bar || old.track != track;
+  bool shouldRepaint(_RingPainter old) =>
+      old.p != p || old.bar != bar || old.track != track;
 }
 
 /// علامة الصح بتترسم بالتدريج (dash offset زي الريفيرنس).
@@ -3431,17 +5097,35 @@ class _CheckPainter extends CustomPainter {
 
 /// كارت الملف جوه فقاعة الرسالة: مربع الامتداد، اسم الملف، الحجم، وزرار التنزيل.
 class FileBlock extends StatelessWidget {
-  const FileBlock({super.key, required this.name, required this.bytes, required this.onDownload, this.mine = false, this.label = ''});
+  const FileBlock({
+    super.key,
+    required this.name,
+    required this.bytes,
+    required this.onDownload,
+    this.mine = false,
+    this.label = '',
+  });
   final String name;
   final num? bytes;
   final Future<void> Function() onDownload;
   final bool mine;
   final String label;
 
-  static const _docs = {'pdf': Icons.picture_as_pdf_rounded, 'doc': Icons.description_rounded, 'docx': Icons.description_rounded,
-    'xls': Icons.table_chart_rounded, 'xlsx': Icons.table_chart_rounded, 'ppt': Icons.slideshow_rounded, 'pptx': Icons.slideshow_rounded,
-    'zip': Icons.folder_zip_rounded, 'rar': Icons.folder_zip_rounded, 'mp3': Icons.audiotrack_rounded, 'wav': Icons.audiotrack_rounded,
-    'mp4': Icons.movie_rounded, 'mov': Icons.movie_rounded};
+  static const _docs = {
+    'pdf': Icons.picture_as_pdf_rounded,
+    'doc': Icons.description_rounded,
+    'docx': Icons.description_rounded,
+    'xls': Icons.table_chart_rounded,
+    'xlsx': Icons.table_chart_rounded,
+    'ppt': Icons.slideshow_rounded,
+    'pptx': Icons.slideshow_rounded,
+    'zip': Icons.folder_zip_rounded,
+    'rar': Icons.folder_zip_rounded,
+    'mp3': Icons.audiotrack_rounded,
+    'wav': Icons.audiotrack_rounded,
+    'mp4': Icons.movie_rounded,
+    'mov': Icons.movie_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -3449,43 +5133,101 @@ class FileBlock extends StatelessWidget {
     final ext = dot > 0 ? name.substring(dot + 1).toLowerCase() : '';
     final base = dot > 0 ? name.substring(0, dot) : name;
     final icon = _docs[ext];
-    final fg = mine ? Colors.white : (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87);
-    final sub = mine ? Colors.white.withValues(alpha: .75) : Theme.of(context).hintColor;
+    final fg = mine
+        ? Colors.white
+        : (Theme.of(context).brightness == Brightness.dark
+              ? Colors.white
+              : Colors.black87);
+    final sub = mine
+        ? Colors.white.withValues(alpha: .75)
+        : Theme.of(context).hintColor;
     final tint = mine ? Colors.white : kMint;
     // سطر واحد: مربع الامتداد + الاسم والحجم + زرار التنزيل جنبهم،
     // عشان البيل تبقى قد رسالة عادية تقريبًا.
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 250),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 30, height: 30,
-              decoration: BoxDecoration(color: tint.withValues(alpha: .16), borderRadius: BorderRadius.circular(9)),
-              child: Center(
-                child: icon != null
-                    ? Icon(icon, size: 15, color: tint)
-                    : Text(ext.toUpperCase(), textDirection: TextDirection.ltr,
-                        style: TextStyle(fontSize: ext.length > 3 ? 7 : 8.5, fontWeight: FontWeight.w800, color: tint, letterSpacing: .3)),
-              ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(9),
             ),
-            const SizedBox(width: 7),
-            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(base, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
-              const SizedBox(height: 1),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(child: Text(fileSizeText(bytes), maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 9.5, color: sub))),
-                if (ext.isNotEmpty) ...[
-                  Text(' · ', style: TextStyle(fontSize: 9.5, color: sub)),
-                  Text(ext.toUpperCase(), textDirection: TextDirection.ltr,
-                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: sub)),
-                ],
-              ]),
-            ])),
-            const SizedBox(width: 6),
-            // مكان الزرار ثابت بعرضه الكامل، فالاسم مايتحركش وهو بيتحوّل دايرا.
-            SizedBox(width: 78, child: Align(alignment: AlignmentDirectional.centerEnd,
-              child: DownloadPill(onDownload: onDownload, label: label))),
-          ]),
+            child: Center(
+              child: icon != null
+                  ? Icon(icon, size: 15, color: tint)
+                  : Text(
+                      ext.toUpperCase(),
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        fontSize: ext.length > 3 ? 7 : 8.5,
+                        fontWeight: FontWeight.w800,
+                        color: tint,
+                        letterSpacing: .3,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  base,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        fileSizeText(bytes),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 9.5, color: sub),
+                      ),
+                    ),
+                    if (ext.isNotEmpty) ...[
+                      Text(' · ', style: TextStyle(fontSize: 9.5, color: sub)),
+                      Text(
+                        ext.toUpperCase(),
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: sub,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          // مكان الزرار ثابت بعرضه الكامل، فالاسم مايتحركش وهو بيتحوّل دايرا.
+          SizedBox(
+            width: 78,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: DownloadPill(onDownload: onDownload, label: label),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
