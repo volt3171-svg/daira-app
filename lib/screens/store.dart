@@ -119,7 +119,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final ok = await showGlassSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      opaque: true,
       builder: (_) => _ConfirmSheet(product: product, points: _points),
     );
     if (ok != true || !mounted) return;

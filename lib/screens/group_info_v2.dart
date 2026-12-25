@@ -61,7 +61,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
     final n = await showGlassSheet<int>(
       context: c,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      opaque: true,
       builder: (_) => _AddMembersSheet(convId: widget.convId),
     );
     if (n != null && n > 0) {

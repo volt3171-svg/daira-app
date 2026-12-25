@@ -469,24 +469,50 @@ Future<T?> showGlassSheet<T>({
   ShapeBorder? shape,
 }) {
   final glass = gGlass.value;
+  // لو الشيت بيرسم خلفيته بنفسه (لون أو شكل)، هو اللي مالك السطح: مفيش زجاج
+  // تاني حواليه ولا مقبض برّه، عشان مايبقاش فيه كارت جوه كارت.
+  final ownsSurface =
+      opaque ||
+      shape != null ||
+      (backgroundColor != null && backgroundColor != Colors.transparent);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
-    // مقبض موحّد لكل الشيتس في وضع الزجاج عشان شكلها يبقى واحد.
-    showDragHandle: glass ? true : showDragHandle,
+    // المقبض بيترسم جوه الكارت بإيدينا (تحت)، مش بتاع الـframework اللي بيقع برّه.
+    showDragHandle: !ownsSurface && !glass ? showDragHandle : false,
     useSafeArea: useSafeArea,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
-    backgroundColor: glass ? Colors.transparent : backgroundColor,
-    shape: glass ? null : shape,
+    backgroundColor: ownsSurface
+        ? backgroundColor
+        : (glass ? Colors.transparent : backgroundColor),
+    shape: ownsSurface ? shape : (glass ? null : shape),
     elevation: 0,
-    // بعض الشيتس بتجيب خلفيتها بنفسها (opaque) فمابنحطلهاش زجاج تاني
-    builder: (c) => opaque
-        ? builder(c)
-        : GlassPane(
-            radius: 26,
-            child: SizedBox(width: double.infinity, child: builder(c)),
+    builder: (c) {
+      final content = builder(c);
+      if (ownsSurface || !glass) return content;
+      return GlassPane(
+        radius: 26,
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              content,
+            ],
           ),
+        ),
+      );
+    },
   );
 }
 

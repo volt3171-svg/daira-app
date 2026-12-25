@@ -2306,7 +2306,7 @@ Future<void> openGroupAssistant(BuildContext c) async {
   }
   await showGlassSheet(
     context: c,
-    backgroundColor: Colors.transparent,
+    opaque: true,
     builder: (ctx) {
       final t = Theme.of(ctx);
       return Container(

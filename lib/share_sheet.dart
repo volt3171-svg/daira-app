@@ -35,7 +35,7 @@ Future<void> showShareSheet(BuildContext context, {required String kind, require
   await showGlassSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    opaque: true,
     builder: (ctx) => _ShareSheet(link: link, msg: msg, name: name),
   );
 }
