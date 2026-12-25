@@ -39,7 +39,7 @@ class _Row extends StatelessWidget {
           _avatar(46, ch),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [Flexible(child: nameWithBadge(name, kind: kind, badge: 14, style: _t(15.5, w: FontWeight.w700)))]),
+            Row(children: [Flexible(child: nameWithBadge(name, kind: kind, style: _t(15.5, w: FontWeight.w700)))]),
             const SizedBox(height: 4),
             Text(msg, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(12.5, c: _dim)),
           ])),
@@ -71,7 +71,7 @@ Widget _chatScreen() => Container(color: _bg, child: Column(children: [
           const Icon(Icons.arrow_back_ios_new, size: 18, color: _ink),
           const SizedBox(width: 8), _avatar(34, 'أ'), const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [nameWithBadge('أحمد مصطفى', kind: 'verified', badge: 13, style: _t(15, w: FontWeight.w700))]),
+            Row(children: [nameWithBadge('أحمد مصطفى', kind: 'verified', style: _t(15, w: FontWeight.w700))]),
             Text('متصل دلوقتي', style: _t(11, c: _dim)),
           ])),
           const Icon(Icons.call, size: 19, color: _blue),
@@ -114,7 +114,7 @@ Widget _profileScreen() => Container(color: _bg, child: Column(children: [
       _avatar(96, 'ع'),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        nameWithBadge('عبدو أحمد', kind: 'verified', badge: 18, style: _t(23, w: FontWeight.w800)),
+        nameWithBadge('عبدو أحمد', kind: 'verified', style: _t(23, w: FontWeight.w800)),
       ]),
       const SizedBox(height: 6),
       Text('المحلة الكبرى · ثانوية عامة', style: _t(12.5, c: _dim)),

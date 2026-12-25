@@ -1106,14 +1106,12 @@ Widget nameWithBadge(
   String name, {
   TextStyle? style,
   String kind = '',
-  double badge = 15,
   int maxLines = 1,
   TextAlign? align,
 }) => _NameWithBadge(
   name: name,
   style: style,
   kind: kind,
-  badge: badge,
   maxLines: maxLines,
   align: align,
 );
@@ -1122,14 +1120,12 @@ class _NameWithBadge extends StatefulWidget {
   final String name;
   final TextStyle? style;
   final String kind;
-  final double badge;
   final int maxLines;
   final TextAlign? align;
   const _NameWithBadge({
     required this.name,
     this.style,
     this.kind = '',
-    this.badge = 15,
     this.maxLines = 1,
     this.align,
   });
@@ -1219,48 +1215,34 @@ class _NameWithBadgeState extends State<_NameWithBadge> {
   Widget build(BuildContext context) {
     final st = widget.style ?? const TextStyle(fontSize: 15);
     final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
+    // مقاس العلامة = مقاس خط الاسم بالظبط.
+    final fs = st.fontSize ?? 15;
     final seal = Transform.translate(
       offset: Offset(0, -_lift),
-      child: VerifiedBadge(kind: widget.kind, size: widget.badge, pad: 0),
+      child: VerifiedBadge(kind: widget.kind, size: fs, pad: 0),
     );
-    final label = Text(
-      widget.name,
-      maxLines: widget.maxLines,
-      overflow: TextOverflow.ellipsis,
-      textAlign: widget.align,
-      style: st,
+    final label = Flexible(
+      child: Text(
+        widget.name,
+        maxLines: widget.maxLines,
+        overflow: TextOverflow.ellipsis,
+        textAlign: widget.align,
+        // اتجاه نص الاسم بيتحدد من لغته، والصف نفسه RTL عشان العلامة تفضل شمال.
+        textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+        style: st,
+      ),
     );
-    // الشارة على شمال الاسم في اللغتين، والترتيب صريح مش معتمد على اتجاه الصفحة.
-    if (arabic) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        textDirection: TextDirection.rtl,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Flexible(child: label),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4),
-            child: seal,
-          ),
-        ],
-      );
-    }
     return Row(
       mainAxisSize: MainAxisSize.min,
-      textDirection: TextDirection.ltr,
+      textDirection: TextDirection.rtl,
       crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        seal,
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4),
-            child: label,
-          ),
-        ),
-      ],
+      children: [label, const SizedBox(width: 6), seal],
     );
   }
 }
+
+/// لون علامة التوثيق الموحّد.
+const Color kSealGold = Color(0xFFE2A53F);
 
 /// بادج العدّاد الموحّد: أحمر مصمت، رقم عربي أبيض، من غير أي توهج.
 /// كل عدّاد في التطبيق (شات، تاب بار، إشعارات، جروبات) بيستخدم ده.
@@ -1314,8 +1296,8 @@ class VerifiedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = kind.trim().toLowerCase();
     if (k != 'owner' && k != 'verified') return const SizedBox.shrink();
-    // أزرق التطبيق نفسه (أزرق دايرا الحرف الافتراضية) للموثّق، والدهبي للمالك.
-    final c = k == 'owner' ? const Color(0xFFE9A93B) : kBrandBlue;
+    // لون واحد للعلامة في كل الشاشات.
+    const c = kSealGold;
     return Padding(
       padding: EdgeInsetsDirectional.only(start: pad),
       child: SizedBox(

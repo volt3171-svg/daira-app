@@ -1762,7 +1762,6 @@ class Bubble extends StatelessWidget {
                           nameWithBadge(
                             m['sender_name'] ?? '',
                             kind: '${m['sender_verified'] ?? ''}',
-                            badge: 13,
                             style: TextStyle(
                               color: accentOn(context),
                               fontWeight: FontWeight.w700,

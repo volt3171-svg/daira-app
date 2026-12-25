@@ -18,7 +18,7 @@ void main() {
           child: Directionality(
             textDirection: d,
             child: Row(children: [
-              nameWithBadge(name, kind: 'verified', badge: 17,
+              nameWithBadge(name, kind: 'verified',
                   style: const TextStyle(fontFamily: kAppFont, fontFamilyFallback: kAppFallback, fontSize: 23, fontWeight: FontWeight.w800, color: Color(0xFFE9EDF3))),
             ]),
           ),

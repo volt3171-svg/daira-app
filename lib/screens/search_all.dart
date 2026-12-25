@@ -138,7 +138,7 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
             const SizedBox(width: 11),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                nameWithBadge(title, kind: kind, badge: 14, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+                nameWithBadge(title, kind: kind, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
                 if (sub != null && sub.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: Theme.of(context).hintColor)),

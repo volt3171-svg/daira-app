@@ -337,7 +337,6 @@ class _ChatsTab2State extends State<ChatsTab2> {
                     nameWithBadge(
                       name,
                       kind: '${c['verified_kind'] ?? ''}',
-                      badge: 14,
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: unread > 0

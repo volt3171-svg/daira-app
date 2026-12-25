@@ -317,7 +317,6 @@ class _ProfileHomeState extends State<ProfileHome> {
                                       child: nameWithBadge(
                                         '${me['name'] ?? ''}',
                                         kind: '${me['verified_kind'] ?? ''}',
-                                        badge: 18,
                                         style: _nameStyle,
                                       ),
                                     ),

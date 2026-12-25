@@ -72,7 +72,7 @@ Widget _panel(_Opt o) => Container(
         const SizedBox(height: 16),
         // صف الاسم زي شاشة الحساب: 23 ووزن 800 والشارة على الشمال
         Row(children: [
-          nameWithBadge('ABDO AHMED', kind: 'verified', badge: 17,
+          nameWithBadge('ABDO AHMED', kind: 'verified',
               style: _st(o, 23, FontWeight.w800).copyWith(color: _ink)),
         ]),
         const SizedBox(height: 16),
