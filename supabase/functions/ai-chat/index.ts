@@ -546,7 +546,7 @@ function gradeLabel(g: number): string {
     db.rpc("ai_history", { p_user: uid, p_conv: askedConv }),
     db.rpc("curriculum_for", { p_text: rawText }),
     db.rpc("books_for", { p_text: rawText, p_limit: 5 }),
-    db.rpc("ai_my_profile"),
+    userClient.rpc("ai_my_profile"),
     db.rpc("ai_kb_full"),
     needLive ? db.rpc("ai_app_data", { p_user: uid }) : Promise.resolve({ data: "" } as any),
   ]);

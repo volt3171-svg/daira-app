@@ -225,6 +225,7 @@ class _AiScreenState extends State<AiScreen> {
     _streamClient = http.Client();
     final r = await s.api.aiSendStream(
       conversationId: convId, message: text, attachments: files, client: _streamClient, memory: mem.block(),
+      isStopped: () => _stopped,
       onDelta: (d) {
         if (!mounted) return;
         final first = streamed.isEmpty;

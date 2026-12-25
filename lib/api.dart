@@ -778,6 +778,7 @@ class Api {
     http.Client? client,
     String? memory,
     void Function(String delta)? onDelta,
+    bool Function()? isStopped,
   }) async {
     final token = sb.auth.currentSession?.accessToken;
     if (token == null) return {'ok': false, 'error': 'unauthorized'};
@@ -856,9 +857,12 @@ class Api {
         return {...f, 'answer': (sent is String && sent.trim().isNotEmpty) ? sent : text};
       } catch (e) {
         c.close();
-        if (client != null) return {'ok': false, 'error': 'stopped'};
-        if (attempt == 1) return {'ok': false, 'error': '$e'};
-        await Future<void>.delayed(const Duration(milliseconds: 900));
+        // قطع الاتصال مش وقف من المستخدم: لو هو اللي وقف الشاشة بتعرف، غير كده
+        // الرسالة لازم تظهر «مفيش اتصال» وتاخد محاولة تانية قبل ما تضيع.
+        if (isStopped?.call() == true) return {'ok': false, 'error': 'stopped'};
+        if (attempt == 1) return {'ok': false, 'error': 'network'};
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        client = null; // المحاولة التانية بـ client جديد، لأن القديم اتقفل
       }
     }
     return {'ok': false, 'error': 'network'};
