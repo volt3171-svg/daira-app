@@ -1832,6 +1832,90 @@ class DairaDialog extends StatelessWidget {
   }
 }
 
+/// عنوان شيت دايرة: أيقونة دهبي + عنوان.
+class DairaSheetHead extends StatelessWidget {
+  const DairaSheetHead({super.key, required this.icon, required this.title});
+  final IconData icon;
+  final String title;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+    child: Row(
+      children: [
+        Icon(icon, size: 17, color: accentOn(context)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// صف موحّد في شيتات دايرة: أيقونة، عنوان، وأيقونة في الآخر لو محتاج.
+class DairaSheetRow extends StatelessWidget {
+  const DairaSheetRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.danger = false,
+    this.trailing,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool danger;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = danger ? kDanger : inkOn(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: onTap,
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: (dark ? Colors.white : Colors.black).withValues(
+              alpha: dark ? .06 : .04,
+            ),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: danger ? kDanger : accentOn(context)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// يفتح DairaDialog ويرجّع true لو اتضغط الزرار الأساسي.
 Future<bool> dairaAsk(
   BuildContext c,
