@@ -32,7 +32,10 @@ class PersonRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: Avatar(photo: user['photo'], name: '${user['name'] ?? ''}', size: 44),
+        leading: Hero(
+          tag: 'u-${user['id']}',
+          child: Avatar(photo: user['photo'], name: '${user['name'] ?? ''}', size: 44),
+        ),
         title: nameWithBadge('${user['name'] ?? ''}', kind: '${user['verified_kind'] ?? ''}',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
         subtitle: line.isEmpty

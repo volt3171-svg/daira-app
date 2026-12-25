@@ -328,7 +328,7 @@ class _ChatsTab2State extends State<ChatsTab2> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(
             children: [
-              avatar,
+              Hero(tag: 'cv-${c['id']}', child: avatar),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -200,11 +200,14 @@ class _GroupsTabState extends State<GroupsTab> {
                       final g = groups[i];
                       return Card(
                         child: ListTile(
-                          leading: GroupAvatar(
-                            photo: g['photo'],
-                            kind: g['kind'],
-                            name: '${g['name'] ?? ''}',
-                            size: 50,
+                          leading: Hero(
+                            tag: 'g-${g['id']}',
+                            child: GroupAvatar(
+                              photo: g['photo'],
+                              kind: g['kind'],
+                              name: '${g['name'] ?? ''}',
+                              size: 50,
+                            ),
                           ),
                           title: Text(
                             g['name'],
@@ -281,11 +284,14 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Center(
-            child: GroupAvatar(
-              photo: g!['photo'],
-              kind: g!['kind'],
-              name: '${g!['name'] ?? ''}',
-              size: 84,
+            child: Hero(
+              tag: 'g-${g!['id']}',
+              child: GroupAvatar(
+                photo: g!['photo'],
+                kind: g!['kind'],
+                name: '${g!['name'] ?? ''}',
+                size: 84,
+              ),
             ),
           ),
           const SizedBox(height: 12),

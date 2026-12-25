@@ -158,9 +158,19 @@ Color cardColorOf(BuildContext c) => gGlass.value
     : (Theme.of(c).brightness == Brightness.dark ? kCardDark : Colors.white);
 
 /// كل صفحة بتترسم فوق خلفية التطبيق، ونفس حركة الانتقال الأصلية من غير أي تغيير.
+/// انتقال الصفحات في التطبيق كله:
+/// العنصر المشترك (Hero) بيطير لوحده، والباقي انزلاق خفيف + تلاشي بنفس التوقيت،
+/// والصفحة اللي تحت بتفضل ثابتة (مفيش حركة على البار السفلي ولا على اللي ورا).
 class _BgTransition extends PageTransitionsBuilder {
   final PageTransitionsBuilder base;
   const _BgTransition(this.base);
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 300);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
+
   @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
@@ -168,13 +178,27 @@ class _BgTransition extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => base.buildTransitions<T>(
-    route,
-    context,
-    animation,
-    secondaryAnimation,
-    AppBackground(soften: route.isFirst ? 0 : kBgSoften, child: child),
-  );
+  ) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return AppBackground(
+      soften: route.isFirst ? 0 : kBgSoften,
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(rtl ? -0.05 : 0.05, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 PageTransitionsTheme _bgTransitions() {

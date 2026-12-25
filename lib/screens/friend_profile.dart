@@ -111,7 +111,7 @@ class FriendProfileView extends StatelessWidget {
   List<Widget> _tidy(BuildContext context) {
     final t = Theme.of(context);
     return [
-      Center(child: DairaAvatar(photo: u['photo'], name: name, size: 84)),
+      Center(child: Hero(tag: 'u-${u['id']}', child: DairaAvatar(photo: u['photo'], name: name, size: 84))),
       const SizedBox(height: 12),
       Center(child: nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', align: TextAlign.center,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
@@ -171,7 +171,7 @@ class FriendProfileView extends StatelessWidget {
         decoration: glassCardDecoration(context, 22),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            DairaAvatar(photo: u['photo'], name: name, size: 64),
+            Hero(tag: 'u-${u['id']}', child: DairaAvatar(photo: u['photo'], name: name, size: 64)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -224,7 +224,7 @@ class FriendProfileView extends StatelessWidget {
         ),
         child: Column(children: [
           Row(children: [
-            DairaAvatar(photo: u['photo'], name: name, size: 72),
+            Hero(tag: 'u-${u['id']}', child: DairaAvatar(photo: u['photo'], name: name, size: 72)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -408,7 +408,7 @@ class FriendProfileView extends StatelessWidget {
     ];
     return [
       const SizedBox(height: 10),
-      Center(child: DairaAvatar(photo: u['photo'], name: name, size: 92)),
+      Center(child: Hero(tag: 'u-${u['id']}', child: DairaAvatar(photo: u['photo'], name: name, size: 92))),
       const SizedBox(height: 16),
       Center(child: nameWithBadge(name, kind: '${u['verified_kind'] ?? ''}', align: TextAlign.center,
           style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800))),

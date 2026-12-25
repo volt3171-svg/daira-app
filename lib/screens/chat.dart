@@ -855,14 +855,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
           child: Row(
             children: [
-              isGroup
-                  ? GroupAvatar(
-                      photo: c['photo'],
-                      kind: c['kind'],
-                      name: c['name'] ?? '',
-                      size: 40,
-                    )
-                  : Avatar(photo: c['photo'], name: c['name'] ?? '', size: 40),
+              Hero(
+                tag: 'cv-${c['id']}',
+                child: isGroup
+                    ? GroupAvatar(
+                        photo: c['photo'],
+                        kind: c['kind'],
+                        name: c['name'] ?? '',
+                        size: 40,
+                      )
+                    : Avatar(photo: c['photo'], name: c['name'] ?? '', size: 40),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

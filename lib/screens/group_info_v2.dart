@@ -308,7 +308,9 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
         children: [
           Center(
-            child: SizedBox(
+            child: Hero(
+              tag: 'g-${widget.convId}',
+              child: SizedBox(
               width: 116,
               height: 116,
               child: Stack(
@@ -362,6 +364,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                       ),
                     ),
                 ],
+              ),
               ),
             ),
           ),
