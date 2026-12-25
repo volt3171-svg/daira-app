@@ -372,7 +372,10 @@ BoxDecoration glassCardDecoration(
 class GlassPane extends StatelessWidget {
   final Widget child;
   final double radius;
-  const GlassPane({super.key, required this.child, this.radius = 22});
+
+  /// تعبئة أقوى شوية لما الزجاج محتاج يبان كارت (زي الحوارات).
+  final double? fill;
+  const GlassPane({super.key, required this.child, this.radius = 22, this.fill});
 
   @override
   Widget build(BuildContext context) {
@@ -391,7 +394,7 @@ class GlassPane extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(
-                  alpha: light ? 0.82 : GlassStyle.fill,
+                  alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
                 ),
               ),
               child: CustomPaint(
@@ -415,7 +418,40 @@ Future<T?> showGlassDialog<T>({
   return showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    builder: (c) => GlassPane(child: builder(c)),
+    builder: (c) => Dialog(
+      // الحوار بيتقاس على محتواه ويتوسّط الشاشة (من غير Dialog الـroute بيدي
+      // مقاسات الشاشة كلها فالكارت بيتمدد ويبقى مفيش شكل كارت خالص).
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      // Material بيورّث ستايل نص سليم؛ من غيره النص بيورث ستايل الـOverlay
+      // الافتراضي اللي جواه TextDecoration.underline (الخط الدهبي اللي كان تحت العنوان).
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Material(
+          type: MaterialType.transparency,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: Theme.of(c).brightness == Brightness.dark
+                        ? .5
+                        : .16,
+                  ),
+                  blurRadius: 34,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: GlassPane(radius: 22, fill: .10, child: builder(c)),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

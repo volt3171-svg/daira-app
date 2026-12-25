@@ -1755,6 +1755,8 @@ class DairaDialog extends StatelessWidget {
               shape: btn,
               foregroundColor: fg,
               textStyle: const TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
               ),
@@ -1776,13 +1778,18 @@ class DairaDialog extends StatelessWidget {
                   ? const BorderSide(color: Color(0xFFCDD3DB))
                   : BorderSide.none),
         shape: btn,
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(
+          fontFamily: kAppFont,
+          fontFamilyFallback: kAppFallback,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       child: Text(confirmLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1799,14 +1806,14 @@ class DairaDialog extends StatelessWidget {
           ),
           if (body != null && body!.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 7),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 body!,
                 textAlign: TextAlign.start,
                 style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.75,
-                  color: t.hintColor,
+                  fontSize: 13,
+                  height: 1.6,
+                  color: fg.withValues(alpha: .66),
                 ),
               ),
             ),
@@ -1818,7 +1825,7 @@ class DairaDialog extends StatelessWidget {
                 child: SingleChildScrollView(child: child!),
               ),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Row(
             children: [
               if (cancel != null) Expanded(child: cancel),
