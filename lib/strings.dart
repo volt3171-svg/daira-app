@@ -715,7 +715,7 @@ const _ar = {
   'link_copied': 'اتنسخ رابط الدعوة',
   'book_pitch': 'احجز كورة',
   'save_word': 'احفظ',
-  'invite_friends': 'ادعو صحابك',
+  'invite_friends': 'دعوة أصحابك',
   'ask_daira_assistant': 'اسأل مساعد دايرا',
   'group_name_2': 'اسم الجروب',
   'your_name': 'اسمك',

@@ -556,15 +556,22 @@ class _ProfileHomeState extends State<ProfileHome> {
     );
   }
 
-  Widget _btnBody(IconData icon, String label, Color color) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 6),
-        Text(label, maxLines: 1, style: _btnStyle.copyWith(color: color)),
-      ],
+  Widget _btnBody(IconData icon, String label, Color color) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            maxLines: 1,
+            style: _btnStyle.copyWith(color: color, fontSize: 13.5),
+          ),
+        ],
+      ),
     ),
   );
 
