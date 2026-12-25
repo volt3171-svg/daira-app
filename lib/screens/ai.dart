@@ -841,8 +841,11 @@ class _AiScreenState extends State<AiScreen> {
                                   ),
                                 ),
                               ),
-                              // صف الوقت والنسخ: بيظهر دايمًا، حتى للرسايل الجديدة اللي لسه معندهاش وقت من السيرفر.
-                              if (lastOfGroup &&
+                              // صف الوقت والنسخ تحت ردود المساعد بس.
+                              // رسايل المستخدم في شات المساعد من غير سطر تحت خالص،
+                              // فالرسالة بتقرب من اللي بعدها بالمسافة الطبيعية.
+                              if (!mine &&
+                                  lastOfGroup &&
                                   (when != null || body.trim().isNotEmpty))
                                 Padding(
                                   padding: const EdgeInsets.only(
