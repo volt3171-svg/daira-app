@@ -833,7 +833,8 @@ const _ar = {
   'group_closed': 'جروب مقفول',
   'app_things': 'حاجات جوه التطبيق',
   'delete_account': 'حذف الحساب',
-  'delete_account_q': 'حذف الحساب نهائي؟ كل حاجة هتتمسح ومش هترجع.',
+  'delete_account_q': 'حذف الحساب نهائي؟',
+  'delete_account_body': 'كل حاجة هتتمسح ومش هترجع.',
   'leave_group': 'خروج من الجروب',
   'pitch_discounts': 'خصومات في منشآت وأماكن',
   'week_plan': 'خطة الأسبوع',
@@ -2055,8 +2056,9 @@ const _en = {
   'group_closed': 'Closed group',
   'app_things': 'Things inside the app',
   'delete_account': 'Delete account',
-  'delete_account_q':
-      'Delete the account for good? Everything is erased and cannot come back.',
+  'delete_account_q': 'Delete the account for good?',
+  'delete_account_body':
+      'Everything is erased and cannot come back.',
   'leave_group': 'Leave group',
   'pitch_discounts': 'Discounts at places',
   'week_plan': 'Week plan',

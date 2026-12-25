@@ -311,6 +311,7 @@ class SettingsV2 extends StatelessWidget {
                 context,
                 s,
                 T('delete_account_q'),
+                body: T('delete_account_body'),
                 okLabel: T('delete_account'),
                 danger: true,
               ))
