@@ -1116,7 +1116,7 @@ Widget nameWithBadge(
   align: align,
 );
 
-class _NameWithBadge extends StatefulWidget {
+class _NameWithBadge extends StatelessWidget {
   final String name;
   final TextStyle? style;
   final String kind;
@@ -1131,112 +1131,32 @@ class _NameWithBadge extends StatefulWidget {
   });
 
   @override
-  State<_NameWithBadge> createState() => _NameWithBadgeState();
-}
-
-class _NameWithBadgeState extends State<_NameWithBadge> {
-  double _lift = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    // القياس بيحصل بعد أول رسم وبعد تحميل الخطوط، لأن على الويب الخط بيوصل متأخر.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _measure();
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (mounted) _measure();
-      });
-    });
-  }
-
-  /// بيقيس مركز الحبر الحقيقي للنص اللي اترسم فعلًا (مش مركز السطر النظري)
-  /// وبيحرّك الشارة عليه. شغال مع أي خط وأي وزن وأي لغة من غير أرقام ثابتة.
-  Future<void> _measure() async {
-    final base = widget.style ?? const TextStyle(fontSize: 15);
-    final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
-    final st = arabic
-        ? base.copyWith(fontFamily: kArFont, fontFamilyFallback: kAppFallback)
-        : base;
-    final dir = arabic ? TextDirection.rtl : TextDirection.ltr;
-    final tp = TextPainter(
-      text: TextSpan(text: widget.name, style: st),
-      textDirection: dir,
-      maxLines: widget.maxLines,
-      textAlign: widget.align ?? TextAlign.start,
-    )..layout();
-    if (arabic) {
-      // العربي متظبط ومقبول من ٢١٣ بنفس الطريقة دي — مش بنغيّره.
-      final lm = tp.computeLineMetrics();
-      if (lm.isEmpty) return;
-      final m = lm.first;
-      final lift = m.height / 2 - (m.baseline - m.ascent / 2);
-      if (mounted && (lift - _lift).abs() > 0.05) setState(() => _lift = lift);
-      return;
-    }
-    final w = tp.width.ceil() + 4, h = tp.height.ceil() + 4;
-    if (w <= 4 || h <= 4) return;
-    final rec = ui.PictureRecorder();
-    final canvas = Canvas(rec);
-    tp.paint(canvas, const Offset(2, 2));
-    final pic = rec.endRecording();
-    ui.Image? img;
-    try {
-      img = pic.toImageSync(w, h);
-      final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
-      if (bd == null) return;
-      final bytes = bd.buffer.asUint8List();
-      // مركز الحبر بالوزن (centroid) مش من أول وأخر بكسل: نقطة أو همزة فوق
-      // الحرف ما تسحبش الشارة لفوق. ده بيقيس الجسم الحقيقي للنص.
-      double sum = 0, wsum = 0;
-      for (var y = 0; y < h; y++) {
-        for (var x = 0; x < w; x++) {
-          final a = bytes[(y * w + x) * 4 + 3];
-          if (a > 24) {
-            sum += y * a;
-            wsum += a;
-          }
-        }
-      }
-      if (wsum <= 0) return;
-      final inkCenter = sum / wsum;
-      final lineCenter = tp.height / 2 + 2;
-      final lift = lineCenter - inkCenter;
-      if (mounted && (lift - _lift).abs() > 0.05) setState(() => _lift = lift);
-    } catch (_) {
-      // لو الرسم النقطي مش متاح، نسيب الشارة على مركز السطر
-    } finally {
-      img?.dispose();
-      pic.dispose();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final st = widget.style ?? const TextStyle(fontSize: 15);
-    final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(widget.name);
-    // مقاس العلامة = مقاس خط الاسم بالظبط.
+    final base = style ?? const TextStyle(fontSize: 15);
+    // ارتفاع سطر ثابت للاتنين عربي وإنجليزي، فمحاذاة المركز تطلع من الـlayout
+    // نفسه من غير أي إزاحة محسوبة.
+    final st = base.height == null ? base.copyWith(height: 1.4) : base;
     final fs = st.fontSize ?? 15;
-    final seal = Transform.translate(
-      offset: Offset(0, -_lift),
-      child: VerifiedBadge(kind: widget.kind, size: fs, pad: 0),
-    );
-    final label = Flexible(
-      child: Text(
-        widget.name,
-        maxLines: widget.maxLines,
-        overflow: TextOverflow.ellipsis,
-        textAlign: widget.align,
-        // اتجاه نص الاسم بيتحدد من لغته، والصف نفسه RTL عشان العلامة تفضل شمال.
-        textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
-        style: st,
-      ),
-    );
+    final arabic = RegExp(r'[\u0600-\u06FF]').hasMatch(name);
     return Row(
       mainAxisSize: MainAxisSize.min,
+      // صف RTL دايماً: الاسم يمين والعلامة على شماله في اللغتين.
       textDirection: TextDirection.rtl,
       crossAxisAlignment: CrossAxisAlignment.center,
-      children: [label, const SizedBox(width: 6), seal],
+      children: [
+        Flexible(
+          child: Text(
+            name,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            textAlign: align,
+            textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+            style: st,
+          ),
+        ),
+        const SizedBox(width: 6),
+        VerifiedBadge(kind: kind, size: fs, pad: 0),
+      ],
     );
   }
 }
