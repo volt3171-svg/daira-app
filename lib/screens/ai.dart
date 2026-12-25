@@ -12,18 +12,28 @@ import '../strings.dart';
 import '../glass_theme.dart';
 
 /// Minimal markdown: bold, italic, code, bullets and numbered lines. Nothing renders as raw asterisks.
+/// الأرقام والأسماء اللاتينية جوّه العربي بتقلب النقطة والأقواس (‎.html‎ تطلع html.
+/// و‎TextEdit.‎ تطلع .TextEdit)، فبنعزل كل مقطع لاتيني أو رقمي بحرفي LRI و PDI
+/// عشان يفضل مرسوم زي ما هو مهما كانت لغة اللي حواليه.
+String _bidiIsolate(String s) => s.replaceAllMapped(
+  RegExp(r'\.?[A-Za-z0-9][A-Za-z0-9._\-/:+@#]*'),
+  (m) => '\u2066${m[0]}\u2069',
+);
+
 List<TextSpan> _inline(String s, TextStyle base) {
   final out = <TextSpan>[];
   final re = RegExp(r'\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|`(.+?)`');
   var i = 0;
   for (final m in re.allMatches(s)) {
-    if (m.start > i) out.add(TextSpan(text: s.substring(i, m.start)));
+    if (m.start > i) {
+      out.add(TextSpan(text: _bidiIsolate(s.substring(i, m.start))));
+    }
     final bold = m.group(1) ?? m.group(2);
     final ital = m.group(3) ?? m.group(4);
     final code = m.group(5);
     out.add(
       TextSpan(
-        text: bold ?? ital ?? code ?? '',
+        text: _bidiIsolate(bold ?? ital ?? code ?? ''),
         style: base.copyWith(
           fontWeight: bold != null ? FontWeight.w800 : null,
           fontStyle: ital != null ? FontStyle.italic : null,
@@ -33,7 +43,7 @@ List<TextSpan> _inline(String s, TextStyle base) {
     );
     i = m.end;
   }
-  if (i < s.length) out.add(TextSpan(text: s.substring(i)));
+  if (i < s.length) out.add(TextSpan(text: _bidiIsolate(s.substring(i))));
   return out;
 }
 
@@ -81,7 +91,7 @@ Widget _markdown(String raw, TextStyle style) {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${num.group(1)}.  ',
+                '\u2066${num.group(1)}.\u2069  ',
                 style: style.copyWith(fontWeight: FontWeight.w800),
               ),
               Expanded(
@@ -337,6 +347,7 @@ class _AiScreenState extends State<AiScreen> {
       attachments: files,
       client: _streamClient,
       memory: mem.block(),
+      isStopped: () => _stopped,
       onDelta: (d) {
         if (!mounted) return;
         final first = streamed.isEmpty;
