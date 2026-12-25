@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../moments.dart';
 import '../ai_memory.dart';
 import 'ai_persona.dart';
 import 'chat.dart' show ChatWallpaper;
@@ -135,32 +137,54 @@ Widget _markdown(String raw, TextStyle style) {
   );
 }
 
-/// زر صغير لنسخ نص الرسالة كامل.
-Widget _copyBtn(BuildContext context, AppState s, String body) => InkWell(
-  borderRadius: BorderRadius.circular(99),
-  onTap: () async {
-    await Clipboard.setData(ClipboardData(text: body.trim()));
-    if (context.mounted) toast(context, s.t('copied'), kind: ToastKind.done);
-  },
-  child: Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.copy_rounded, size: 12, color: Theme.of(context).hintColor),
-        const SizedBox(width: 3),
-        Text(
-          s.t('copy'),
-          style: TextStyle(
-            fontSize: 10.5,
-            height: 1.2,
-            color: Theme.of(context).hintColor,
-          ),
+/// زر صغير لنسخ نص الرسالة: الأيقونة بتتحول لعلامة صح والنص لـ«تم النسخ» ١٦٠٠ مللي.
+class _CopyChip extends StatefulWidget {
+  final String body;
+  const _CopyChip({required this.body});
+  @override
+  State<_CopyChip> createState() => _CopyChipState();
+}
+
+class _CopyChipState extends State<_CopyChip> {
+  bool _done = false;
+  Timer? _t;
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final col = Theme.of(context).hintColor;
+    return InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: widget.body.trim()));
+        if (!mounted) return;
+        setState(() => _done = true);
+        _t?.cancel();
+        _t = Timer(const Duration(milliseconds: 1600), () {
+          if (mounted) setState(() => _done = false);
+        });
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+        child: CopyMorph(
+          done: _done,
+          label: s.t('copy'),
+          doneLabel: s.t('copied'),
+          iconSize: 12,
+          color: col,
+          style: TextStyle(fontSize: 10.5, height: 1.2, color: col),
         ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
+  }
+}
+
 
 /// Study assistant. The app only ever calls the ai-chat function; no key and no provider name lives here.
 class AiScreen extends StatefulWidget {
@@ -860,7 +884,7 @@ class _AiScreenState extends State<AiScreen> {
                                           !err &&
                                           body.trim().isNotEmpty &&
                                           !(busy && i == 0)) ...[
-                                        _copyBtn(context, s, body),
+                                        _CopyChip(body: body),
                                         if (when != null)
                                           const SizedBox(width: 6),
                                       ],
@@ -886,7 +910,7 @@ class _AiScreenState extends State<AiScreen> {
                                         if (body.trim().isNotEmpty) ...[
                                           if (when != null)
                                             const SizedBox(width: 6),
-                                          _copyBtn(context, s, body),
+                                          _CopyChip(body: body),
                                         ],
                                       ],
                                     ],

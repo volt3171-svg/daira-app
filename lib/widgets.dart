@@ -3301,7 +3301,7 @@ class _BlockWaitState extends State<BlockWait> {
       child: AnimatedOpacity(
         opacity: _show ? 1 : 0,
         duration: const Duration(milliseconds: 180),
-        child: StackBlocks(size: widget.size, color: col),
+        child: DairaRing(size: widget.size, color: col),
       ),
     );
   }
@@ -4662,6 +4662,91 @@ class _LensOutsideClipper extends CustomClipper<Path> {
 /// (بيضاوي: ١٢٪ من العرض أفقيًا و١٢٪ من الارتفاع رأسيًا)، والحرف السفلي على
 /// ١٨٪ و٤٠٪ و٦٢٪. التاني والتالت بشفافية ٧٢٪ و٤٨٪. الدورة ٢٢٠٠ مللي،
 /// تأخير ٠٪ و١٢٪ و٢٤٪، والإيزينج cubic-bezier(.5, 0, .3, 1).
+/// لودر دايرة: مسار ثابت + قوس بيلف من غير نسبة تقدّم (indeterminate).
+/// هندسة UI Moments «Download Ring»: بوكس ٣٢، نصف قطر ١٣، ستريك ٣، أطراف مدورة،
+/// والقوس بيبدأ من فوق. اللفّة والطول بيتنفسوا مع بعض فمفيش لحظة القوس بيقف فيها،
+/// والدورة ١.٢ ثانية بتلف على نفسها من غير قطع.
+class DairaRing extends StatefulWidget {
+  final double size;
+  final Color color;
+  const DairaRing({super.key, this.size = 34, this.color = Colors.white});
+  @override
+  State<DairaRing> createState() => _DairaRingState();
+}
+
+class _DairaRingState extends State<DairaRing>
+    with SingleTickerProviderStateMixin {
+  static const _period = Duration(milliseconds: 1200);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _period,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => CustomPaint(
+          painter: DairaRingPainter(
+            t: still ? 0.25 : _c.value,
+            color: widget.color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// رسم الحلقة. t من ٠ لـ١ = دورة كاملة، وبترجع لنفس الشكل عند ١.
+class DairaRingPainter extends CustomPainter {
+  final double t;
+  final Color color;
+  DairaRingPainter({required this.t, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final stroke = s * 3 / 32;
+    final r = s * 13 / 32 - stroke / 2;
+    final ctr = size.center(Offset.zero);
+    canvas.drawCircle(
+      ctr,
+      r,
+      Paint()
+        ..color = color.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke,
+    );
+    final turn = 2 * math.pi * (t + 0.12 * math.sin(2 * math.pi * t));
+    final sweep =
+        2 * math.pi * (0.26 + 0.30 * (0.5 - 0.5 * math.cos(2 * math.pi * t)));
+    canvas.drawArc(
+      Rect.fromCircle(center: ctr, radius: r),
+      -math.pi / 2 + turn,
+      sweep,
+      false,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(DairaRingPainter o) => o.t != t || o.color != color;
+}
+
 class StackBlocks extends StatefulWidget {
   final double size;
   final Color color;

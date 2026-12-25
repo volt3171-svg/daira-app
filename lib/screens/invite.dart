@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../share_sheet.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../moments.dart';
 
 /// Every member has a personal invite code with a small number of uses.
 class InviteScreen extends StatefulWidget {
@@ -72,9 +74,7 @@ class _InviteScreenState extends State<InviteScreen> {
                     style: const TextStyle(fontSize: 12, color: kPink, fontWeight: FontWeight.w700))),
                 const SizedBox(height: 14),
                 Row(children: [
-                  Expanded(child: FilledButton.tonal(onPressed: code.isEmpty ? null : () => _copy(code),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.copy_rounded, size: 18), const SizedBox(width: 6), Flexible(child: Text(s.t('invite_copy'), maxLines: 1, overflow: TextOverflow.ellipsis))]))),
+                  Expanded(child: _InviteCopyButton(code: code, onCopy: _copy)),
                   const SizedBox(width: 10),
                   Expanded(child: FilledButton(onPressed: code.isEmpty ? null : () => _share(code),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -105,6 +105,53 @@ class _InviteScreenState extends State<InviteScreen> {
                   ])),
               ]))),
             ])),
+    );
+  }
+}
+
+
+/// زرار نسخ كود الدعوة: الأيقونة بتبدأ كليب وبتتحول لعلامة صح، والنص لـ«تم النسخ» ١٦٠٠ مللي.
+class _InviteCopyButton extends StatefulWidget {
+  final String code;
+  final Future<void> Function(String) onCopy;
+  const _InviteCopyButton({required this.code, required this.onCopy});
+  @override
+  State<_InviteCopyButton> createState() => _InviteCopyButtonState();
+}
+
+class _InviteCopyButtonState extends State<_InviteCopyButton> {
+  bool _done = false;
+  Timer? _t;
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    return FilledButton.tonal(
+      onPressed: widget.code.isEmpty
+          ? null
+          : () async {
+              await widget.onCopy(widget.code);
+              if (!mounted) return;
+              setState(() => _done = true);
+              _t?.cancel();
+              _t = Timer(const Duration(milliseconds: 1600), () {
+                if (mounted) setState(() => _done = false);
+              });
+            },
+      child: CopyMorph(
+        done: _done,
+        label: s.t('invite_copy'),
+        doneLabel: s.t('copied'),
+        iconSize: 18,
+        color: DefaultTextStyle.of(context).style.color,
+        style: DefaultTextStyle.of(context).style.copyWith(fontSize: 14),
+      ),
     );
   }
 }

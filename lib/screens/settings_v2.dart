@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../strings.dart';
 import '../ink_switch.dart';
+import '../moments.dart';
 
 /// الإعدادات: الإشعارات، ساعات الهدوء، الظهور في الترتيب، اللغة، المحظورين، تواصل معنا.
 class SettingsV2 extends StatelessWidget {
@@ -52,7 +53,7 @@ class SettingsV2 extends StatelessWidget {
       await s.setSetting(key, enabled);
     }
 
-    Widget toggle(String key, String title, String sub) => Column(
+    Widget toggle(String key, String title, String sub, {bool bell = false}) => Column(
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 14, 12),
@@ -77,11 +78,17 @@ class SettingsV2 extends StatelessWidget {
                   ],
                 ),
               ),
-              InkSwitch(
-                scale: kInkSwitchRowScale,
-                value: on(key),
-                onChanged: (v) => setToggle(key, v),
-              ),
+              if (bell)
+                BellToggle(
+                  on: on(key),
+                  onTap: () => setToggle(key, !on(key)),
+                )
+              else
+                InkSwitch(
+                  scale: kInkSwitchRowScale,
+                  value: on(key),
+                  onChanged: (v) => setToggle(key, v),
+                ),
             ],
           ),
         ),
@@ -185,7 +192,7 @@ class SettingsV2 extends StatelessWidget {
           GlassGroup(
             child: Column(
               children: [
-                toggle('notif_enabled', T('notif_title'), T('notif_sub')),
+                toggle('notif_enabled', T('notif_title'), T('notif_sub'), bell: true),
                 if (kIsWeb) const WebPushTile(),
                 if (push != null &&
                     PushService.supported &&

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../moments.dart';
 import '../maps_link.dart';
 import '../share_sheet.dart';
 import '../strings.dart';
@@ -680,15 +681,19 @@ class _SpotScreenState extends State<SpotScreen> {
               name: LField(v, 'name'),
             ),
           ),
-          IconButton(
-            onPressed: busy ? null : _fav,
-            icon: Icon(
-              v['my_fav'] == true
-                  ? Icons.bookmark_rounded
-                  : Icons.bookmark_border_rounded,
-              color: v['my_fav'] == true ? kPink : null,
+          Tooltip(
+            message: s.t(v['my_fav'] == true ? 'remove_fav' : 'add_fav'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: LikeBurst(
+                liked: v['my_fav'] == true,
+                size: 42,
+                color: kPink,
+                onTap: () {
+                  if (!busy) _fav();
+                },
+              ),
             ),
-            tooltip: s.t(v['my_fav'] == true ? 'remove_fav' : 'add_fav'),
           ),
         ],
       ),

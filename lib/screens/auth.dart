@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../moments.dart';
 import '../strings.dart';
 import '../rules_consent.dart';
 import '../google_button.dart';
@@ -591,6 +592,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool busy = false;
   String? err;
   String? token;
+  bool codeErr = false;
 
   @override
   void dispose() {
@@ -633,13 +635,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _verify() async {
     final s = context.read<AppState>();
     if (code.text.trim().length < 4) return;
-    setState(() { busy = true; err = null; });
+    setState(() { busy = true; err = null; codeErr = false; });
     final r = await s.api.pwReset('verify', {'identifier': id.text.trim(), 'code': code.text.trim()});
     if (!mounted) return;
     setState(() {
       busy = false;
       final tk = '${r['token'] ?? ''}';
-      if (r['ok'] == true && tk.isNotEmpty) { token = tk; step = 2; } else { err = _msg('${r['reason']}'); }
+      if (r['ok'] == true && tk.isNotEmpty) { token = tk; step = 2; codeErr = false; }
+      else { err = _msg('${r['reason']}'); codeErr = true; }
     });
   }
 
@@ -688,7 +691,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ],
         if (step == 1) ...[
-          _field(code, s.t('code_label'), kind: TextInputType.number),
+          Text(s.t('code_label'), style: TextStyle(fontSize: 13, color: t.hintColor)),
+          const SizedBox(height: 10),
+          CodeBoxes(
+            controller: code,
+            error: codeErr,
+            onFilled: busy ? null : _verify,
+          ),
+          const SizedBox(height: 16),
           FilledButton(
             onPressed: busy ? null : _verify,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
