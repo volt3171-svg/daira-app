@@ -179,8 +179,9 @@ class _ProfileHomeState extends State<ProfileHome> {
         builder: (c, box) {
           final fixed =
               headerH + 52 + 16 + infoH + 16 + 72 + 16 + 48 + 16 + 48 + 16;
+          // آخر كارت لازم يخلص فوق البار العايم بمسافة، فبنحسب الفاضي بالظبط.
           final cardH = (box.maxHeight - fixed - bottomInset - 16).clamp(
-            160.0,
+            96.0,
             340.0,
           );
           return Stack(
@@ -295,19 +296,6 @@ class _ProfileHomeState extends State<ProfileHome> {
                                       photo: me['photo'],
                                       name: '${me['name'] ?? ''}',
                                       size: 92,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 4,
-                                    right: 4,
-                                    child: Container(
-                                      width: 18,
-                                      height: 18,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: kProfGold,
-                                        border: Border.all(color: kProfBg, width: 3),
-                                      ),
                                     ),
                                   ),
                                 ],
@@ -639,12 +627,12 @@ class _ProfileHomeState extends State<ProfileHome> {
     return _glass(
       child: LayoutBuilder(
         builder: (c, box) => Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: SizedBox(
-                width: math.max(40, box.maxWidth - 32),
+                width: math.max(40, box.maxWidth - 28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
