@@ -10,8 +10,9 @@ Future<String?> showPostActionMenu(
   BuildContext context, {
   required Rect anchor,
 }) {
-  const w = 132.0;
-  const h = 84.0;
+  // عرض على قد المحتوى، مش نسبة من الشاشة.
+  const w = 110.0;
+  const h = 74.0;
   return showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
@@ -60,60 +61,88 @@ class _PostMenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final dark = t.brightness == Brightness.dark;
-    // لون سيرفس مرتفع شوية عن الخلفية: في الغامق رمادي مزرق، وفي الفاتح
-    // أبيض كريمي — عشان الكارت يبان من غير بوردر.
-    final surface = dark
-        ? const Color(0xFF23272F)
-        : const Color(0xFFFCF9F2);
+    // لون سيرفس أقرب للخلفية شوية: الكارت يبان بالفرق في اللون بس، من غير
+    // أي بوردر أو ستروك أو أوترلاين.
+    // نفس لون كروت التطبيق: أبيض في الفاتح، رمادي مزرق في الغامق.
+    final surface = dark ? const Color(0xFF20242B) : Colors.white;
     final danger = const Color(0xFFE0574C);
     final ink = t.colorScheme.onSurface;
 
-    Widget row(IconData icon, String label, Color color, String value) => InkWell(
-      borderRadius: BorderRadius.circular(12),
+    Widget row(IconData icon, String label, Color color, String value) =>
+        InkWell(
+      borderRadius: BorderRadius.circular(9),
       onTap: () => Navigator.pop(context, value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: kAppFont,
-                fontFamilyFallback: kAppFallback,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: color,
+      child: SizedBox(
+        height: 34,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 12,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
 
-    return Material(
-      color: surface,
-      elevation: 5,
-      shadowColor: Colors.black.withValues(alpha: dark ? .38 : .16),
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            row(Icons.edit_outlined, T('edit_word'), ink, 'edit'),
-            // فاصل رفيع بين التعديل والمسح.
-            Divider(
-              height: 1,
-              thickness: 1,
-              indent: 10,
-              endIndent: 10,
-              color: t.dividerColor.withValues(alpha: dark ? .45 : .7),
-            ),
-            row(Icons.delete_outline_rounded, T('delete_word'), danger, 'delete'),
-          ],
+    return Container(
+      // ظل خفيف جدًا: مفيش elevation ومفيش shape، فمستحيل يطلع خط حوالين الكارت.
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(11),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .30 : .06),
+            blurRadius: 18,
+            spreadRadius: 0,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .16 : .04),
+            blurRadius: 4,
+            spreadRadius: 0,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Material(
+        color: surface,
+        elevation: 0,
+        borderRadius: BorderRadius.circular(11),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              row(Icons.edit_outlined, T('edit_word'), ink, 'edit'),
+              // فاصل رفيع جدًا بين التعديل والمسح.
+              Divider(
+                height: .8,
+                thickness: .8,
+                indent: 8,
+                endIndent: 8,
+                color: t.dividerColor.withValues(alpha: dark ? .35 : .6),
+              ),
+              row(Icons.delete_outline_rounded, T('delete_word'), danger,
+                  'delete'),
+            ],
+          ),
         ),
       ),
     );

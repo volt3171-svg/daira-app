@@ -499,9 +499,11 @@ class _ProfileHomeState extends State<ProfileHome> {
                           ],
                         ),
                       ),
-                    const SizedBox(height: 16),
-                    _stats(context, me),
+                    // مربعات النقط/التقييم/الماتشات/الدقايق في «حسابي» بس —
+                    // بروفايل الزائر بيتبني من غيرها خالص.
                     if (!visitor) ...[
+                      const SizedBox(height: 16),
+                      _stats(context, me),
                       const SizedBox(height: 16),
                       _buttons(context, s),
                     ],
