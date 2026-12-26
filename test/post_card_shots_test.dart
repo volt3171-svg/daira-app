@@ -139,19 +139,15 @@ void main() {
     }
     await shot('card_comments_inline');
 
-    // قائمة الريأكشنز: ٣ ستايلات مرقّمة
-    for (final st in [1, 2, 3]) {
-      await pump();
-      reactionPickerStyle = st;
-      await t.longPress(find.text('عجبني').first);
-      for (var i = 0; i < 4; i++) {
-        await t.pump(const Duration(milliseconds: 80));
-      }
-      await shot('reactions_style$st');
-      await t.tapAt(const Offset(6, 6));
-      await t.pump(const Duration(milliseconds: 120));
+    // قائمة الريأكشنز (الكبسولة الزجاجية)
+    await pump();
+    await t.longPress(find.text('عجبني').first);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 80));
     }
-    reactionPickerStyle = 1;
+    await shot('card_reactions');
+    await t.tapAt(const Offset(6, 6));
+    await t.pump(const Duration(milliseconds: 120));
 
     await pump(brightness: Brightness.light);
     await shot('card_actions_light');
