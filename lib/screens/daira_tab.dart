@@ -7,6 +7,7 @@ import '../api.dart';
 import '../glass_theme.dart';
 import '../strings.dart';
 import '../widgets.dart';
+import '../mention.dart';
 import 'post_sheets.dart';
 import 'open_profile.dart';
 import 'post_action_menu.dart';
@@ -591,9 +592,9 @@ class _PostCardState extends State<PostCard> {
                 ),
                 if (body.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text(
+                  MentionText(
                     body,
-                    textAlign: TextAlign.start,
+                    align: TextAlign.start,
                     style: TextStyle(
                       fontFamily: kAppFont,
                       fontFamilyFallback: kAppFallback,

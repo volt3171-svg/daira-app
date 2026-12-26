@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
 import '../glass_theme.dart';
+import '../mention.dart';
 import '../widgets.dart';
 import 'daira_tab.dart' show postWhen;
 import 'open_profile.dart';
@@ -50,6 +51,8 @@ class ComposePostScreen extends StatefulWidget {
 
 class _ComposePostScreenState extends State<ComposePostScreen> {
   final text = TextEditingController();
+  late final MentionController mention =
+      MentionController((q) => context.read<AppState>().api.searchPeople(q));
   final images = <XFile>[];
 
   /// صور البوست الأصلي اللي لسه موجودة (بتتشال بالضغط على ×).
@@ -67,6 +70,7 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
 
   @override
   void dispose() {
+    mention.dispose();
     text.dispose();
     super.dispose();
   }
@@ -169,6 +173,7 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              MentionSuggestions(controller: mention, field: text),
               // مربع الكتابة: بياخد باقي الشاشة، مدوّر وبحدود خفيفة زي باقي التطبيق.
               Expanded(
                 child: Container(
@@ -189,7 +194,10 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
                     textAlignVertical: TextAlignVertical.top,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) {
+                      mention.update(text.text, text.selection);
+                      setState(() {});
+                    },
                     style: TextStyle(
                       fontFamily: kAppFont,
                       fontFamilyFallback: kAppFallback,
@@ -363,6 +371,8 @@ class PostCommentsBody extends StatefulWidget {
 class _PostCommentsBodyState extends State<PostCommentsBody> {
   List<Map<String, dynamic>>? list;
   final text = TextEditingController();
+  late final MentionController mention =
+      MentionController((q) => context.read<AppState>().api.searchPeople(q));
   bool sending = false;
 
   /// مربع الكتابة والمفتاح بتاعه: لما الكيبورد يفتح بنزحزح الفيد عشان المربع
@@ -383,6 +393,7 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
 
   @override
   void dispose() {
+    mention.dispose();
     _revealTimer?.cancel();
     _focus.dispose();
     text.dispose();
@@ -480,7 +491,8 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
+                // نص التعليق: المنشن بيتلوّن والضغط عليه يفتح البروفايل.
+                MentionText(
                   '${c['body'] ?? ''}',
                   style: TextStyle(
                     fontFamily: kAppFont,
@@ -545,7 +557,11 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
       padding: widget.inline
           ? const EdgeInsets.only(top: 10)
           : const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MentionSuggestions(controller: mention, field: text),
+          Row(
         children: [
           Expanded(
             child: TextField(
@@ -556,6 +572,7 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
               maxLines: 4,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
+              onChanged: (_) => mention.update(text.text, text.selection),
               style: TextStyle(
                 fontFamily: kAppFont,
                 fontFamilyFallback: kAppFallback,
@@ -599,6 +616,8 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
                   : const Icon(Icons.send_rounded,
                       size: 19, color: Color(0xFF14171F)),
             ),
+          ),
+        ],
           ),
         ],
       ),
