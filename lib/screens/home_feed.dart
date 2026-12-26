@@ -224,8 +224,10 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 12),
 
-        // كارت «ناقصنا لعب» (صفحة الأماكن والملاعب اتشالت).
-        _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
+        // كارت «ناقصنا لعب» (صفحة الأماكن والملاعب اتشالت). جوه Row لأن الكارت نفسه Expanded.
+        Row(children: [
+          _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
+        ]),
         const SizedBox(height: 12),
 
         // يومك النهاردة
