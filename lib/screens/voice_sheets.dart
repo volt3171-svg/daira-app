@@ -81,25 +81,6 @@ class SheetFrame extends StatelessWidget {
                   ),
                 ),
                 if (action != null) ...[const SizedBox(width: 8), action!],
-                const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: () => Navigator.maybePop(context),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0x1AFFFFFF),
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: _ink,
-                      textDirection: TextDirection.ltr,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

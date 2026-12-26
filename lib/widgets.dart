@@ -2963,12 +2963,15 @@ class InlineBanner extends StatelessWidget {
                         ),
                       ),
               ),
-            IconButton(
+            TextButton(
               onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, size: 17),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              color: Theme.of(context).hintColor,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: Theme.of(context).hintColor,
+              ),
+              child: Text(T('cancel'), style: const TextStyle(fontSize: 12)),
             ),
           ],
         ),

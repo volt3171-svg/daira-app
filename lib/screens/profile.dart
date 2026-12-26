@@ -768,10 +768,6 @@ class _AdminUserActionsState extends State<AdminUserActions> {
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context, busy),
-                  icon: const Icon(Icons.close_rounded),
-                ),
               ],
             ),
             Text(

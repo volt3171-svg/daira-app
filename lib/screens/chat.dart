@@ -1568,10 +1568,15 @@ class _ReplyBar extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
+              TextButton(
                 onPressed: onCancel,
-                icon: Icon(Icons.close_rounded, size: 18, color: t.hintColor),
-                visualDensity: VisualDensity.compact,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(T('cancel'),
+                    style: TextStyle(fontSize: 12.5, color: t.hintColor)),
               ),
             ],
           ),

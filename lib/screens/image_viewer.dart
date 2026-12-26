@@ -82,21 +82,25 @@ class _ImageViewerState extends State<ImageViewer> {
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Stack(children: [
+          // الضغط على الخلفية بيقفل الصورة — مفيش X.
           Positioned.fill(
-            child: url == null
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).pop(),
+              child: url == null
                 ? const Center(child: BlockWait(size: 34, color: Colors.white70))
                 : InteractiveViewer(
                     minScale: 1,
                     maxScale: 5,
                     child: Center(child: Image.network(url!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 40))),
                   ),
+            ),
           ),
           Positioned(
             top: 6,
             left: 6,
             right: 6,
             child: Row(children: [
-              _CircleBtn(icon: Icons.close_rounded, onTap: () => Navigator.of(context).pop()),
               const Spacer(),
               _CircleBtn(icon: Icons.download_rounded, onTap: _save, spin: busy),
               _CircleBtn(icon: Icons.ios_share_rounded, onTap: _share, spin: busy),
