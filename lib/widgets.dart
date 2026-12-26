@@ -3289,23 +3289,8 @@ class _AppBgPainter extends CustomPainter {
     // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
     // وبيبان كأنه كارت مقطوع ورا شريط التابات.
     // مفيش دايرا زخرفية تحت: كانت بتترسم ورا شريط التابات.
-    void star(Offset p, double r, Color col) {
-      final path = Path()
-        ..moveTo(p.dx, p.dy - r)
-        ..quadraticBezierTo(p.dx, p.dy, p.dx + r, p.dy)
-        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + r)
-        ..quadraticBezierTo(p.dx, p.dy, p.dx - r, p.dy)
-        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - r)
-        ..close();
-      c.drawPath(path, Paint()..color = col);
-    }
-
-    const teal = Color(0xFF7C93E8), gold = Color(0xFFC8A464);
-    star(Offset(w * 0.11, h * 0.30), 8, teal.withValues(alpha: 0.5));
-    star(Offset(w * 0.86, h * 0.42), 6, gold.withValues(alpha: 0.4));
-    star(Offset(w * 0.19, h * 0.56), 4, Colors.white.withValues(alpha: 0.2));
-    star(Offset(w * 0.81, h * 0.67), 7, teal.withValues(alpha: 0.4));
-    star(Offset(w * 0.07, h * 0.77), 4, gold.withValues(alpha: 0.3));
+    // النجيمات الزخرفية في الخلفية اتشالت: كانت بتقع على حرف الكروت
+    // وبتتبان كأنها سهم أو بقايا عنصر.
   }
 
   @override
