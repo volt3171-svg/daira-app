@@ -54,3 +54,91 @@ ThemeData harnessTheme({Brightness brightness = Brightness.dark}) {
             textStyle: WidgetStatePropertyAll(ar.copyWith(fontSize: 13)))),
   );
 }
+
+
+/// كيبورد مرسوم للرندرات بس: بيحاكي كيبورد التليفون عشان الشاشات اللي فيها
+/// إدخال تبان زي الجهاز الحقيقي (مربع الكتابة فوق الكيبورد مش في فراغ).
+Widget fakeKeyboard({double height = 300}) {
+  const keys = ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح'];
+  const keys2 = ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك'];
+  const keys3 = ['ئ', 'ء', 'ؤ', 'ر', 'لا', 'ى', 'ة', 'و', 'ز', 'ظ'];
+  Widget row(List<String> ks) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+        child: Row(
+          children: [
+            for (final k in ks)
+              Expanded(
+                child: Container(
+                  height: 38,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A3F4B),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(k,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontFamily: 'Tajawal')),
+                ),
+              ),
+          ],
+        ),
+      );
+  return Container(
+    height: height,
+    color: const Color(0xFF22262F),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        row(keys),
+        row(keys2),
+        row(keys3),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: const Color(0xFF3A3F4B),
+                    borderRadius: BorderRadius.circular(6)),
+                child: const Text('١٢٣',
+                    style: TextStyle(
+                        color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: const Color(0xFF3A3F4B),
+                      borderRadius: BorderRadius.circular(6)),
+                  child: const Text('مسافة',
+                      style: TextStyle(
+                          color: Colors.white70, fontSize: 12, fontFamily: 'Tajawal')),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                width: 70,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: const Color(0xFF4C5566),
+                    borderRadius: BorderRadius.circular(6)),
+                child: const Text('إرسال',
+                    style: TextStyle(
+                        color: Colors.white, fontSize: 12, fontFamily: 'Tajawal')),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

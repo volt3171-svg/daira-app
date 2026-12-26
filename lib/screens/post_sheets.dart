@@ -374,9 +374,6 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() {
-      if (_focus.hasFocus) _revealComposerSoon();
-    });
     if (widget.debugComments != null) {
       list = widget.debugComments;
       return;
@@ -390,38 +387,6 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
     _focus.dispose();
     text.dispose();
     super.dispose();
-  }
-
-  /// الكيبورد بيفتح على مراحل، فبنعيد المحاولة كام مرة بعد الفوكس.
-  void _revealComposerSoon() {
-    _revealTimer?.cancel();
-    var ticks = 0;
-    _revealTimer = Timer.periodic(const Duration(milliseconds: 120), (t) {
-      _revealComposer();
-      if (++ticks >= 5) t.cancel();
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revealComposer());
-  }
-
-  void _revealComposer() {
-    if (!mounted || !widget.inline) return;
-    final ctx = _composerKey.currentContext;
-    if (ctx == null) return;
-    final box = ctx.findRenderObject();
-    final scrollable = Scrollable.maybeOf(context);
-    if (box is! RenderBox || !box.hasSize || scrollable == null) return;
-    final pos = scrollable.position;
-    final scBox = scrollable.context.findRenderObject();
-    if (scBox is! RenderBox || !scBox.hasSize || !pos.hasContentDimensions) return;
-    // مكان آخر المربع جوه اللستة، والمكان اللي عايزينه (فوق الشريط العايم بكام بكسل).
-    final bottomInList = box.localToGlobal(Offset(0, box.size.height), ancestor: scBox).dy;
-    final wantBottom = scBox.size.height - (GlassTabBar.totalHeight + 10);
-    final delta = bottomInList - wantBottom;
-    if (delta <= 2) return;
-    final target = (pos.pixels + delta).clamp(pos.minScrollExtent, pos.maxScrollExtent);
-    if ((pos.pixels - target).abs() < 2) return;
-    pos.animateTo(target,
-        duration: const Duration(milliseconds: 180), curve: Curves.easeOutCubic);
   }
 
   Future<void> _load() async {
@@ -641,10 +606,21 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
     );
 
     if (widget.inline) {
+      // التعليقات في مساحة محدودة: هي اللي بتعمل scroll، والصفحة والكارت ثابتين.
+      final maxH = MediaQuery.of(context).size.height * .34;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [listPart, composer],
+        children: [
+          // المساحة المحدودة للتعليقات بس (مش للحالة الفاضية عشان ميبقاش فيه فراغ).
+          items != null && items.isNotEmpty
+              ? ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxH),
+                  child: listPart,
+                )
+              : listPart,
+          composer,
+        ],
       );
     }
     return SafeArea(

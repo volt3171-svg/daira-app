@@ -50,40 +50,57 @@ void main() {
       post(3, 'شكرًا لكل اللي ساعدني في المشروع، ربنا يكرمكم.', 'منة الله'),
     ];
 
-    await t.pumpWidget(RepaintBoundary(
-      key: const ValueKey('shot'),
-      child: ChangeNotifierProvider<AppState>.value(
-        value: fakeState(),
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: harnessTheme(),
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          // نفس هيكل الشاشة الرئيسية: extendBody + شريط عايم + بادينج ١٠٤ تحت
-          home: Builder(
-            builder: (ctx) => Scaffold(
-              extendBody: true,
-              body: MediaQuery(
-                data: MediaQuery.of(ctx).copyWith(
-                  padding: MediaQuery.of(ctx)
-                      .padding
-                      .copyWith(bottom: GlassTabBar.contentPad),
-                  viewInsets: EdgeInsets.zero,
+    Widget shell({required bool keyboard}) => ChangeNotifierProvider<AppState>.value(
+          value: fakeState(),
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: harnessTheme(),
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            builder: (ctx, child) => Stack(
+              children: [
+                Positioned.fill(child: child!),
+                if (keyboard)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: fakeKeyboard(
+                      height: t.view.viewInsets.bottom / t.view.devicePixelRatio,
+                    ),
+                  ),
+              ],
+            ),
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                extendBody: true,
+                body: MediaQuery(
+                  data: MediaQuery.of(ctx).copyWith(
+                    padding: MediaQuery.of(ctx)
+                        .padding
+                        .copyWith(bottom: GlassTabBar.contentPad),
+                    viewInsets: EdgeInsets.zero,
+                  ),
+                  child: DairaTab(debugFeed: feed),
                 ),
-                child: DairaTab(debugFeed: feed),
+                bottomNavigationBar: floatingTabBar(ctx),
               ),
-              bottomNavigationBar: floatingTabBar(ctx),
             ),
           ),
-        ),
-      ),
-    ));
-    await t.pump(const Duration(milliseconds: 300));
+        );
+
+    Future<void> pumpShell({bool keyboard = false}) async {
+      await t.pumpWidget(RepaintBoundary(
+        key: const ValueKey('shot'),
+        child: shell(keyboard: keyboard),
+      ));
+      await t.pump(const Duration(milliseconds: 300));
+    }
 
     Future<void> shot(String name) async {
       final b = t.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
@@ -94,7 +111,7 @@ void main() {
       });
     }
 
-    // ننزل لبوست في نص الفيد ونفتح تعليقاته
+    await pumpShell();
     await t.drag(find.byType(ListView).first, const Offset(0, -320));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('تعليق').first);
@@ -103,10 +120,17 @@ void main() {
     }
     await shot('kb_before');
 
+    // الكيبورد بيفتح: ٣١٠dp
     t.view.viewInsets = const FakeViewPadding(bottom: 620);
     await t.pump();
     await t.showKeyboard(find.byType(TextField).first);
-    for (var i = 0; i < 14; i++) {
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    // نعيد الرسم بالكيبورد المرسوم
+    await pumpShell(keyboard: true);
+    await t.showKeyboard(find.byType(TextField).first);
+    for (var i = 0; i < 8; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     await shot('kb_after');
