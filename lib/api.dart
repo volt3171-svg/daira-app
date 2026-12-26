@@ -1246,6 +1246,15 @@ class Api {
     return const {};
   }
 
+  /// أصحاب أي شخص — تبويب «أصحاب» في بروفايله.
+  Future<List<Map<String, dynamic>>> userFriends(String id) async {
+    try {
+      final r = await rpc('user_friends', {'p_id': id});
+      if (r is List) return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+    return const [];
+  }
+
   Future<Map<String, dynamic>> userCard(String id) async {
     final r = await rpc('get_user', {'p_id': id}) as List;
     if (r.isEmpty) return {'id': id, 'name': '', 'bio': '', 'city': '', 'school': '', 'photo': null, 'blocked': false};
