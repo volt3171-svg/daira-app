@@ -33,6 +33,17 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/app/daira.jks
           printf 'storeFile=daira.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "${{ secrets.KEYSTORE_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" "${{ secrets.KEY_PASSWORD }}" > android/key.properties
+      # رقم النسخة بيتفرض من التاج نفسه، مش من pubspec، عشان البيلد مايطلعش
+      # بنفس رقم نسخة قديمة لو الملف مالوش تغيير مسجّل في الكوميت.
+      - name: Force version from tag
+        run: |
+          code="${GITHUB_REF_NAME#v}"
+          case "$code" in
+            ''|*[!0-9]*) echo "::error::tag $GITHUB_REF_NAME is not v<number>"; exit 1 ;;
+          esac
+          base=$(grep -E '^version:' pubspec.yaml | sed 's/^version: *//; s/+.*//')
+          sed -i -E "s/^version:.*/version: ${base}+${code}/" pubspec.yaml
+          grep -E '^version:' pubspec.yaml
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos || true
       - name: Tests
