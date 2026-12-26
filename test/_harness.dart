@@ -145,3 +145,20 @@ Widget fakeKeyboard({double height = 300}) {
     ),
   );
 }
+
+
+/// خط إيموجي حقيقي للرندرات (المحاكي مش بيجي بخط إيموجي، فبيطلع مربعات).
+Future<void> loadEmojiFont() async {
+  const paths = [
+    '/tmp/flutter/engine/src/flutter/txt/third_party/fonts/NotoColorEmoji.ttf',
+    '/usr/lib/firefox-esr/fonts/TwemojiMozilla.ttf',
+  ];
+  for (final p in paths) {
+    final f = File(p);
+    if (!f.existsSync()) continue;
+    final loader = FontLoader('NotoColorEmoji')
+      ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    await loader.load();
+    return;
+  }
+}

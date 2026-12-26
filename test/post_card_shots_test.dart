@@ -61,6 +61,7 @@ final comments = [
 void main() {
   testWidgets('post card shots', (t) async {
     await loadPreviewFonts();
+    await loadEmojiFont();
     t.view.physicalSize = const Size(720, 1480);
     t.view.devicePixelRatio = 2.0;
     addTearDown(t.view.reset);

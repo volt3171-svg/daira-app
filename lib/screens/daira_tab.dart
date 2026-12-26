@@ -341,7 +341,14 @@ class _PostCardState extends State<PostCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 child: Text(
                   kReactionEmoji[i],
-                  style: TextStyle(fontSize: i == 2 ? 40 : 34),
+                  style: TextStyle(
+                    fontSize: i == 2 ? 40 : 34,
+                    fontFamilyFallback: const [
+                      'NotoColorEmoji',
+                      'Noto Color Emoji',
+                      'Apple Color Emoji',
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -381,7 +388,14 @@ class _PostCardState extends State<PostCard> {
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   child: Text(
                     kReactionEmoji[i],
-                    style: TextStyle(fontSize: i == 2 ? 34 : 28),
+                    style: TextStyle(
+                      fontSize: i == 2 ? 34 : 28,
+                      fontFamilyFallback: const [
+                        'NotoColorEmoji',
+                        'Noto Color Emoji',
+                        'Apple Color Emoji',
+                      ],
+                    ),
                   ),
                 ),
               ),
