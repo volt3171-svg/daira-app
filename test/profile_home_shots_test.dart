@@ -52,6 +52,32 @@ final posts = [
   },
 ];
 
+/// بوستات الزائر: لصاحب البروفايل نفسه — نفس اللي `user_posts` بيرجّعه (author_id = p_id).
+final visitorPosts = [
+  {
+    'id': 21,
+    'body': 'خلصت مراجعة الأحياء أخيرًا. اللي عايز يلحق المراجعة يكتبلي.',
+    'images': <String>[],
+    'created_at': DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
+    'author': {'id': 2, 'name': 'سارة علي', 'photo': null, 'verified_kind': 'verified'},
+    'likes': 24,
+    'comments': 3,
+    'shares': 1,
+    'liked': false,
+  },
+  {
+    'id': 22,
+    'body': 'مين معايا في مراجعة الفيزيا بكرة الصبح؟',
+    'images': <String>[],
+    'created_at': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
+    'author': {'id': 2, 'name': 'سارة علي', 'photo': null, 'verified_kind': 'verified'},
+    'likes': 9,
+    'comments': 0,
+    'shares': 0,
+    'liked': false,
+  },
+];
+
 void main() {
   testWidgets('profile home shots', (t) async {
     await loadPreviewFonts();
@@ -117,7 +143,7 @@ void main() {
         'verified_kind': 'verified',
       },
       debugStats: {'points': 420, 'rating': 0, 'matches': 3, 'minutes': 45},
-      debugPosts: posts,
+      debugPosts: visitorPosts,
     ));
     await shot('profile_visitor');
 
@@ -145,7 +171,7 @@ void main() {
           'verified_kind': 'verified',
         },
         debugStats: {'points': 420, 'matches': 3, 'minutes': 45},
-        debugPosts: posts,
+        debugPosts: visitorPosts,
       ),
       size: const Size(360, 740),
     );
