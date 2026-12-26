@@ -516,9 +516,8 @@ class _PostCardState extends State<PostCard> {
                 ],
                 const Spacer(),
                 Text(
-                  comments == 0
-                      ? s.t('no_comments_yet')
-                      : TP('comments_count', {'n': qty(comments)}),
+                  // «لسه مفيش تعليقات» بتظهر جوه الكارت بس، عشان مفيش تكرار.
+                  TP('comments_count', {'n': qty(comments)}),
                   style: TextStyle(
                     fontFamily: kAppFont,
                     fontFamilyFallback: kAppFallback,

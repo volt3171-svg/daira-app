@@ -202,6 +202,7 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
+                      filled: false,
                       isCollapsed: true,
                       hintStyle: TextStyle(
                         fontFamily: kAppFont,
