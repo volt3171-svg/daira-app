@@ -12,6 +12,7 @@ import '../api.dart';
 import '../glass_theme.dart';
 import '../mention.dart';
 import '../widgets.dart';
+import '../share_sheet.dart';
 import 'daira_tab.dart' show postWhen;
 import 'open_profile.dart';
 import 'profile_home.dart' show kProfGold;
@@ -665,9 +666,15 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
 /// شيت الشير: بيفتح تحت البوست زي التعليقات، والخيارات في صف أفقي زي فيسبوك.
 /// بيرجع true لو البوست اتشير.
 Future<bool?> showPostShare(BuildContext context, {required int postId, required String body}) =>
-    showGlassFitSheet<bool>(
+    showGlassSheet<bool>(
       context: context,
-      maxFraction: .5,
+      isScrollControlled: true,
+      // سطح معتم: مفيش بوست ولا شريط تابات بيبان من ورا الشيت.
+      opaque: true,
+      backgroundColor: kShareSheetBase,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
       builder: (ctx) => _SharePostSheet(postId: postId, body: body),
     );
 
@@ -779,79 +786,138 @@ class _SharePostSheetState extends State<_SharePostSheet> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final t = Theme.of(context);
-    // خيار الشير زي فيسبوك: دايرة فيها أيقونة والاسم تحتها، والتلاتة في صف
-    // أفقي واحد متساوي المسافات — ماينكسروش على ٣٦٠px ولا نص يدخل في نص.
-    Widget opt(IconData i, String label, VoidCallback tap) => Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: tap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: kProfGold.withValues(alpha: .16),
-                    ),
-                    child: Icon(i, size: 24, color: kProfGold),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: kAppFont,
-                      fontFamilyFallback: kAppFallback,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: t.colorScheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
+    // شيت المشاركة القياسي: مقبض سحب، زرار مشاركة بيفتح شيت الأندرويد،
+    // وبعده صفوف (نسخ / شير في شات / إلغاء). مفيش X ومفيش عناصر متراكبة.
+    return _PostShareBody(
+      title: s.t('share_word'),
+      link: link,
+      message: msg,
+      onCopy: _copy,
+      onShareToChat: _toChat,
+      onShareOutside: _outside,
+    );
+  }
+}
+
+/// جسم شيت مشاركة البوست — بيستخدم نفس شكل شيت المشاركة القياسي.
+class _PostShareBody extends StatelessWidget {
+  const _PostShareBody({
+    required this.title,
+    required this.link,
+    required this.message,
+    required this.onCopy,
+    required this.onShareToChat,
+    required this.onShareOutside,
+  });
+
+  final String title;
+  final String link;
+  final String message;
+  final Future<void> Function() onCopy;
+  final Future<void> Function() onShareToChat;
+  final Future<void> Function() onShareOutside;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                s.t('shared_word'),
-                style: TextStyle(
-                  fontFamily: kAppFont,
-                  fontFamilyFallback: kAppFallback,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: t.colorScheme.onSurface,
-                ),
+            padding: const EdgeInsets.only(top: 8, bottom: 10),
+            child: Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .28),
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: kCream,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: kPrimary,
+                  foregroundColor: kInk,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                  ),
+                ),
+                onPressed: () => onShareOutside(),
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: Text(
+                  s.t('share_outside'),
+                  style: const TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _shareRow(context, Icons.copy_rounded, s.t('copy_link'), () => onCopy()),
+          _shareRow(context, Icons.chat_bubble_outline_rounded, s.t('share_to_chat'), () => onShareToChat()),
+          _shareRow(context, Icons.close_rounded, s.t('cancel'), () async => Navigator.pop(context), dim: true),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _shareRow(BuildContext context, IconData icon, String label, Future<void> Function() onTap, {bool dim = false}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Material(
+        color: const Color(0xFF1E2531),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onTap(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                opt(Icons.chat_bubble_outline_rounded, s.t('share_to_chat'), _toChat),
-                opt(Icons.link_rounded, s.t('copy_link'), _copy),
-                opt(Icons.ios_share_rounded, s.t('share_outside'), _outside),
+                Icon(icon, size: 19, color: dim ? kCream.withValues(alpha: .65) : kCream),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: dim ? kCream.withValues(alpha: .65) : kCream,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

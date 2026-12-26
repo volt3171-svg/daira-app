@@ -511,6 +511,8 @@ class _PostCardState extends State<PostCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  // العلامة ⋯ على نفس سطر الاسم مش على نص الكارت.
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     FramedAvatar(
                       photo: author['photo'],
