@@ -173,6 +173,13 @@ class _ProfileHomeState extends State<ProfileHome> {
     final id = widget.userId!;
     try {
       final card = await s.api.userCard(id);
+      if ('${card['name'] ?? ''}'.trim().isEmpty) {
+        // الحساب موقوف أو متمسوح أو عامل بلوك — مفيش بروفايل يتعرض.
+        if (!mounted) return;
+        toast(context, T('user_unavailable'), kind: ToastKind.error);
+        Navigator.of(context).maybePop();
+        return;
+      }
       final c = await s.api.userCounts(id);
       final ps = await s.api.userPosts(id);
       if (!mounted) return;

@@ -387,15 +387,19 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
                 Row(
                   children: [
                     Flexible(
-                      child: nameWithBadge(
-                        '${a['name'] ?? ''}',
-                        kind: '${a['verified_kind'] ?? ''}',
-                        style: TextStyle(
-                          fontFamily: kAppFont,
-                          fontFamilyFallback: kAppFallback,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: t.colorScheme.onSurface,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => openUserProfile(context, a['id']),
+                        child: nameWithBadge(
+                          '${a['name'] ?? ''}',
+                          kind: '${a['verified_kind'] ?? ''}',
+                          style: TextStyle(
+                            fontFamily: kAppFont,
+                            fontFamilyFallback: kAppFallback,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: t.colorScheme.onSurface,
+                          ),
                         ),
                       ),
                     ),

@@ -433,15 +433,19 @@ class _PostCardState extends State<PostCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          nameWithBadge(
-                            name.isEmpty ? s.t('you_word') : name,
-                            kind: '${author['verified_kind'] ?? ''}',
-                            style: TextStyle(
-                              fontFamily: kAppFont,
-                              fontFamilyFallback: kAppFallback,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: t.colorScheme.onSurface,
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => openUserProfile(context, author['id']),
+                            child: nameWithBadge(
+                              name.isEmpty ? s.t('you_word') : name,
+                              kind: '${author['verified_kind'] ?? ''}',
+                              style: TextStyle(
+                                fontFamily: kAppFont,
+                                fontFamilyFallback: kAppFallback,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: t.colorScheme.onSurface,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -659,16 +663,20 @@ class _PostCardState extends State<PostCard> {
               ),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
-                  TP('shared_from', {'name': '${a['name'] ?? ''}'}),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: kAppFont,
-                    fontFamilyFallback: kAppFallback,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: t.hintColor,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => openUserProfile(context, a['id']),
+                  child: Text(
+                    TP('shared_from', {'name': '${a['name'] ?? ''}'}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: t.hintColor,
+                    ),
                   ),
                 ),
               ),
