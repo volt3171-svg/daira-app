@@ -304,8 +304,8 @@ async function callProvider(
 
 async function callProviderStreamOnce(
   p: Provider, key: string, messages: unknown[], maxTokens: number, onDelta: (t: string) => void,
-  extra: Record<string, unknown>, timeoutMs: number,
-): Promise<{ ok: boolean; answer?: string; status?: number; rateLimited?: boolean; error?: string; firstMs?: number }> {
+  extra: Record<string, unknown>, timeoutMs: number, onReasoning?: (t: string) => void,
+): Promise<{ ok: boolean; answer?: string; status?: number; rateLimited?: boolean; error?: string; firstMs?: number; reasoning?: string; reasoningMs?: number }> {
   const ctrl = new AbortController();
   // A stream that keeps talking is not stuck: the clock restarts on every chunk,
   // so a long answer is never cut in the middle. A stream that goes quiet still
@@ -331,6 +331,12 @@ async function callProviderStreamOnce(
     const dec = new TextDecoder();
     let buf = "";
     let answer = "";
+    // بعض الموديلات بتفكر قبل ما ترد، وكل عائلة بتسمي التفكير باسم مختلف:
+    // gpt-oss على Groq بيبعته في delta.reasoning، وNVIDIA في delta.reasoning_content.
+    let reasoning = "";
+    let rStart = 0;
+    let rEnd = 0;
+    let thinkEnd = 0;
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -345,17 +351,30 @@ async function callProviderStreamOnce(
         if (!payload || payload === "[DONE]") continue;
         try {
           const j = JSON.parse(payload);
-          const d = j?.choices?.[0]?.delta?.content;
+          const dd = j?.choices?.[0]?.delta;
+          const think = typeof dd?.reasoning === "string" ? dd.reasoning
+            : typeof dd?.reasoning_content === "string" ? dd.reasoning_content : "";
+          if (think) {
+            const at = Date.now() - t0;
+            if (!rStart) rStart = at;
+            rEnd = at;
+            reasoning += think;
+            onReasoning?.(think);
+          }
+          const d = dd?.content;
           if (typeof d === "string" && d) {
             if (!firstMs) firstMs = Date.now() - t0;
+            if (rStart && !thinkEnd) thinkEnd = Date.now() - t0;
             answer += d;
             onDelta(d);
           }
         } catch { /* partial json line, ignore */ }
       }
     }
-    if (!answer.trim()) return { ok: false, error: "empty_answer", firstMs };
-    return { ok: true, answer: answer.trim(), firstMs };
+    // مدة التفكير = من أول حرف تفكير لحد أول حرف رد (أو آخر حرف تفكير لو مردش بعده).
+    const reasoningMs = rStart ? Math.max(0, (thinkEnd || rEnd) - rStart) : 0;
+    if (!answer.trim()) return { ok: false, error: "empty_answer", firstMs, reasoning, reasoningMs };
+    return { ok: true, answer: answer.trim(), firstMs, reasoning, reasoningMs };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? (e.name === "AbortError" ? "timeout" : e.message) : "fetch_failed", firstMs };
   } finally {
@@ -366,13 +385,14 @@ async function callProviderStreamOnce(
 
 async function callProviderStream(
   p: Provider, key: string, messages: unknown[], maxTokens: number, onDelta: (t: string) => void, strong = false,
-): Promise<{ ok: boolean; answer?: string; status?: number; rateLimited?: boolean; error?: string; firstMs?: number }> {
+  onReasoning?: (t: string) => void,
+): Promise<{ ok: boolean; answer?: string; status?: number; rateLimited?: boolean; error?: string; firstMs?: number; reasoning?: string; reasoningMs?: number }> {
   const budget = budgetFor(maxTokens, strong);
-  const first = await callProviderStreamOnce(p, key, messages, budget, onDelta, reasoningOpt(p.model, strong), strong ? 60000 : 20000);
+  const first = await callProviderStreamOnce(p, key, messages, budget, onDelta, reasoningOpt(p.model, strong), strong ? 60000 : 20000, onReasoning);
   if (first.ok) return first;
   // nothing was streamed yet, so a quieter retry is safe
   if (strong && (first.error === "empty_answer" || first.error === "truncated")) {
-    const again = await callProviderStreamOnce(p, key, messages, budget, onDelta, reasoningFallback(p.model), 25000);
+    const again = await callProviderStreamOnce(p, key, messages, budget, onDelta, reasoningFallback(p.model), 25000, onReasoning);
     if (again.ok) return again;
   }
   return first;
@@ -936,11 +956,20 @@ function gradeLabel(g: number): string {
         let usedP: Provider | null = null;
         let attemptsS = 0;
         let cut = false;
+        // تفكير الموديل بيتجمع هنا وبينزل للتطبيق في حدث لوحده، مش مخلوط بالرد.
+        let reasoningAll = "";
+        let reasoningMs = 0;
         try {
           for (const p of providers) {
             const key = await providerKey(db, p);
             if (!key) continue;
             attemptsS++;
+            // مزوّد جديد = تفكير جديد: بنقول للتطبيق يفضّي اللي قبله
+            if (attemptsS > 1) {
+              reasoningAll = "";
+              reasoningMs = 0;
+              try { send(ctrl, { reasoning_reset: true }); } catch { /* client gone */ }
+            }
             const r = await callProviderStream(p, key, messages, maxTokens, (t) => {
               raw += t;
               // plain text only: clean the whole buffer and send just the new tail
@@ -952,11 +981,16 @@ function gradeLabel(g: number): string {
                 if (firstDeltaMs === null) firstDeltaMs = Date.now() - t0;
                 try { send(ctrl, { delta: out }); } catch { /* client gone */ }
               }
-            }, strongProvider(p));
+            }, strongProvider(p), (t) => {
+              reasoningAll += t;
+              try { send(ctrl, { reasoning: t }); } catch { /* client gone */ }
+            });
             // رد حرف واحد مش رد: المزوّد ده فشل فعليًا، فبنسلّم للي بعده.
             if (r.ok && r.answer && r.answer.trim().length >= 2) {
               usedP = p;
               streamed = fixSourceLine(stripPersonaEcho(cleanAnswer(r.answer), persona));
+              reasoningMs = r.reasoningMs ?? 0;
+              if (typeof r.reasoning === "string" && r.reasoning) reasoningAll = r.reasoning;
               // the winning provider counts as healthy again, otherwise a single old
               // error would sit in the panel forever and a good provider would be cooled.
               await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: true, p_rate_limited: false, p_error: null });
@@ -976,7 +1010,7 @@ function gradeLabel(g: number): string {
             const savedConv = await saveTurn(db, uid, Number(body?.conversation_id) || convId, composed || "[صورة]", streamed.trim(), usedP?.name ?? "unknown");
             await db.rpc("ai_finish", { p_usage: usageId, p_provider: usedP?.name ?? "unknown", p_status: "ok", p_attempts: attemptsS, p_tokens: null });
             const totalMs = Date.now() - t0;
-            console.log(`ai-chat timing provider=${usedP?.name ?? "?"} first_ms=${firstDeltaMs ?? -1} total_ms=${totalMs} chars=${streamed.length}${cut ? " cut=1" : ""}`);
+            console.log(`ai-chat timing provider=${usedP?.name ?? "?"} first_ms=${firstDeltaMs ?? -1} total_ms=${totalMs} chars=${streamed.length} think_ms=${reasoningMs} think_chars=${reasoningAll.length}${cut ? " cut=1" : ""}`);
             // بنسجّل الزمن عشان الأرقام تبقى من الاستخدام الحقيقي مش تقديرات.
             try {
               const rt: any = (globalThis as any).EdgeRuntime;
@@ -989,7 +1023,9 @@ function gradeLabel(g: number): string {
                 first_ms: firstDeltaMs ?? -1, total_ms: totalMs, chars: streamed.length, kind: "text",
               });
             } catch { /* القياس مش حرج */ }
-            send(ctrl, { ok: true, done: true, answer: streamed, cut, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed), first_ms: firstDeltaMs, total_ms: totalMs });
+            // التفكير الكامل بيروح مع الحدث الأخير، والتطبيق بيعرض المدة حتى لو مفيش نص.
+            const think = reasoningAll.length > 8000 ? reasoningAll.slice(0, 8000) : reasoningAll;
+            send(ctrl, { ok: true, done: true, answer: streamed, cut, remaining, conversation_id: (savedConv as number | null) ?? convId, options: optionsFor(composed || rawText, streamed), first_ms: firstDeltaMs, total_ms: totalMs, reasoning: think, reasoning_ms: reasoningMs, reasoning_cut: reasoningAll.length > think.length });
           }
         } catch (e) {
           try { send(ctrl, { ok: false, error: "stream_failed", message_ar: BUSY.ar, message_en: BUSY.en }); } catch { /* ignore */ }
