@@ -10,6 +10,122 @@ import '../glass_theme.dart';
 
 const _chatNotificationKinds = {'message', 'group_message', 'group_mention'};
 
+String _stampOf(dynamic v) => fmtTime('${v ?? ''}');
+
+/// الشارة بتتحط جنب اسم صاحب الإشعار جوه النص نفسه، من غير أي تغيير في الكلام.
+Widget _notifText(
+  String text, {
+  required Map<String, dynamic>? actor,
+  TextStyle? style,
+  int maxLines = 1,
+}) {
+  final name = '${actor?['name'] ?? ''}'.trim();
+  final kind = '${actor?['verified_kind'] ?? ''}'.trim();
+  final at = (name.isEmpty || kind.isEmpty) ? -1 : text.indexOf(name);
+  if (at < 0) {
+    return Text(
+      text,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+  return Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(text: text.substring(0, at)),
+        TextSpan(text: name),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 3),
+            child: VerifiedBadge(kind: kind, size: 13, pad: 4),
+          ),
+        ),
+        TextSpan(text: text.substring(at + name.length)),
+      ],
+    ),
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
+    style: style,
+  );
+}
+
+/// سطر الإشعار — عام عشان يترندر في الاختبار ونتأكد من الشارة بعيننا.
+class NotificationTile extends StatelessWidget {
+  final Map<String, dynamic> n;
+  final bool unread;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  const NotificationTile({
+    super.key,
+    required this.n,
+    required this.unread,
+    required this.onTap,
+    required this.onLongPress,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final msg = _chatNotificationKinds.contains(n['kind']);
+    final actor = n['actor'] is Map
+        ? Map<String, dynamic>.from(n['actor'] as Map)
+        : null;
+    return Card(
+      child: ListTile(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        leading: Icon(
+          msg ? Icons.chat_bubble_rounded : Icons.campaign_rounded,
+          color: msg ? accentNow : kAmber,
+          size: 24,
+        ),
+        title: _notifText(
+          '${n['title'] ?? ''}',
+          actor: actor,
+          style: TextStyle(
+            fontSize: 14.5,
+            color: unread ? null : Theme.of(context).hintColor,
+            fontWeight: unread ? FontWeight.w800 : FontWeight.w600,
+          ),
+        ),
+        subtitle: _notifText(
+          '${n['body'] ?? ''}',
+          actor: actor,
+          maxLines: 2,
+          style: TextStyle(
+            fontSize: 12.5,
+            height: 1.35,
+            color: unread ? null : Theme.of(context).hintColor,
+          ),
+        ),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              _stampOf(n['created_at']),
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+            if (unread)
+              Container(
+                margin: const EdgeInsets.only(top: 6),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: accentNow,
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Use the signed-in API to resolve the chat; the payload alone never grants access.
 Future<bool> openNotification(
   NavigatorState navigator,
@@ -259,69 +375,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
                         final n = items[i];
-                        final unread = n['read'] != true;
-                        final msg = _chatNotificationKinds.contains(n['kind']);
-                        return Card(
-                          child: ListTile(
-                            onTap: () => _open(n),
-                            onLongPress: () => _deleteOne(n),
-                            leading: Icon(
-                              msg
-                                  ? Icons.chat_bubble_rounded
-                                  : Icons.campaign_rounded,
-                              color: msg ? accentNow : kAmber,
-                              size: 24,
-                            ),
-                            title: Text(
-                              '${n['title'] ?? ''}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                color: unread
-                                    ? null
-                                    : Theme.of(context).hintColor,
-                                fontWeight: unread
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${n['body'] ?? ''}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.35,
-                                color: unread
-                                    ? null
-                                    : Theme.of(context).hintColor,
-                              ),
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  _stamp(n['created_at']),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Theme.of(context).hintColor,
-                                  ),
-                                ),
-                                if (unread)
-                                  Container(
-                                    margin: const EdgeInsets.only(top: 6),
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: accentNow,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                        return NotificationTile(
+                          n: n,
+                          unread: n['read'] != true,
+                          onTap: () => _open(n),
+                          onLongPress: () => _deleteOne(n),
                         );
                       },
                     ),
