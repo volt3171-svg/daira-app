@@ -524,17 +524,32 @@ class FramedAvatar extends StatelessWidget {
   final String name;
   final double size;
   final String? frame;
+
+  /// لما يبقى فيه onTap، الصورة تبقى قابلة للضغط (بتفتح بروفايل صاحبها).
+  final VoidCallback? onTap;
   const FramedAvatar({
     super.key,
     this.photo,
     required this.name,
     this.size = 48,
     this.frame,
+    this.onTap,
   });
   @override
   Widget build(BuildContext context) {
     final st = frame == null ? null : kFrames[frame!];
-    if (st == null) return Avatar(photo: photo, name: name, size: size);
+    if (st == null) return Avatar(photo: photo, name: name, size: size, onTap: onTap);
+    if (onTap != null) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: _framed(st),
+      );
+    }
+    return _framed(st);
+  }
+
+  Widget _framed(FrameStyle st) {
     final stroke = math.max(2.0, size * 0.055);
     final gap = math.max(1.5, size * 0.02);
     final box = size + 2 * (stroke + gap);
@@ -1319,10 +1334,29 @@ class Avatar extends StatelessWidget {
   final String? photo;
   final String name;
   final double size;
-  const Avatar({super.key, this.photo, required this.name, this.size = 48});
+
+  /// لما يبقى فيه onTap، الصورة تبقى قابلة للضغط (بتفتح بروفايل صاحبها).
+  final VoidCallback? onTap;
+  const Avatar({
+    super.key,
+    this.photo,
+    required this.name,
+    this.size = 48,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final pic = _pic(context);
+    if (onTap == null) return pic;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: pic,
+    );
+  }
+
+  Widget _pic(BuildContext context) {
     final s = context.read<AppState>();
     const colors = [
       Color(0xFF3B82F6),

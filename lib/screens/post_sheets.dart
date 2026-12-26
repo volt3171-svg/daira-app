@@ -10,6 +10,7 @@ import '../api.dart';
 import '../glass_theme.dart';
 import '../widgets.dart';
 import 'daira_tab.dart' show postWhen;
+import 'open_profile.dart';
 import 'profile_home.dart' show kProfGold;
 
 /// شيت التطبيق القياسي: نفس الزجاج والشفافية والحد والـradius بتاع كل شيتات
@@ -357,7 +358,12 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  FramedAvatar(photo: a['photo'], name: '${a['name'] ?? ''}', size: 32),
+                                  FramedAvatar(
+                                    photo: a['photo'],
+                                    name: '${a['name'] ?? ''}',
+                                    size: 32,
+                                    onTap: () => openUserProfile(context, a['id']),
+                                  ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Container(

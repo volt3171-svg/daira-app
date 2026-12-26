@@ -4,6 +4,7 @@ import '../api.dart';
 import '../widgets.dart';
 import 'message_context_menu.dart';
 import 'chat.dart';
+import 'open_profile.dart';
 import 'people.dart';
 import 'groups.dart';
 import 'notifications.dart';
@@ -312,7 +313,12 @@ class _ChatsTab2State extends State<ChatsTab2> {
           )
         : group
         ? GroupAvatar(photo: c['photo'], kind: c['kind'], name: name, size: 50)
-        : Avatar(photo: c['photo'], name: name, size: 50);
+        : Avatar(
+            photo: c['photo'],
+            name: name,
+            size: 50,
+            onTap: () => openUserProfile(context, c['other_id']),
+          );
     return Builder(
       builder: (rowCtx) => InkWell(
         onLongPress: (_isAssistant(c) || !menu)

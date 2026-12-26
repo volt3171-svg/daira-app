@@ -8,6 +8,7 @@ import '../moments.dart';
 import '../strings.dart';
 import '../widgets.dart';
 import 'post_sheets.dart';
+import 'open_profile.dart';
 import 'profile_home.dart' show kProfGold;
 
 /// تبويب «دايرتي»: فيد بوستاتك وبوستات الناس اللي في دايرتك — نشر، لايك،
@@ -326,7 +327,12 @@ class _PostCardState extends State<PostCard> {
               children: [
                 Row(
                   children: [
-                    FramedAvatar(photo: author['photo'], name: name, size: 44),
+                    FramedAvatar(
+                      photo: author['photo'],
+                      name: name,
+                      size: 44,
+                      onTap: () => openUserProfile(context, author['id']),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -459,7 +465,12 @@ class _PostCardState extends State<PostCard> {
         children: [
           Row(
             children: [
-              FramedAvatar(photo: a['photo'], name: '${a['name'] ?? ''}', size: 26),
+              FramedAvatar(
+                photo: a['photo'],
+                name: '${a['name'] ?? ''}',
+                size: 26,
+                onTap: () => openUserProfile(context, a['id']),
+              ),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
