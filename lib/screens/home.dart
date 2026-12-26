@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../push.dart';
@@ -67,6 +68,22 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// وقت آخر ضغطة رجوع (للخروج بضغطتين).
+  DateTime? _lastBack;
+
+  /// ضغطتين على الرجوع = خروج. أول ضغطة توست، والتانية خلال ثانيتين بتقفل.
+  void _onBack(bool didPop, Object? result) {
+    if (didPop) return;
+    final now = DateTime.now();
+    if (_lastBack != null &&
+        now.difference(_lastBack!) <= const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBack = now;
+    toast(context, T('press_back_again'));
+  }
+
   @override
   void dispose() {
     gTab.removeListener(_onTab);
@@ -83,7 +100,10 @@ class _HomeScreenState extends State<HomeScreen> {
       DairaTab(),
       ProfileTab(push: widget.push),
     ];
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _onBack,
+      child: Scaffold(
       // المحتوى بيمشي تحت الشريط الزجاجي العايم، والشريط نفسه شفاف حواليه
       extendBody: true,
       body: Stack(
@@ -109,6 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       bottomNavigationBar: floatingTabBar(context),
+      ),
     );
   }
 }

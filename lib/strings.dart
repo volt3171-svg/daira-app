@@ -425,6 +425,7 @@ const _ar = {
   'ban_reason': 'بسبب: ',
   'ban_back_in': 'هيرجع يشتغل بعد ',
   'ban_review': 'لو شايف إن الحظر ده ظلم، اكتب في شات البلاغات وهنراجع البلاغ.',
+  'press_back_again': 'دوس رجوع تاني للخروج',
   'ok': 'تمام',
   'confirm': 'متأكد؟',
   'bio': 'نبذة قصيرة',
@@ -1690,6 +1691,7 @@ const _en = {
   'ban_back_in': 'Back in ',
   'ban_review':
       'Think this hold is a mistake? Write in the reports chat and we will review it.',
+  'press_back_again': 'Press back again to exit',
   'ok': 'OK',
   'confirm': 'Are you sure?',
   'bio': 'Short bio',
