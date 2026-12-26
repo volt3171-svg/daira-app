@@ -28,14 +28,18 @@ Future<T?> _flatSheet<T>(
     );
 
 /// شيت كتابة بوست: النص + الصور، وزرار النشر.
-Future<bool?> showPostCompose(BuildContext context) => _flatSheet<bool>(
+/// لو اتبعت له post، بيفتح في وضع التعديل: نفس النص والصور الحالية،
+/// وزرار الحفظ بيحدّث نفس البوست بدل ما يعمل واحد جديد.
+Future<bool?> showPostCompose(BuildContext context, {Map<String, dynamic>? post}) =>
+    _flatSheet<bool>(
       context,
       scrollControlled: true,
-      builder: (ctx) => const _ComposeSheet(),
+      builder: (ctx) => _ComposeSheet(post: post),
     );
 
 class _ComposeSheet extends StatefulWidget {
-  const _ComposeSheet();
+  const _ComposeSheet({this.post});
+  final Map<String, dynamic>? post;
   @override
   State<_ComposeSheet> createState() => _ComposeSheetState();
 }
@@ -43,7 +47,19 @@ class _ComposeSheet extends StatefulWidget {
 class _ComposeSheetState extends State<_ComposeSheet> {
   final text = TextEditingController();
   final images = <XFile>[];
+
+  /// صور البوست الأصلي اللي لسه موجودة (بتتشال بالضغط على ×).
+  late final List<String> kept =
+      ((widget.post?['images'] as List?) ?? const []).map((e) => '$e').toList();
   bool sending = false;
+  bool get editing => widget.post != null;
+  int get totalImages => images.length + kept.length;
+
+  @override
+  void initState() {
+    super.initState();
+    if (editing) text.text = '${widget.post!['body'] ?? ''}';
+  }
 
   @override
   void dispose() {
@@ -55,21 +71,30 @@ class _ComposeSheetState extends State<_ComposeSheet> {
     try {
       final x = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1600);
       if (x.isEmpty) return;
-      setState(() => images.addAll(x.take(6 - images.length)));
+      setState(() => images.addAll(x.take(6 - totalImages)));
     } catch (_) {}
   }
 
   Future<void> _publish() async {
     final s = context.read<AppState>();
     final body = text.text.trim();
-    if (body.isEmpty && images.isEmpty) return;
+    if (body.isEmpty && totalImages == 0) return;
     setState(() => sending = true);
     try {
-      final paths = <String>[];
+      final paths = <String>[...kept];
       for (final f in images) {
         paths.add(await s.api.uploadPostImage(f));
       }
-      await s.api.createPost(body, paths);
+      if (editing) {
+        final ok = await s.api.editPost(
+          (widget.post!['id'] as num).toInt(),
+          body,
+          paths,
+        );
+        if (!ok) throw 'edit_failed';
+      } else {
+        await s.api.createPost(body, paths);
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (!mounted) return;
@@ -82,7 +107,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    final canPost = text.text.trim().isNotEmpty || images.isNotEmpty;
+    final canPost = text.text.trim().isNotEmpty || totalImages > 0;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
@@ -95,7 +120,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
               Row(
                 children: [
                   Text(
-                    s.t('post_new'),
+                    editing ? s.t('edit_word') : s.t('post_new'),
                     style: TextStyle(
                       fontFamily: kAppFont,
                       fontFamilyFallback: kAppFallback,
@@ -137,25 +162,41 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                   ),
                 ),
               ),
-              if (images.isNotEmpty) ...[
+              if (totalImages > 0) ...[
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 86,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: images.length,
+                    itemCount: totalImages,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => Stack(
+                    itemBuilder: (_, idx) {
+                      // الأول الصور الجديدة من الجهاز، بعدها صور البوست الأصلية.
+                      final isNew = idx < images.length;
+                      final i = isNew ? idx : idx - images.length;
+                      final thumb = isNew
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.file(File(images[i].path), width: 86, height: 86, fit: BoxFit.cover),
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SignedImage(bucket: 'posts', path: kept[i], width: 86, height: 86),
+                            );
+                      return Stack(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.file(File(images[i].path), width: 86, height: 86, fit: BoxFit.cover),
-                        ),
+                        thumb,
                         PositionedDirectional(
                           top: 2,
                           start: 2,
                           child: InkWell(
-                            onTap: () => setState(() => images.removeAt(i)),
+                            onTap: () => setState(() {
+                              if (isNew) {
+                                images.removeAt(i);
+                              } else {
+                                kept.removeAt(i);
+                              }
+                            }),
                             child: Container(
                               width: 22,
                               height: 22,
@@ -165,7 +206,8 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                           ),
                         ),
                       ],
-                    ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -174,7 +216,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                 children: [
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: images.length >= 6 ? null : _pick,
+                    onTap: totalImages >= 6 ? null : _pick,
                     child: Container(
                       height: 42,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -187,7 +229,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                           Icon(Icons.image_outlined, size: 20, color: kProfGold),
                           const SizedBox(width: 6),
                           Text(
-                            qty(images.length) == '٠' ? '' : qty(images.length),
+                            qty(totalImages) == '٠' ? '' : qty(totalImages),
                             style: TextStyle(
                               fontFamily: kAppFont,
                               fontFamilyFallback: kAppFallback,
@@ -211,7 +253,7 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                     ),
                     child: sending
                         ? const SizedBox(width: 18, height: 18, child: DairaLoader(size: 18, color: Color(0xFF14171F)))
-                        : Text(s.t('publish')),
+                        : Text(editing ? s.t('save') : s.t('publish')),
                   ),
                 ],
               ),

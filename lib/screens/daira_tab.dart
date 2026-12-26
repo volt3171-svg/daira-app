@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../api.dart';
+import '../glass_theme.dart';
 import '../moments.dart';
 import '../strings.dart';
 import '../widgets.dart';
@@ -304,6 +305,108 @@ class _PostCardState extends State<PostCard> {
 
   String _when(Object? iso) => postWhen(iso);
 
+  bool get mine {
+    final s = context.read<AppState>();
+    final me = '${s.me?['id'] ?? ''}';
+    final author = '${(p['author'] as Map?)?['id'] ?? ''}';
+    return me.isNotEmpty && me == author;
+  }
+
+  Widget _postMenu(AppState s, ThemeData t) => PopupMenuButton<String>(
+    tooltip: s.t('more_word'),
+    icon: Icon(Icons.more_horiz_rounded, color: t.hintColor),
+    padding: EdgeInsets.zero,
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: 'edit',
+        child: Row(
+          children: [
+            Icon(Icons.edit_outlined, size: 18, color: t.hintColor),
+            const SizedBox(width: 10),
+            Text(s.t('edit_word')),
+          ],
+        ),
+      ),
+      PopupMenuItem(
+        value: 'delete',
+        child: Row(
+          children: [
+            const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFE0574C)),
+            const SizedBox(width: 10),
+            Text(s.t('delete_word'), style: const TextStyle(color: Color(0xFFE0574C))),
+          ],
+        ),
+      ),
+    ],
+    onSelected: (v) async {
+      if (v == 'edit') {
+        final ok = await showPostCompose(context, post: p);
+        if (ok == true) widget.onChanged?.call();
+        return;
+      }
+      await _confirmDelete(s);
+    },
+  );
+
+  Future<void> _confirmDelete(AppState s) async {
+    final id = (p['id'] as num?)?.toInt();
+    if (id == null) return;
+    final ok = await showGlassDialog<bool>(
+      context: context,
+      builder: (c) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              s.t('delete_post_q'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
+                fontSize: 15.5,
+                height: 1.6,
+                fontWeight: FontWeight.w700,
+                color: Theme.of(c).colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: Text(s.t('cancel')),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFE0574C),
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(s.t('delete_word')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final done = await s.api.deletePost(id);
+    if (!mounted) return;
+    if (done) {
+      toast(context, s.t('post_deleted'), kind: ToastKind.done);
+      widget.onChanged?.call();
+    } else {
+      toast(context, s.t('post_failed'), kind: ToastKind.error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -363,6 +466,8 @@ class _PostCardState extends State<PostCard> {
                         ],
                       ),
                     ),
+                    // صاحب البوست بس: قائمة ⋯ فيها تعديل ومسح.
+                    if (mine) _postMenu(s, t),
                   ],
                 ),
                 if (body.isNotEmpty) ...[

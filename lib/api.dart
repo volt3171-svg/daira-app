@@ -1205,6 +1205,47 @@ class Api {
   Future<void> removeMember(int cid, String userId) async { await rpc('remove_member', {'p_cid': cid, 'p_uid': userId}); }
 
 
+  // ---- بوستات: مسح وتعديل (صاحب البوست بس، والسيرفر بيرفض غيره)
+  Future<bool> deletePost(int id) async {
+    try {
+      final r = await rpc('delete_post', {'p_id': id});
+      return r == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> editPost(int id, String body, List<String> images) async {
+    try {
+      final r = await rpc('edit_post', {
+        'p_id': id,
+        'p_body': body,
+        'p_images': images,
+      });
+      return r != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// بوستات أي شخص (لتبويب «بوستات» في بروفايله).
+  Future<List<Map<String, dynamic>>> userPosts(String id, {int limit = 30}) async {
+    try {
+      final r = await rpc('user_posts', {'p_id': id, 'p_limit': limit});
+      if (r is List) return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
+    return const [];
+  }
+
+  /// أرقام بروفايل أي شخص: نقط، تقييم، ماتشات، دقيقة.
+  Future<Map<String, dynamic>> profileStats(String id) async {
+    try {
+      final r = await rpc('user_profile_stats', {'p_id': id});
+      if (r is Map) return Map<String, dynamic>.from(r);
+    } catch (_) {}
+    return const {};
+  }
+
   Future<Map<String, dynamic>> userCard(String id) async {
     final r = await rpc('get_user', {'p_id': id}) as List;
     if (r.isEmpty) return {'id': id, 'name': '', 'bio': '', 'city': '', 'school': '', 'photo': null, 'blocked': false};

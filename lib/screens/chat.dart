@@ -996,7 +996,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         // أفاتار صاحب الرسالة جنبها (في الفردي والجروبات)، والضغط
                         // عليه بيفتح بروفايله. رسايلي أنا من غير أفاتار زي واتساب.
                         // العرض ثابت ٢٨+٦ فالفقاعة مش بتتحرك ولا بتضيق على ٣٦٠px.
-                        row = ChatMsgRow(
+                        // الأفاتار في الجروبات بس؛ الشات الفردي من غير أفاتار.
+                        if (isGroup)
+                          row = ChatMsgRow(
                           mine: mine,
                           photo: m['sender_photo'],
                           name: '${m['sender_name'] ?? ''}',
