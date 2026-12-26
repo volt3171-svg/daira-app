@@ -37,8 +37,6 @@ class WelcomeScreen extends StatelessWidget {
                       const SizedBox(height: 26),
                       _WelcomeCard(title: T('study_with_friends'), sub: T('study_rooms_shared_timer')),
                       const SizedBox(height: 12),
-                      _WelcomeCard(title: T('book_pitch'), sub: T('near_pitches_split')),
-                      const SizedBox(height: 12),
                       _WelcomeCard(title: T('meet_people'), sub: T('private_invite_only')),
                       const SizedBox(height: 26),
                       SizedBox(

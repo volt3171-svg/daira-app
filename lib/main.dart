@@ -17,8 +17,6 @@ import 'screens/study.dart';
 import 'screens/invite.dart';
 import 'screens/profile.dart';
 import 'screens/notifications.dart';
-import 'screens/places.dart';
-import 'screens/my_places.dart';
 import 'screens/welcome.dart';
 import 'screens/join_group.dart';
 import 'screens/settings_v2.dart';
@@ -39,8 +37,6 @@ const bool kOpenStudy = bool.fromEnvironment('OPEN_STUDY');
 const bool kOpenInvite = bool.fromEnvironment('OPEN_INVITE');
 const bool kOpenProfile = bool.fromEnvironment('OPEN_PROFILE');
 const bool kOpenNotif = bool.fromEnvironment('OPEN_NOTIF');
-const bool kOpenPlaces = bool.fromEnvironment('OPEN_PLACES');
-const bool kOpenMyPlaces = bool.fromEnvironment('OPEN_MYPLACES');
 
 /// A dayra://join?code=XXXX link that arrived before the user finished signing in.
 final ValueNotifier<String?> pendingJoinCode = ValueNotifier<String?>(null);
@@ -251,11 +247,7 @@ class LammetnaApp extends StatelessWidget {
                           ? ProfileTab(push: push)
                           : kOpenNotif
                               ? NotificationsScreen()
-                              : kOpenPlaces
-                                  ? PlacesScreen()
-                                  : kOpenMyPlaces
-                                      ? MyPlacesScreen()
-                                      : HomeScreen(push: push);
+                              : HomeScreen(push: push);
 
   @override
   Widget build(BuildContext context) {

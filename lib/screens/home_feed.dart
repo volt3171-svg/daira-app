@@ -11,10 +11,8 @@ import 'daira_now.dart';
 import 'ai.dart';
 import 'challenges.dart';
 import 'events.dart';
-import 'football.dart';
 import 'need.dart';
 import 'groups.dart';
-import 'places.dart';
 import 'store.dart';
 import 'people.dart';
 import 'profile.dart';
@@ -111,7 +109,6 @@ class _HomeTabState extends State<HomeTab> {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     final mins = (sum?['study_today'] as num?)?.toInt() ?? 0;
-    final match = sum?['next_match'] as Map?;
     final event = sum?['next_event'] as Map?;
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? T('good_morning') : T('good_evening');
@@ -227,12 +224,8 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 12),
 
-        // كرتين جنب بعض زي الرندر: فعاليات وناقصنا لعب
-        Row(children: [
-          _HomeWideCard(Icons.place_rounded, T('places'), () => _go(const PlacesScreen())),
-          const SizedBox(width: 10),
-          _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
-        ]),
+        // كارت «ناقصنا لعب» (صفحة الأماكن والملاعب اتشالت).
+        _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
         const SizedBox(height: 12),
 
         // يومك النهاردة
@@ -244,11 +237,7 @@ class _HomeTabState extends State<HomeTab> {
               const SizedBox(height: 2),
               row(dot(kPink), '${event['title'] ?? ''}', T('event_word'), _when(event['starts_at']), () => _go(const EventsTab())),
             ],
-            if (match != null) ...[
-              if (event != null) Divider(height: 1, color: t.dividerColor.withValues(alpha: .5)),
-              row(dot(accentOn(context)), '${match['pitch'] ?? ''}', T('football_match'), _when(match['starts_at']), () => _go(const FootballTab())),
-            ],
-            if (event == null && match == null)
+            if (event == null)
               Padding(padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(T('nothing_today'), style: TextStyle(fontSize: 12.5, color: t.hintColor))),
           ]),

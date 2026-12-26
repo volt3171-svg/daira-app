@@ -24,7 +24,6 @@ void main() {
       'sk_': ['any', 'beginner', 'intermediate', 'advanced'],
       'vis_': ['public', 'friends', 'invite'],
       'req_': ['pending', 'accepted', 'declined'],
-      'est_': ['approved', 'rejected', 'pending'],
       'ev_': ['tournament', 'study', 'meetup'],
       'reg_': ['registered', 'waitlisted', 'cancelled', 'attended', 'no_show', 'pending', 'declined'],
       'price_': ['free', 'cheap', 'mid', 'high'],

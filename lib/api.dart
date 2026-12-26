@@ -373,60 +373,6 @@ class Api {
 
   Future<int> startDm(String id) async => ((await rpc('get_or_create_dm', {'p_other': id})) as num).toInt();
 
-  Future<dynamic> savePlace(Map<String, dynamic> body) => rpc('est_save', {'p': body});
-
-  Future<dynamic> saveUnit(Map<String, dynamic> body) => rpc('est_unit_save', {'p': body});
-
-  /// حذف منشأة (وحدة) لصاحبها. بترجع خطأ has_bookings لو فيه حجوزات لسه.
-  Future<dynamic> deleteUnit(int pitch) => rpc('est_unit_delete', {'p_pitch': pitch});
-  Future<dynamic> deletePlace(int id) => rpc('est_delete', {'p_pitch': id});
-
-  Future<int> placeBlockingBookings(int est) async =>
-      (((await rpc('est_blocking_bookings', {'p_est': est})) as Map)['count'] as num).toInt();
-  Future<Map<String, dynamic>> slotsWeek(int pitch) async =>
-    Map<String, dynamic>.from((await rpc('est_slots_week', {'p_pitch': pitch})) as Map);
-
-  /// الأماكن الموافق عليها اللي لسه مفيش فيها ولا منشأة.
-  Future<List<Map<String, dynamic>>> placesNoUnits() async {
-    final r = await rpc('est_no_units') as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  /// رقم استقبال الفلوس والعربون للمكان (لصاحبه بس).
-  Future<void> savePlacePay(int est, Map<String, dynamic> body) => rpc('est_pay_save', {'p_est': est, 'p': body});
-
-  /// رقم التحويل والعربون بتاع المكان اللي الملعب تابع له (قبل الحجز).
-  Future<Map<String, dynamic>?> pitchPay(int pitch) async {
-    final r = await rpc('pitch_pay', {'p_pitch': pitch});
-    if (r is Map) return Map<String, dynamic>.from(r);
-    if (r is List && r.isNotEmpty && r.first is Map) return Map<String, dynamic>.from(r.first as Map);
-    return null;
-  }
-
-  /// صاحب المكان: مواعيد وحدته.
-  Future<List<Map<String, dynamic>>> ownerSlots(int pitch) async {
-    final r = await rpc('owner_slots', {'p_pitch': pitch}) as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  Future<int?> ownerSlotSave(Map<String, dynamic> body) async {
-    final v = await rpc('owner_slot_save', {'p': body});
-    return v == null ? null : (v as num).toInt();
-  }
-
-  /// طلبات الحجز: لوحدة معينة أو لمكان كامل.
-  Future<List<Map<String, dynamic>>> ownerBookings({int? pitch, int? est}) async {
-    final r = await rpc('owner_bookings', {'p_pitch': pitch, 'p_est': est}) as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  Future<Map<String, dynamic>> bookingContact(int id) async {
-    final r = await rpc('booking_contact', {'p_id': id});
-    return Map<String, dynamic>.from(r as Map);
-  }
-
-  Future<void> ownerSetBookingStatus(int id, String status, [String reason = '']) =>
-      rpc('owner_set_booking_status', {'p_id': id, 'p_status': status, 'p_reason': reason});
 
 
   Future<void> registerDevice(String token, [String platform = 'android']) async {
@@ -518,25 +464,6 @@ class Api {
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<List<Map<String, dynamic>>> pitchSlots(int pitch, String date) async {
-    final r = await rpc('pitch_slots_for', {'p_pitch': pitch, 'p_date': date}) as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  Future<List<Map<String, dynamic>>> myBookings() async {
-    final r = await rpc('my_bookings') as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  Future<Map<String, dynamic>> bookingCard(int id) async => Map<String, dynamic>.from((await rpc('booking_card', {'p_id': id})) as Map);
-
-  Future<void> cancelBooking(int id) => rpc('cancel_booking', {'p_id': id});
-
-  Future<void> ratePitch({required int bookingId, required int stars, String comment = ''}) =>
-      rpc('rate_pitch', {'p_booking': bookingId, 'p_stars': stars, 'p_comment': comment});
-
-  Future<int> createBooking({required int slotId, required String date, int players = 10, String visibility = 'public', String note = ''}) async =>
-      ((await rpc('create_booking', {'p_slot': slotId, 'p_date': date, 'p_players': players, 'p_visibility': visibility, 'p_note': note})) as num).toInt();
 
 
   Future<Map<String, dynamic>> homeSummary() async => Map<String, dynamic>.from((await rpc('home_summary')) as Map);

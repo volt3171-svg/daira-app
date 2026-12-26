@@ -221,7 +221,7 @@ class _NeedListScreenState extends State<NeedListScreen> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '${p['area'] ?? ''}${(p['pitch_name'] ?? '') != '' ? ' · ${p['pitch_name']}' : ''}',
+                                    '${p['area'] ?? ''}',
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
@@ -319,7 +319,6 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
   TimeOfDay time = const TimeOfDay(hour: 20, minute: 0);
   final area = TextEditingController();
   final note = TextEditingController();
-  final pitch = TextEditingController();
   final Set<String> positions = {'def', 'mid'};
   String skill = 'any';
   String visibility = 'public';
@@ -422,13 +421,6 @@ class _CreateNeedScreenState extends State<CreateNeedScreen> {
                     decoration: InputDecoration(labelText: s.t('area')),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: pitch,
-                    decoration: InputDecoration(
-                      labelText: s.t('pitch_optional'),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
                   Text(
                     s.t('positions'),
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -694,7 +686,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '${d['area'] ?? ''}${(d['pitch_name'] ?? '') != '' ? ' · ${d['pitch_name']}' : ''}',
+                      '${d['area'] ?? ''}',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

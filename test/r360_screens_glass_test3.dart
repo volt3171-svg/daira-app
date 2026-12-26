@@ -15,7 +15,6 @@ import 'package:app/screens/spots.dart';
 import 'package:app/screens/study_rooms.dart';
 import 'package:app/screens/challenges.dart';
 import 'package:app/screens/group_info_v2.dart';
-import 'package:app/screens/booking_done.dart';
 import 'package:app/screens/chat.dart';
 import 'package:app/screens/need.dart';
 import '_harness.dart';
@@ -259,7 +258,6 @@ void main() {
     'chat': ChatScreen(conv: Map<String, dynamic>.from(conv)),
     'need_post': const NeedPostScreen(id: 1),
     'my_events': const MyEventsScreen(),
-    'booking_done': const BookingConfirmedScreen(bookingId: 1),
   };
 
   for (final e in screens.entries) {

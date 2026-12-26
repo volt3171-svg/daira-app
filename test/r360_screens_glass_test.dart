@@ -12,9 +12,7 @@ import 'package:app/screens/profile.dart';
 import 'package:app/screens/chats_list.dart';
 import 'package:app/screens/notifications.dart';
 import 'package:app/screens/study_tab.dart';
-import 'package:app/screens/football.dart';
 import 'package:app/screens/settings_v2.dart';
-import 'package:app/screens/my_places.dart';
 import '_harness.dart';
 
 class _FakeApi extends Api {
@@ -69,9 +67,7 @@ void main() {
     'chats': const ChatsTab2(),
     'notifications': const NotificationsScreen(),
     'study': const StudyTab(),
-    'football': const FootballTab(),
     'settings': SettingsV2(),
-    'places': const MyPlacesScreen(),
   };
 
   for (final e in screens.entries) {
