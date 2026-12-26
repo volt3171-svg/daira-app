@@ -170,12 +170,23 @@ void main() {
     }
     await shot('peek_comments_dark');
 
-    // نفس الحالة والشيت مكبّر بالسحب لفوق
-    await t.drag(find.byType(ListView).last, const Offset(0, -320));
+    // تعليقات كتير: الشيت بيكبر لحد الحد الأقصى والباقي سكرول
+    await pumpApp();
+    final ctxMany = t.element(find.byType(DairaTab));
+    showPostComments(ctxMany, postId: 2, debugComments: [
+      ...comments,
+      for (var i = 0; i < 9; i++)
+        {
+          'id': 100 + i,
+          'body': 'تعليق رقم ${i + 4} على البوست ده.',
+          'created_at': DateTime.now().subtract(Duration(hours: 1, minutes: i * 5)).toIso8601String(),
+          'author': {'name': 'زميل ${i + 1}', 'photo': null},
+        },
+    ]);
     for (var i = 0; i < 14; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    await shot('peek_comments_expanded');
+    await shot('peek_comments_many');
 
     // فاتح
     await pumpApp(brightness: Brightness.light);

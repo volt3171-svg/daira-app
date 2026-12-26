@@ -229,16 +229,15 @@ Future<int?> showPostComments(
   required int postId,
   List<Map<String, dynamic>>? debugComments,
 }) =>
-    showGlassPeekSheet<int>(
+    showGlassFitSheet<int>(
       context: context,
-      builder: (ctx, scroll) =>
-          _CommentsSheet(postId: postId, scroll: scroll, debugComments: debugComments),
+      maxFraction: .62,
+      builder: (ctx) => _CommentsSheet(postId: postId, debugComments: debugComments),
     );
 
 class _CommentsSheet extends StatefulWidget {
-  const _CommentsSheet({required this.postId, required this.scroll, this.debugComments});
+  const _CommentsSheet({required this.postId, this.debugComments});
   final int postId;
-  final ScrollController scroll;
 
   /// تعليقات جاهزة للرندر في الاختبارات بس.
   final List<Map<String, dynamic>>? debugComments;
@@ -302,6 +301,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     return SafeArea(
       top: false,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
@@ -325,23 +325,29 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   ],
                 ),
               ),
-              Expanded(
+              Flexible(
                 child: items == null
-                    ? const Center(child: DairaLoader(size: 34))
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: DairaLoader(size: 34)),
+                      )
                     : items.isEmpty
-                        ? Center(
-                            child: Text(
-                              s.t('no_comments_yet'),
-                              style: TextStyle(
-                                fontFamily: kAppFont,
-                                fontFamilyFallback: kAppFallback,
-                                fontSize: 13,
-                                color: t.hintColor,
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 26),
+                            child: Center(
+                              child: Text(
+                                s.t('no_comments_yet'),
+                                style: TextStyle(
+                                  fontFamily: kAppFont,
+                                  fontFamilyFallback: kAppFallback,
+                                  fontSize: 13,
+                                  color: t.hintColor,
+                                ),
                               ),
                             ),
                           )
                         : ListView.separated(
-                            controller: widget.scroll,
+                            shrinkWrap: true,
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                             itemCount: items.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 14),
@@ -478,16 +484,14 @@ class _CommentsSheetState extends State<_CommentsSheet> {
 /// شيت الشير: بيفتح تحت البوست زي التعليقات، والخيارات في صف أفقي زي فيسبوك.
 /// بيرجع true لو البوست اتشير.
 Future<bool?> showPostShare(BuildContext context, {required int postId, required String body}) =>
-    showGlassPeekSheet<bool>(
+    showGlassFitSheet<bool>(
       context: context,
-      initial: .32,
-      min: .22,
-      builder: (ctx, scroll) => _SharePostSheet(postId: postId, body: body, scroll: scroll),
+      maxFraction: .5,
+      builder: (ctx) => _SharePostSheet(postId: postId, body: body),
     );
 
 class _SharePostSheet extends StatefulWidget {
-  const _SharePostSheet({required this.postId, required this.body, required this.scroll});
-  final ScrollController scroll;
+  const _SharePostSheet({required this.postId, required this.body});
   final int postId;
   final String body;
   @override
@@ -637,28 +641,22 @@ class _SharePostSheetState extends State<_SharePostSheet> {
     return SafeArea(
       top: false,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
-            child: Row(
-              children: [
-                Text(
-                  s.t('shared_word'),
-                  style: TextStyle(
-                    fontFamily: kAppFont,
-                    fontFamilyFallback: kAppFallback,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: t.colorScheme.onSurface,
-                  ),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                s.t('shared_word'),
+                style: TextStyle(
+                  fontFamily: kAppFont,
+                  fontFamilyFallback: kAppFallback,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: t.colorScheme.onSurface,
                 ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  icon: Icon(Icons.close_rounded, color: t.hintColor),
-                ),
-              ],
+              ),
             ),
           ),
           Padding(

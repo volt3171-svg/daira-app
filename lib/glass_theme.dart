@@ -604,6 +604,59 @@ Future<T?> showGlassPeekSheet<T>({
   });
 }
 
+/// شيت على قد محتواه: الارتفاع بيتظبط على المحتوى نفسه (مش نسبة من الشاشة)،
+/// وبحد أقصى maxFraction — ولو المحتوى أكبر من كده بيتعمل سكرول جواه.
+/// بيتقفل بالسحب لتحت أو بالضغط برة (مفيش زرار X).
+Future<T?> showGlassFitSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  double maxFraction = .62,
+  bool dismissible = true,
+}) {
+  gSheetOpen.value = gSheetOpen.value + 1;
+  final fut = showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    barrierColor: Colors.transparent,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    enableDrag: true,
+    isDismissible: dismissible,
+    builder: (c) {
+      final t = Theme.of(c);
+      final kb = MediaQuery.viewInsetsOf(c).bottom;
+      final h = MediaQuery.sizeOf(c).height;
+      return Padding(
+        padding: EdgeInsets.only(bottom: kb),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: (h - kb) * maxFraction),
+          child: GlassPane(
+            radius: 26,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: t.hintColor.withValues(alpha: .55),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Flexible(child: builder(c)),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  return fut.whenComplete(() {
+    gSheetOpen.value = (gSheetOpen.value - 1).clamp(0, 99);
+  });
+}
+
 /// فلتر الزجاج: ضباب ٢٤ (Flutter مابيدعمش saturate جوه ImageFilter، فالضباب لوحده).
 ui.ImageFilter glassFilter({double sigma = 24}) => ui.ImageFilter.blur(
   sigmaX: sigma,
