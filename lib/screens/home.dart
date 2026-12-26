@@ -94,6 +94,9 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: MediaQuery.of(
                 context,
               ).padding.copyWith(bottom: GlassTabBar.contentPad),
+              // الـScaffold اللي فوق أخد الكيبورد خلاص؛ لو سبناه في الـMediaQuery
+              // كل تاب بيعمل Scaffold جوّه بيخصمه تاني، فالطول بيتلخبط والشاشة تتخنق.
+              viewInsets: EdgeInsets.zero,
             ),
             child: IndexedStack(index: tab, children: tabs),
           ),

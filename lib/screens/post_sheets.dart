@@ -112,6 +112,9 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     final canPost = text.text.trim().isNotEmpty || totalImages > 0;
+    final field = t.brightness == Brightness.dark
+        ? Colors.white.withValues(alpha: .04)
+        : const Color(0xFFF7F3EA);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -136,7 +139,8 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: kProfGold,
                 foregroundColor: const Color(0xFF14171F),
-                disabledBackgroundColor: kProfGold.withValues(alpha: .3),
+                disabledBackgroundColor: kProfGold.withValues(alpha: .28),
+                disabledForegroundColor: const Color(0xFF14171F),
                 minimumSize: const Size(84, 38),
                 padding: const EdgeInsets.symmetric(horizontal: 22),
               ),
@@ -161,127 +165,165 @@ class _ComposePostScreenState extends State<ComposePostScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // مربع الكتابة: بياخد باقي الشاشة، مدوّر وبحدود خفيفة زي باقي التطبيق.
               Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: text,
-                        autofocus: true,
-                        minLines: 3,
-                        maxLines: null,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        onChanged: (_) => setState(() {}),
-                        style: TextStyle(
-                          fontFamily: kAppFont,
-                          fontFamilyFallback: kAppFallback,
-                          fontSize: 14.5,
-                          height: 1.6,
-                          color: t.colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: s.t('post_placeholder'),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintStyle: TextStyle(
-                            fontFamily: kAppFont,
-                            fontFamilyFallback: kAppFallback,
-                            fontSize: 14.5,
-                            color: t.hintColor,
-                          ),
-                        ),
-                      ),
-      if (totalImages > 0) ...[
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 86,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: totalImages,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, idx) {
-              // الأول الصور الجديدة من الجهاز، بعدها صور البوست الأصلية.
-              final isNew = idx < images.length;
-              final i = isNew ? idx : idx - images.length;
-              final thumb = isNew
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(File(images[i].path), width: 86, height: 86, fit: BoxFit.cover),
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SignedImage(bucket: 'posts', path: kept[i], width: 86, height: 86),
-                    );
-              return Stack(
-              children: [
-                thumb,
-                PositionedDirectional(
-                  top: 2,
-                  start: 2,
-                  child: InkWell(
-                    onTap: () => setState(() {
-                      if (isNew) {
-                        images.removeAt(i);
-                      } else {
-                        kept.removeAt(i);
-                      }
-                    }),
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                      child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: field,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: t.dividerColor.withValues(alpha: .55),
                     ),
                   ),
-                ),
-              ],
-              );
-            },
-          ),
-        ),
-      ],
-                      const SizedBox(height: 8),
-                    ],
+                  child: TextField(
+                    controller: text,
+                    autofocus: true,
+                    expands: true,
+                    maxLines: null,
+                    minLines: null,
+                    textAlignVertical: TextAlignVertical.top,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 14.5,
+                      height: 1.6,
+                      color: t.colorScheme.onSurface,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: s.t('post_placeholder'),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      isCollapsed: true,
+                      hintStyle: TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 14.5,
+                        color: t.hintColor,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              Row(
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: totalImages >= 6 ? null : _pick,
-                    child: Container(
-                      height: 42,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: t.dividerColor),
-                      ),
-                      child: Row(
+              if (totalImages > 0) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 96,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: totalImages,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, idx) {
+                      final isNew = idx < images.length;
+                      final i = isNew ? idx : idx - images.length;
+                      final thumb = isNew
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Image.file(File(images[i].path),
+                                  width: 96, height: 96, fit: BoxFit.cover),
+                            )
+                          : ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: SignedImage(
+                                  bucket: 'posts',
+                                  path: kept[i],
+                                  width: 96,
+                                  height: 96),
+                            );
+                      return Stack(
                         children: [
-                          Icon(Icons.image_outlined, size: 20, color: kProfGold),
-                          const SizedBox(width: 6),
-                          Text(
-                            qty(totalImages) == '٠' ? '' : qty(totalImages),
-                            style: TextStyle(
-                              fontFamily: kAppFont,
-                              fontFamilyFallback: kAppFallback,
-                              fontSize: 12.5,
-                              color: t.hintColor,
+                          thumb,
+                          PositionedDirectional(
+                            top: 3,
+                            start: 3,
+                            child: InkWell(
+                              onTap: () => setState(() {
+                                if (isNew) {
+                                  images.removeAt(i);
+                                } else {
+                                  kept.removeAt(i);
+                                }
+                              }),
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                    color: Colors.black54,
+                                    shape: BoxShape.circle),
+                                child: const Icon(Icons.close_rounded,
+                                    size: 14, color: Colors.white),
+                              ),
                             ),
                           ),
                         ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              // شريط الأدوات: مش عايم في الفراغ، ليه خلفية وحدود.
+              Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: field,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: t.dividerColor.withValues(alpha: .55),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: totalImages >= 6 ? null : _pick,
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: kProfGold.withValues(alpha: .14),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.add_photo_alternate_outlined,
+                                size: 20, color: kProfGold),
+                            const SizedBox(width: 7),
+                            const Text(
+                              'صورة',
+                              style: TextStyle(
+                                fontFamily: kAppFont,
+                                fontFamilyFallback: kAppFallback,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: kProfGold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const Spacer(),
+                    Text(
+                      '${qty(totalImages)} من ٦ صور',
+                      style: TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 11.5,
+                        color: t.hintColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -367,13 +409,15 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
     final box = ctx.findRenderObject();
     final scrollable = Scrollable.maybeOf(context);
     if (box is! RenderBox || !box.hasSize || scrollable == null) return;
-    final vp = RenderAbstractViewport.of(box);
     final pos = scrollable.position;
-    if (!pos.hasContentDimensions) return;
-    // مكان المربع لو آخر حاجة في الشاشة، وبعدين نرفعه فوق الشريط العايم.
-    final atBottom = vp.getOffsetToReveal(box, 1).offset;
-    final lift = GlassTabBar.totalHeight + 10;
-    final target = (atBottom - lift).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    final scBox = scrollable.context.findRenderObject();
+    if (scBox is! RenderBox || !scBox.hasSize || !pos.hasContentDimensions) return;
+    // مكان آخر المربع جوه اللستة، والمكان اللي عايزينه (فوق الشريط العايم بكام بكسل).
+    final bottomInList = box.localToGlobal(Offset(0, box.size.height), ancestor: scBox).dy;
+    final wantBottom = scBox.size.height - (GlassTabBar.totalHeight + 10);
+    final delta = bottomInList - wantBottom;
+    if (delta <= 2) return;
+    final target = (pos.pixels + delta).clamp(pos.minScrollExtent, pos.maxScrollExtent);
     if ((pos.pixels - target).abs() < 2) return;
     pos.animateTo(target,
         duration: const Duration(milliseconds: 180), curve: Curves.easeOutCubic);

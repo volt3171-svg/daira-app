@@ -73,6 +73,7 @@ void main() {
                   padding: MediaQuery.of(ctx)
                       .padding
                       .copyWith(bottom: GlassTabBar.contentPad),
+                  viewInsets: EdgeInsets.zero,
                 ),
                 child: DairaTab(debugFeed: feed),
               ),
