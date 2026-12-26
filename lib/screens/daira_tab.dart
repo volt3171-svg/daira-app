@@ -433,10 +433,9 @@ class _PostCardState extends State<PostCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          nameWithBadge(
                             name.isEmpty ? s.t('you_word') : name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            kind: '${author['verified_kind'] ?? ''}',
                             style: TextStyle(
                               fontFamily: kAppFont,
                               fontFamilyFallback: kAppFallback,

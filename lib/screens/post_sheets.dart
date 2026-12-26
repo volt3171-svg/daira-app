@@ -387,10 +387,9 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
+                      child: nameWithBadge(
                         '${a['name'] ?? ''}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        kind: '${a['verified_kind'] ?? ''}',
                         style: TextStyle(
                           fontFamily: kAppFont,
                           fontFamilyFallback: kAppFallback,

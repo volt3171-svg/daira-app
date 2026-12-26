@@ -30,7 +30,7 @@ final post = {
   'body': 'خلصت مراجعة الأحياء أخيرًا. اللي عايز يلحق المراجعة يكتبلي.',
   'images': <String>[],
   'created_at': DateTime.now().subtract(const Duration(hours: 9)).toIso8601String(),
-  'author': {'id': 2, 'name': 'سارة علي', 'photo': null},
+  'author': {'id': 2, 'name': 'سارة علي', 'photo': null, 'verified_kind': 'verified'},
   'likes': 24,
   'comments': 3,
   'shares': 2,
@@ -42,7 +42,7 @@ final comments = [
     'id': 11,
     'body': 'ربنا يوفقك يا سارة، أنا جاي إن شاء الله.',
     'created_at': DateTime.now().subtract(const Duration(hours: 7)).toIso8601String(),
-    'author': {'id': 3, 'name': 'يوسف محمود', 'photo': null},
+    'author': {'id': 3, 'name': 'يوسف محمود', 'photo': null, 'verified_kind': 'owner'},
   },
   {
     'id': 12,

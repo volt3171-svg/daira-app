@@ -82,8 +82,9 @@ class _UserSearchScreenState extends State<UserSearchScreen> {
                 final u = users[i];
                 return ListTile(
                   leading: Avatar(photo: u['photo'], name: u['name'], size: 46),
-                  title: Text(
-                    u['name'],
+                  title: nameWithBadge(
+                    '${u['name'] ?? ''}',
+                    kind: '${u['verified_kind'] ?? ''}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
@@ -872,10 +873,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      c['name'] ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    nameWithBadge(
+                      '${c['name'] ?? ''}',
+                      kind: isGroup ? '' : '${c['verified_kind'] ?? ''}',
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
