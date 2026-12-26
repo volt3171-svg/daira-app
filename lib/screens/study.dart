@@ -140,11 +140,11 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
         const SizedBox(height: 12),
         Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16), child: Column(children: [
           Container(width: 190, height: 190, decoration: BoxDecoration(shape: BoxShape.circle,
-            color: (on ? kMint : kPrimary).withOpacity(0.14), border: Border.all(color: (on ? kMint : kPrimary).withOpacity(0.45), width: 2)),
+            color: (on ? kSlate : kPrimary).withOpacity(0.14), border: Border.all(color: (on ? kSlate : kPrimary).withOpacity(0.45), width: 2)),
             child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(on ? _clock(elapsed) : _clock(0), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
               const SizedBox(height: 4),
-              Text(on ? s.t('study_running') : s.t('study_stopped'), style: TextStyle(fontSize: 13, color: on ? kMint : Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
+              Text(on ? s.t('study_running') : s.t('study_stopped'), style: TextStyle(fontSize: 13, color: on ? kSlate : Theme.of(context).hintColor, fontWeight: FontWeight.w700)),
             ]))),
           const SizedBox(height: 20),
           on
@@ -174,7 +174,7 @@ class _StudyTimerScreenState extends State<StudyTimerScreen> {
         const SizedBox(height: 6),
         if (recent.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(s.t('study_none'), style: TextStyle(color: Theme.of(context).hintColor))),
         for (final r in recent) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
-          Icon(r['discarded'] == true ? Icons.timer_off_outlined : Icons.timer_rounded, size: 18, color: r['discarded'] == true ? kPink : kMint),
+          Icon(r['discarded'] == true ? Icons.timer_off_outlined : Icons.timer_rounded, size: 18, color: r['discarded'] == true ? kPink : kSlate),
           const SizedBox(width: 10),
           Expanded(child: Text(_when(r['started_at']), style: const TextStyle(fontSize: 13.5))),
           Text(r['discarded'] == true ? s.t('study_discarded') : _dur((r['minutes'] as num?)?.toInt() ?? 0, s),

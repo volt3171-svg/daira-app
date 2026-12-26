@@ -48,7 +48,7 @@ void main() {
                   )),
                   const SizedBox(width: 8),
                   SizedBox(width: 44, height: 44, child: Container(
-                    decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: kSlate, shape: BoxShape.circle),
                     child: const Icon(Icons.send_rounded, size: 19, color: kInk),
                   )),
                 ]),

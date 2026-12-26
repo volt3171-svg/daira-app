@@ -14,7 +14,7 @@ Widget row(String title, String sub, IconData icon) => Row(children: [
       Container(
         width: 40, height: 40,
         decoration: BoxDecoration(color: kPrimary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, size: 20, color: kMint),
+        child: Icon(icon, size: 20, color: kSlate),
       ),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -101,9 +101,9 @@ void main() {
                           (Icons.more_horiz_rounded, 'المزيد', false),
                         ])
                           Column(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(e.$1, size: 22, color: e.$3 ? kMint : const Color(0xFF9AA3B2)),
+                            Icon(e.$1, size: 22, color: e.$3 ? kSlate : const Color(0xFF9AA3B2)),
                             const SizedBox(height: 3),
-                            Text(e.$2, style: TextStyle(fontSize: 10.5, color: e.$3 ? kMint : const Color(0xFF9AA3B2))),
+                            Text(e.$2, style: TextStyle(fontSize: 10.5, color: e.$3 ? kSlate : const Color(0xFF9AA3B2))),
                           ]),
                       ]),
                     ),

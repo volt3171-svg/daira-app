@@ -55,7 +55,7 @@ class _RulesConsentCardState extends State<RulesConsentCard> {
     final dark = theme.brightness == Brightness.dark;
     final on = widget.value;
     final base = dark ? Colors.white : Colors.black;
-    final accent = dark ? _cardMint : kMint;
+    final accent = dark ? _cardMint : kSlate;
     final title = dark ? const Color(0xFFDCE4EE) : const Color(0xFF1B1E27);
 
     final titleStyle = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: title, height: 1.4);

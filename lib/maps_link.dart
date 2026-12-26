@@ -70,7 +70,7 @@ class AddressRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
         child: Row(children: [
-          Icon(icon, size: 16, color: kMint),
+          Icon(icon, size: 16, color: kSlate),
           const SizedBox(width: 6),
           Expanded(
             child: Text(_query,

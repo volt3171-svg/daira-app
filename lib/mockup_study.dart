@@ -40,7 +40,7 @@ class _Spot {
 }
 
 const _spots = <_Spot>[
-  _Spot('كافيه النور', 'شارع البحر · المحلة', 'مفتوح لحد 12 بالليل', '٤ دقايق مشي', kMint, wifi: true, quiet: false),
+  _Spot('كافيه النور', 'شارع البحر · المحلة', 'مفتوح لحد 12 بالليل', '٤ دقايق مشي', kSlate, wifi: true, quiet: false),
   _Spot('مكتبة الأمل', 'شارع الجيش · المحلة', 'مفتوح لحد 10 بالليل', '١٠ دقايق مشي', kPrimary),
   _Spot('سنتر الدراسي', 'ميدان المحطة · المحلة', 'مفتوح 24 ساعة', 'قريب منك', kAmber, free: true, quiet: false),
 ];
@@ -76,13 +76,13 @@ class _TimerCard extends StatelessWidget {
               Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('25:40', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: t.colorScheme.onSurface, letterSpacing: 1)),
                 const SizedBox(height: 2),
-                Text('شغال دلوقتي', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint)),
+                Text('شغال دلوقتي', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kSlate)),
               ]),
             ]),
           ),
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _stat(context, 'النهاردة', '45 دقيقة', kMint),
+            _stat(context, 'النهاردة', '45 دقيقة', kSlate),
             Container(width: 1, height: 30, color: Colors.white12),
             _stat(context, 'آخر 7 أيام', '6 ساعات', kPrimary),
             Container(width: 1, height: 30, color: Colors.white12),
@@ -142,7 +142,7 @@ class _SpotCard extends StatelessWidget {
               if (!compact) ...[
                 const SizedBox(height: 7),
                 Wrap(spacing: 6, runSpacing: 6, children: [
-                  _pill('واي فاي', Icons.wifi_rounded, kMint, on: s.wifi),
+                  _pill('واي فاي', Icons.wifi_rounded, kSlate, on: s.wifi),
                   _pill('هادي', Icons.volume_off_rounded, kPrimary, on: s.quiet),
                   _pill('ببلاش', Icons.bolt_rounded, kAmber, on: s.free),
                   _pill(s.meta, Icons.near_me_rounded, kPink),
@@ -170,7 +170,7 @@ class MockStudyTab extends StatelessWidget {
           Row(children: [
             Text('المذاكرة', style: s.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             const Spacer(),
-            _pill('3 أماكن فاتحة دلوقتي', Icons.schedule_rounded, kMint),
+            _pill('3 أماكن فاتحة دلوقتي', Icons.schedule_rounded, kSlate),
           ]),
           const SizedBox(height: 4),
           const Text('مؤقت المذاكرة وأماكن المذاكرة في مكان واحد', style: TextStyle(fontSize: 12.5, color: Colors.white54)),
@@ -180,13 +180,13 @@ class MockStudyTab extends StatelessWidget {
           Row(children: [
             Text('أماكن المذاكرة', style: s.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             const Spacer(),
-            Text('الكل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint)),
+            Text('الكل', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kSlate)),
           ]),
           const SizedBox(height: 10),
           SizedBox(
             height: 34,
             child: ListView(scrollDirection: Axis.horizontal, children: [
-              _pill('واي فاي', Icons.wifi_rounded, kMint),
+              _pill('واي فاي', Icons.wifi_rounded, kSlate),
               const SizedBox(width: 6),
               _pill('كهرباء', Icons.power_rounded, kPrimary),
               const SizedBox(width: 6),
@@ -238,7 +238,7 @@ class MockHomeWithSection extends StatelessWidget {
           ]),
           const SizedBox(height: 16),
           Row(children: [
-            Expanded(child: _mini(context, 'كورة', 'ماتش النهاردة 8 م', Icons.sports_soccer_rounded, kMint)),
+            Expanded(child: _mini(context, 'كورة', 'ماتش النهاردة 8 م', Icons.sports_soccer_rounded, kSlate)),
             const SizedBox(width: 10),
             Expanded(child: _mini(context, 'فعاليات', '3 فعاليات قريبة', Icons.event_rounded, kPink)),
           ]),
@@ -255,13 +255,13 @@ class MockHomeWithSection extends StatelessWidget {
                   Text('المذاكرة', style: s.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   const Spacer(),
                   Row(children: [
-                    const Text('افتح', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMint)),
-                    const Icon(Icons.chevron_left_rounded, size: 18, color: kMint),
+                    const Text('افتح', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kSlate)),
+                    const Icon(Icons.chevron_left_rounded, size: 18, color: kSlate),
                   ]),
                 ]),
                 const SizedBox(height: 11),
                 Row(children: [
-                  Expanded(child: _statBox('النهاردة', '45 دقيقة', kMint)),
+                  Expanded(child: _statBox('النهاردة', '45 دقيقة', kSlate)),
                   const SizedBox(width: 8),
                   Expanded(child: _statBox('جلسة شغالة', '25:40', kPrimary)),
                   const SizedBox(width: 8),
@@ -283,8 +283,8 @@ class MockHomeWithSection extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(13),
               child: Row(children: [
-                Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: kMint.withOpacity(0.16), borderRadius: BorderRadius.circular(11)),
-                    child: const Icon(Icons.auto_awesome_rounded, color: kMint, size: 18)),
+                Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: kSlate.withOpacity(0.16), borderRadius: BorderRadius.circular(11)),
+                    child: const Icon(Icons.auto_awesome_rounded, color: kSlate, size: 18)),
                 const SizedBox(width: 9),
                 const Expanded(child: Text('اسأل المساعد عن أي حاجة في التطبيق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
                 const Icon(Icons.chevron_left_rounded, size: 18, color: Colors.white38),

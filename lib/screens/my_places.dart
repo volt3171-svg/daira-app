@@ -26,7 +26,7 @@ IconData _unitIcon(dynamic kind) => kind == 'table'
     : Icons.sports_soccer_rounded;
 
 Color _statusColor(String st) => st == 'confirmed'
-    ? kMint
+    ? kSlate
     : st == 'cancelled'
     ? kPink
     : st == 'completed'
@@ -510,7 +510,7 @@ class OwnerPlaceView extends StatelessWidget {
     final t = Theme.of(context);
     final st = '${place['status']}';
     final color = st == 'approved'
-        ? kMint
+        ? kSlate
         : st == 'rejected'
         ? kPink
         : kAmber;
@@ -652,7 +652,7 @@ class OwnerPlaceView extends StatelessWidget {
                         fontWeight: payNumber.isEmpty
                             ? FontWeight.w500
                             : FontWeight.w800,
-                        color: payNumber.isEmpty ? t.hintColor : kMint,
+                        color: payNumber.isEmpty ? t.hintColor : kSlate,
                       ),
                     ),
                     if (payMethod.isNotEmpty)
@@ -1400,7 +1400,7 @@ class OwnerSlotsView extends StatelessWidget {
                         fontWeight: price == null
                             ? FontWeight.w500
                             : FontWeight.w800,
-                        color: price == null ? t.hintColor : kMint,
+                        color: price == null ? t.hintColor : kSlate,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1414,7 +1414,7 @@ class OwnerSlotsView extends StatelessWidget {
                           decoration: BoxDecoration(
                             color:
                                 (on
-                                        ? (booked > 0 ? kPink : kMint)
+                                        ? (booked > 0 ? kPink : kSlate)
                                         : t.hintColor)
                                     .withValues(alpha: .16),
                             borderRadius: BorderRadius.circular(20),
@@ -1431,7 +1431,7 @@ class OwnerSlotsView extends StatelessWidget {
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                               color: on
-                                  ? (booked > 0 ? kPink : kMint)
+                                  ? (booked > 0 ? kPink : kSlate)
                                   : t.hintColor,
                             ),
                           ),
@@ -2430,7 +2430,7 @@ class PlaceCard extends StatelessWidget {
     final t = Theme.of(context);
     final st = '${place['status']}';
     final color = st == 'approved'
-        ? kMint
+        ? kSlate
         : st == 'rejected'
         ? kPink
         : kAmber;

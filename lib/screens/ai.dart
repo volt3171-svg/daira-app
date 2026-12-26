@@ -1112,7 +1112,7 @@ class _AiScreenState extends State<AiScreen> {
               ? Icons.picture_as_pdf_rounded
               : Icons.image_outlined,
           size: 15,
-          color: mine ? Colors.white : kMintText,
+          color: mine ? Colors.white : kSlateText,
         ),
         const SizedBox(width: 6),
         ConstrainedBox(

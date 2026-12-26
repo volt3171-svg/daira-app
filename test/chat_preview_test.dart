@@ -41,7 +41,7 @@ Widget _userBubble(String text, {String? file}) => Column(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                 decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.picture_as_pdf_rounded, size: 15, color: kMintText),
+                  const Icon(Icons.picture_as_pdf_rounded, size: 15, color: kSlateText),
                   const SizedBox(width: 6),
                   Text(file, style: const TextStyle(fontSize: 11, color: _ink)),
                 ]),
@@ -51,7 +51,7 @@ Widget _userBubble(String text, {String? file}) => Column(
         ),
         const SizedBox(height: 4),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.done_all_rounded, size: 13, color: kMintText),
+          const Icon(Icons.done_all_rounded, size: 13, color: kSlateText),
           const SizedBox(width: 4),
           Text('10:42 م', style: const TextStyle(fontSize: 10.5, color: _muted)),
         ]),
@@ -83,7 +83,7 @@ Widget _suggestions() => Container(
       decoration: BoxDecoration(
         color: _card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kMintText.withValues(alpha: 0.18)),
+        border: Border.all(color: kSlateText.withValues(alpha: 0.18)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('جرّب نفسك: ما مشتقة 4س³؟',
@@ -95,7 +95,7 @@ Widget _suggestions() => Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: kMintText.withValues(alpha: 0.45)),
+                border: Border.all(color: kSlateText.withValues(alpha: 0.45)),
               ),
               child: Text(o, style: const TextStyle(fontSize: 12, color: _mint)),
             ),
@@ -124,7 +124,7 @@ Widget _header() => Container(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
                       begin: Alignment.topRight, end: Alignment.bottomLeft,
-                      colors: [kPrimary, kMintText.withValues(alpha: 0.85)]),
+                      colors: [kPrimary, kSlateText.withValues(alpha: 0.85)]),
                   boxShadow: [BoxShadow(color: kPrimary.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 3))],
                 ),
                 child: const Icon(Icons.auto_awesome_rounded, size: 20, color: Color(0xFF0B1512)),
@@ -137,7 +137,7 @@ Widget _header() => Container(
                 padding: const EdgeInsets.all(1.5),
                 decoration: const BoxDecoration(color: Color(0xFF0E1512), shape: BoxShape.circle),
                 child: Container(
-                  decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: kSlateText, shape: BoxShape.circle),
                   child: const Icon(Icons.chat_bubble_rounded, size: 8, color: Color(0xFF0B1512)),
                 ),
               ),

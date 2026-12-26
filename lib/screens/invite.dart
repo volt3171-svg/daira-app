@@ -68,7 +68,7 @@ class _InviteScreenState extends State<InviteScreen> {
                   style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 2)),
                 const SizedBox(height: 6),
                 Text('${s.t('invite_left')} $left ${s.t('invite_of')} $max',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: left > 0 ? kMint : kPink)),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: left > 0 ? kSlate : kPink)),
                 if (i?['active'] == false) Padding(padding: const EdgeInsets.only(top: 6),
                   child: Text(s.t('invite_off'), textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: kPink, fontWeight: FontWeight.w700))),

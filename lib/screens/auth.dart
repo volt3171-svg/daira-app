@@ -564,7 +564,7 @@ class _MarkPainter extends CustomPainter {
     const half = 0.38;                        // نص فتحة الحلقة
     canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 4 + half, 2 * math.pi - 2 * half, false,
         Paint()..style = PaintingStyle.stroke..strokeWidth = size.width * 0.10..strokeCap = StrokeCap.round..color = kCream);
-    canvas.drawCircle(c, size.width * 0.1667, Paint()..color = kMint);
+    canvas.drawCircle(c, size.width * 0.1667, Paint()..color = kSlate);
     const d = 0.7071;
     canvas.drawCircle(c + Offset(dc * d, -dc * d), dotR, Paint()..color = kPink);
   }

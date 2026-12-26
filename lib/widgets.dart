@@ -65,7 +65,7 @@ Color inkOn(BuildContext c) =>
     Theme.of(c).brightness == Brightness.dark ? kInk : kOnWhite;
 Color softInkOn(BuildContext c) => const Color(0xFF9AA3AE);
 Color accentOn(BuildContext c) => !gGlass.value
-    ? kMintText
+    ? kSlateText
     : (Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary);
 
 /// لون المحتوى فوق كارت زجاج: أبيض في الغامق، غامق في الفاتح.
@@ -73,12 +73,12 @@ Color onGlass(BuildContext c) =>
     Theme.of(c).brightness == Brightness.dark ? Colors.white : kPrimary;
 
 /// نفس اللون المميز من غير context، للمكان اللي مفيهوش build context.
-Color get accentNow => gGlass.value ? Colors.white : kMintText;
+Color get accentNow => gGlass.value ? Colors.white : kSlateText;
 
 /// ستايل زر الإجراء الأساسي الكبير.
 /// وضع الزجاج: أبيض بنص غامق وحد واضح. الوضع العادي: نفس اللون القديم بالظبط.
 ButtonStyle primaryButtonStyle({
-  Color bg = kMint,
+  Color bg = kSlate,
   Color fg = kInk,
   BorderRadius? radius,
   EdgeInsetsGeometry? padding,
@@ -127,7 +127,7 @@ const List<String> kAppFallback = <String>['Tajawal', 'Noto Sans Arabic'];
 const String kHeadFont = 'Changa';
 const kFabGreen = Color(0xFFE9EDF3);
 const kFabInk = Color(0xFF0C1512);
-const kMint = Color(0xFF64748B);
+const kSlate = Color(0xFF64748B);
 const kPink = Color(0xFFE0A63C);
 const kDanger = Color(0xFFE5484D);
 const kInk = Color(0xFFF4FBF7);
@@ -146,7 +146,7 @@ const JellyLook kJellyLook = JellyLook.dark;
 
 enum JellyLook { dark, green }
 
-const kMintText = Color(0xFF64748B);
+const kSlateText = Color(0xFF64748B);
 const kCardDark = Color(0xFF1B2030);
 const kBgDark = Color(0xFF0E1119);
 const kBgSteps = [Color(0xFFF7F4EC), Color(0xFF0E1119), Color(0xFF06080D)];
@@ -228,7 +228,7 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
       .copyWith(
         primary: gGlass.value ? Colors.white : kPrimary,
         onPrimary: gGlass.value ? const Color(0xFF14171F) : kInk,
-        secondary: gGlass.value ? Colors.white : kMintText,
+        secondary: gGlass.value ? Colors.white : kSlateText,
         secondaryContainer: gGlass.value
             ? Colors.white.withValues(alpha: 0.16)
             : kPrimary,
@@ -358,7 +358,7 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
         borderSide: BorderSide(
-          color: kMintText.withValues(alpha: 0.55),
+          color: kSlateText.withValues(alpha: 0.55),
           width: 1.4,
         ),
       ),
@@ -415,7 +415,7 @@ ThemeData buildTheme(Brightness b, {int step = 2}) {
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           color: st.contains(WidgetState.selected)
-              ? kMintText
+              ? kSlateText
               : (dark ? const Color(0xFF8A93A6) : const Color(0xFF6B7280)),
         ),
       ),
@@ -1117,7 +1117,7 @@ class PlanBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = plan == 'pro' ? 'pro' : (plan == 'plus' ? 'plus' : '');
     if (p.isEmpty) return const SizedBox.shrink();
-    final c = p == 'pro' ? const Color(0xFFE0A63C) : kMintText;
+    final c = p == 'pro' ? const Color(0xFFE0A63C) : kSlateText;
     final label = p == 'pro' ? T('badge_pro') : T('badge_plus');
     return Container(
       margin: const EdgeInsetsDirectional.only(start: 5),
@@ -2213,7 +2213,7 @@ class _DairaNavBarState extends State<DairaNavBar>
                         height: DairaNavBar.pillH,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: kMintText,
+                            color: kSlateText,
                             borderRadius: BorderRadius.circular(
                               DairaNavBar.pillH / 2,
                             ),
@@ -2295,7 +2295,7 @@ class _DairaNavBarState extends State<DairaNavBar>
                             fontSize: 11,
                             height: 1.1,
                             fontWeight: FontWeight.w800,
-                            color: kMintText,
+                            color: kSlateText,
                           ),
                         ),
                       )
@@ -2451,7 +2451,7 @@ class _AiMarkPainter extends CustomPainter {
         ..color = kCream,
     );
     _star(canvas, c, s * 0.13, s * 0.045, kPink);
-    _star(canvas, Offset(s * 0.70, s * 0.27), s * 0.065, s * 0.022, kMint);
+    _star(canvas, Offset(s * 0.70, s * 0.27), s * 0.065, s * 0.022, kSlate);
   }
 
   @override
@@ -2913,7 +2913,7 @@ class InlineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final a = accent ?? kMintText;
+    final a = accent ?? kSlateText;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
       child: Container(
@@ -3059,7 +3059,7 @@ class _ToastHostState extends State<_ToastHost>
   @override
   Widget build(BuildContext context) {
     final accent = switch (widget.kind) {
-      ToastKind.done => kMintText,
+      ToastKind.done => kSlateText,
       ToastKind.error => kDanger,
       ToastKind.info => Theme.of(context).hintColor,
     };
@@ -3173,7 +3173,7 @@ class _ToastHostState extends State<_ToastHost>
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w800,
-                                            color: kMintText,
+                                            color: kSlateText,
                                           ),
                                         ),
                                       ),
@@ -3631,7 +3631,7 @@ class AttachDrawer extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: kMint.withValues(alpha: 0.16),
+                    color: kSlate.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
@@ -3639,7 +3639,7 @@ class AttachDrawer extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: kMintText,
+                      color: kSlateText,
                     ),
                   ),
                 ),
@@ -5127,13 +5127,13 @@ class _DownloadPillState extends State<DownloadPill>
     final busy = _state != 'idle';
     final done = _state == 'done';
     final bg = done
-        ? kMint
+        ? kSlate
         : (dark
               ? Colors.white.withValues(alpha: .07)
               : Colors.black.withValues(alpha: .05));
     final fg = done ? kFabInk : (dark ? Colors.white : const Color(0xFF111318));
     final line = done
-        ? kMint
+        ? kSlate
         : (dark
               ? Colors.white.withValues(alpha: .10)
               : Colors.black.withValues(alpha: .08));
@@ -5184,7 +5184,7 @@ class _DownloadPillState extends State<DownloadPill>
                 if (_state == 'loading')
                   CustomPaint(
                     size: const Size(22, 22),
-                    painter: _RingPainter(_p, line, kMint),
+                    painter: _RingPainter(_p, line, kSlate),
                   ),
                 if (done)
                   AnimatedBuilder(
@@ -5318,7 +5318,7 @@ class FileBlock extends StatelessWidget {
     final sub = mine
         ? Colors.white.withValues(alpha: .75)
         : Theme.of(context).hintColor;
-    final tint = mine ? Colors.white : kMint;
+    final tint = mine ? Colors.white : kSlate;
     // سطر واحد: مربع الامتداد + الاسم والحجم + زرار التنزيل جنبهم،
     // عشان البيل تبقى قد رسالة عادية تقريبًا.
     return ConstrainedBox(

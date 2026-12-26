@@ -69,7 +69,7 @@ void main() {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.bottomRight,
-                  child: Container(width: 38, height: 38, decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle),
+                  child: Container(width: 38, height: 38, decoration: const BoxDecoration(color: kSlate, shape: BoxShape.circle),
                     child: const Icon(Icons.arrow_upward_rounded, size: 19, color: kInk)),
                 ),
               ]),

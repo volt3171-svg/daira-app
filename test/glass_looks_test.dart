@@ -21,7 +21,7 @@ class G {
 
 const kBg = Color(0xFF070B0D);
 const kInk = Color(0xFFF2F7F4);
-const kMint = Color(0xFF2FA98A);
+const kSlate = Color(0xFF2FA98A);
 const kGold = Color(0xFFC9A063);
 
 class GlassBox extends StatelessWidget {
@@ -38,7 +38,7 @@ class GlassBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: g.glow
             ? [
-                BoxShadow(color: kMint.withValues(alpha: 0.22), blurRadius: 26, spreadRadius: 1),
+                BoxShadow(color: kSlate.withValues(alpha: 0.22), blurRadius: 26, spreadRadius: 1),
                 BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6)),
               ]
             : [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 5))],
@@ -127,8 +127,8 @@ class Bg extends StatelessWidget {
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         const ColoredBox(color: kBg),
         Positioned(top: -180, right: -160, child: _glow(520, kGold, 0.16)),
-        Positioned(bottom: -320, left: -200, child: _glow(760, kMint, 0.18)),
-        Positioned(top: 200, left: -280, child: _glow(600, kMint, 0.08)),
+        Positioned(bottom: -320, left: -200, child: _glow(760, kSlate, 0.18)),
+        Positioned(top: 200, left: -280, child: _glow(600, kSlate, 0.08)),
       ]);
 }
 

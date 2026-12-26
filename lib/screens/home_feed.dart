@@ -202,7 +202,7 @@ class _HomeTabState extends State<HomeTab> {
 
         GlassCard(
           padding: const EdgeInsets.all(14),
-          tint: kMintText,
+          tint: kSlateText,
           child: Column(children: [
             Row(children: [
               Container(width: 42, height: 42, decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .14), shape: BoxShape.circle),

@@ -31,7 +31,7 @@ InputDecoration _dec(BuildContext context, String hint) => InputDecoration(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kMint.withValues(alpha: .6), width: 1.4)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kSlate.withValues(alpha: .6), width: 1.4)),
     );
 
 Widget _label(BuildContext context, String v) => Padding(
@@ -90,9 +90,9 @@ Widget _body(BuildContext context, int concept, double t) {
     ), scaleIn: true, rise: 12),
     const SizedBox(height: 14),
     stagger(concept == 0 ? 0.56 : 0.16, Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      TextButton(onPressed: () {}, child: Text(T('have_invite_code'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700))),
+      TextButton(onPressed: () {}, child: Text(T('have_invite_code'), style: TextStyle(fontSize: 12.5, color: kSlate, fontWeight: FontWeight.w700))),
       Text('·', style: TextStyle(color: t0.hintColor)),
-      TextButton(onPressed: () {}, child: Text(T('forgot_pw_q'), style: TextStyle(fontSize: 12.5, color: kMint, fontWeight: FontWeight.w700))),
+      TextButton(onPressed: () {}, child: Text(T('forgot_pw_q'), style: TextStyle(fontSize: 12.5, color: kSlate, fontWeight: FontWeight.w700))),
     ]), rise: 10),
   ]);
 
@@ -123,7 +123,7 @@ Widget _screen(int concept, double t) {
                 width: 260, height: 260,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [kMint.withValues(alpha: 0.30 * pulse), kMint.withValues(alpha: 0)]),
+                  gradient: RadialGradient(colors: [kSlate.withValues(alpha: 0.30 * pulse), kSlate.withValues(alpha: 0)]),
                 ),
               ),
             ),

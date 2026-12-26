@@ -354,7 +354,7 @@ class PitchCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         color: (free as int) > 0
-                            ? kMint
+                            ? kSlate
                             : Theme.of(context).hintColor,
                         fontWeight: FontWeight.w600,
                       ),
@@ -917,7 +917,7 @@ class MemberSlotChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: off ? Theme.of(context).hintColor : kMint,
+                  color: off ? Theme.of(context).hintColor : kSlate,
                 ),
               ),
             Text(
@@ -1062,7 +1062,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   Color _statusColor(String st) => st == 'confirmed'
-      ? kMint
+      ? kSlate
       : st == 'cancelled'
       ? kPink
       : st == 'completed'
@@ -1360,7 +1360,7 @@ class PitchPayCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: none ? t.hintColor : kMint,
+                      color: none ? t.hintColor : kSlate,
                     ),
                   ),
                 ],

@@ -71,7 +71,7 @@ class FriendProfileView extends StatelessWidget {
       });
 
   Color get planColor => switch (plan) {
-        'plus' => kMint,
+        'plus' => kSlate,
         'pro' => kAmber,
         _ => kInk.withValues(alpha: 0.55),
       };

@@ -15,7 +15,7 @@ IconData kindIcon(String? k) => switch (k) {
   _ => Icons.interests_rounded,
 };
 Color kindColor(String? k) => switch (k) {
-  'area' => kMint,
+  'area' => kSlate,
   'university' => kPrimary,
   _ => kPink,
 };

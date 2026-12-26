@@ -98,8 +98,8 @@ Widget screen(BuildContext ctx) => Scaffold(
               const SizedBox(width: 10),
               Container(
                 width: 36, height: 36,
-                decoration: BoxDecoration(color: kMint.withValues(alpha: .18), shape: BoxShape.circle, border: Border.all(color: kMint.withValues(alpha: .35))),
-                child: Center(child: Text('ر', style: TextStyle(fontFamily: kAppFont, fontWeight: FontWeight.w700, color: kMint, fontSize: 14))),
+                decoration: BoxDecoration(color: kSlate.withValues(alpha: .18), shape: BoxShape.circle, border: Border.all(color: kSlate.withValues(alpha: .35))),
+                child: Center(child: Text('ر', style: TextStyle(fontFamily: kAppFont, fontWeight: FontWeight.w700, color: kSlate, fontSize: 14))),
               ),
               const SizedBox(width: 10),
               Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

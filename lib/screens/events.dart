@@ -227,7 +227,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
           : ListView.separated(padding: const EdgeInsets.all(12), itemCount: list!.length, separatorBuilder: (_, __) => const SizedBox(height: 10), itemBuilder: (_, i) {
             final e = list![i];
             final st = '${e['status']}';
-            final color = st == 'registered' ? kMint : st == 'waitlisted' ? const Color(0xFFFFB020) : st == 'attended' ? kPrimary : st == 'no_show' ? kPink : Theme.of(context).hintColor;
+            final color = st == 'registered' ? kSlate : st == 'waitlisted' ? const Color(0xFFFFB020) : st == 'attended' ? kPrimary : st == 'no_show' ? kPink : Theme.of(context).hintColor;
             return Card(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => EventScreen(id: (e['event_id'] as num).toInt())));
               load();

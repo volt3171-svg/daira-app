@@ -306,7 +306,7 @@ class _EventRoomScreenState extends State<EventRoomScreen>
                       fontWeight: m['winner'] == 'a'
                           ? FontWeight.w800
                           : FontWeight.w500,
-                      color: m['winner'] == 'a' ? kMint : null,
+                      color: m['winner'] == 'a' ? kSlate : null,
                     ),
                   ),
                 ),
@@ -324,7 +324,7 @@ class _EventRoomScreenState extends State<EventRoomScreen>
                       fontWeight: m['winner'] == 'b'
                           ? FontWeight.w800
                           : FontWeight.w500,
-                      color: m['winner'] == 'b' ? kMint : null,
+                      color: m['winner'] == 'b' ? kSlate : null,
                     ),
                   ),
                 ),

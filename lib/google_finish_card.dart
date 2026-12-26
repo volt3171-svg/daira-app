@@ -30,7 +30,7 @@ class GoogleFinishCard extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kMint.withValues(alpha: .6), width: 1.4)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: kSlate.withValues(alpha: .6), width: 1.4)),
     );
     Widget label(String v) => Padding(padding: const EdgeInsets.only(bottom: 7, right: 4, left: 4),
         child: Align(alignment: AlignmentDirectional.centerStart,

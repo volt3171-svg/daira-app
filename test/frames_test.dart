@@ -86,7 +86,7 @@ void main() {
                       leading: FramedAvatar(photo: null, name: 'عبدالرحمن', size: 30, frame: f.key),
                       title: Text({'mint': 'أخضر دايرة', 'gold': 'دهبي', 'ink': 'كريمي هادي', 'owner': 'تاج دايرة'}[f.key]!,
                         style: const TextStyle(fontSize: 13.5)),
-                      trailing: f.key == 'gold' ? const Icon(Icons.check_rounded, color: kMint, size: 18) : null,
+                      trailing: f.key == 'gold' ? const Icon(Icons.check_rounded, color: kSlate, size: 18) : null,
                     ),
                 ])),
               ]),

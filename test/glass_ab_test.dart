@@ -57,9 +57,9 @@ Widget bar(List<(IconData, String, bool)> items) => Padding(
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         for (final e in items)
           Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(e.$1, size: 21, color: e.$3 ? kMint : const Color(0xFF9AA3B2)),
+            Icon(e.$1, size: 21, color: e.$3 ? kSlate : const Color(0xFF9AA3B2)),
             const SizedBox(height: 3),
-            Text(e.$2, style: TextStyle(fontSize: 10, color: e.$3 ? kMint : const Color(0xFF9AA3B2))),
+            Text(e.$2, style: TextStyle(fontSize: 10, color: e.$3 ? kSlate : const Color(0xFF9AA3B2))),
           ]),
       ]),
     );

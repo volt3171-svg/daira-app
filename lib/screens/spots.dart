@@ -154,20 +154,20 @@ Widget _starRow(double v, {double size = 16}) => Row(
 Widget _tag(String label, IconData icon, {bool on = true}) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
   decoration: BoxDecoration(
-    color: (on ? kMint : Colors.grey).withOpacity(0.16),
+    color: (on ? kSlate : Colors.grey).withOpacity(0.16),
     borderRadius: BorderRadius.circular(99),
   ),
   child: Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 13, color: on ? kMint : Colors.grey),
+      Icon(icon, size: 13, color: on ? kSlate : Colors.grey),
       const SizedBox(width: 4),
       Text(
         label,
         style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
-          color: on ? kMint : Colors.grey,
+          color: on ? kSlate : Colors.grey,
         ),
       ),
     ],

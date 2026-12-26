@@ -126,10 +126,10 @@ class _PlacesScreenState extends State<PlacesScreen> {
                     const SizedBox(height: 8),
                     Row(children: [
                       Icon(placeOpenNow(p['hours']) == null ? Icons.schedule_rounded : (placeOpenNow(p['hours'])! ? Icons.check_circle_rounded : Icons.do_not_disturb_on_rounded),
-                        size: 15, color: placeOpenNow(p['hours']) == true ? kMint : t.hintColor),
+                        size: 15, color: placeOpenNow(p['hours']) == true ? kSlate : t.hintColor),
                       const SizedBox(width: 5),
                       Text(placeOpenText(p['hours'], s),
-                        style: TextStyle(fontSize: 11.5, color: placeOpenNow(p['hours']) == true ? kMint : t.hintColor)),
+                        style: TextStyle(fontSize: 11.5, color: placeOpenNow(p['hours']) == true ? kSlate : t.hintColor)),
                     ]),
                   ])),
                 ));

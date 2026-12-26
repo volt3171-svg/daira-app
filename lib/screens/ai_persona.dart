@@ -84,7 +84,7 @@ class _AiPersonaScreenState extends State<AiPersonaScreen> {
           onTap: busy ? null : () => _save('${p['key']}'),
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16), child: Row(children: [
             Icon(selected == p['key'] ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-              color: selected == p['key'] ? kMint : Theme.of(context).hintColor, size: 20),
+              color: selected == p['key'] ? kSlate : Theme.of(context).hintColor, size: 20),
             const SizedBox(width: 12),
             Expanded(child: Text('${p['label']}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
           ])),

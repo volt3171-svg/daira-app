@@ -936,7 +936,7 @@ class _AddMembersSheetState extends State<_AddMembersSheet> {
                             on
                                 ? Icons.check_circle_rounded
                                 : Icons.radio_button_unchecked_rounded,
-                            color: on ? kMint : t.hintColor,
+                            color: on ? kSlate : t.hintColor,
                           ),
                         );
                       },

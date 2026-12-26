@@ -27,7 +27,7 @@ Future<void> _loadFonts() async {
 
 // ---- option A: a quiet full-width bar ----
 Widget barToast(String message, {required bool error}) {
-  final accent = error ? kDanger : kMintText;
+  final accent = error ? kDanger : kSlateText;
   return Container(
     margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -47,7 +47,7 @@ Widget barToast(String message, {required bool error}) {
 
 // ---- option B: a compact pill ----
 Widget pillToast(String message, {required bool error}) {
-  final accent = error ? kDanger : kMintText;
+  final accent = error ? kDanger : kSlateText;
   return Container(
     margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),

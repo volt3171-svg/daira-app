@@ -159,7 +159,7 @@ class _PointsLogScreenState extends State<PointsLogScreen> {
     final delta = ((r['delta'] as num?) ?? 0).toInt();
     final (label, icon) = _meta('${r['reason'] ?? ''}');
     final up = delta > 0;
-    final color = up ? kMint : kPink;
+    final color = up ? kSlate : kPink;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(

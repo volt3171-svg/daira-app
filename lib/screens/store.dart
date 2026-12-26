@@ -350,7 +350,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             width: 6,
                             height: 6,
                             decoration: BoxDecoration(
-                                color: mult ? kMintText : hint, shape: BoxShape.circle),
+                                color: mult ? kSlateText : hint, shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 5),
                           Text(
@@ -358,7 +358,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: mult ? kMintText : hint),
+                                color: mult ? kSlateText : hint),
                           ),
                         ],
                       ),
@@ -433,7 +433,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Wrap(spacing: 5, runSpacing: 4, children: [
                           if (isSub) _tag(TP('store_tag_days', {'n': _n(p['days'] ?? 30)}), _gold),
-                          if (isPro) _tag(T('store_tag_top'), kMintText),
+                          if (isPro) _tag(T('store_tag_top'), kSlateText),
                         ]),
                       ),
                     if (('${p['description'] ?? ''}').isNotEmpty) ...[
@@ -549,7 +549,7 @@ class _StoreScreenState extends State<StoreScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                  color: mult ? kMint : accentOn(context).withValues(alpha: .25),
+                  color: mult ? kSlate : accentOn(context).withValues(alpha: .25),
                   borderRadius: BorderRadius.circular(99)),
               child: Text('×${_n(2)}',
                   style: TextStyle(

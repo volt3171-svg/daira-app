@@ -52,7 +52,7 @@ Widget _balancePill(int n, {bool live = false}) => GlassCard(
       radius: 99,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.stars_rounded, size: 15, color: kMintText),
+        const Icon(Icons.stars_rounded, size: 15, color: kSlateText),
         const SizedBox(width: 5),
         Text(_n(n), style: _t(13, w: FontWeight.w700)),
         const SizedBox(width: 3),
@@ -61,8 +61,8 @@ Widget _balancePill(int n, {bool live = false}) => GlassCard(
           const SizedBox(width: 7),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: kMint.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
-            child: Text('×٢', style: _t(11, w: FontWeight.w700, c: kMintText)),
+            decoration: BoxDecoration(color: kSlate.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
+            child: Text('×٢', style: _t(11, w: FontWeight.w700, c: kSlateText)),
           ),
         ],
       ]),
@@ -86,8 +86,8 @@ Widget _earnRow(IconData icon, String title, String sub, String pts, {bool doubl
         Container(
           width: 30,
           height: 30,
-          decoration: BoxDecoration(color: kMint.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 16, color: kMintText),
+          decoration: BoxDecoration(color: kSlate.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, size: 16, color: kSlateText),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -100,11 +100,11 @@ Widget _earnRow(IconData icon, String title, String sub, String pts, {bool doubl
           Container(
             margin: const EdgeInsets.only(left: 6),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: kMint.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
-            child: Text('×٢', style: _t(10.5, w: FontWeight.w700, c: kMintText)),
+            decoration: BoxDecoration(color: kSlate.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
+            child: Text('×٢', style: _t(10.5, w: FontWeight.w700, c: kSlateText)),
           ),
         ],
-        Text(pts, style: _t(12.5, w: FontWeight.w700, c: kMintText)),
+        Text(pts, style: _t(12.5, w: FontWeight.w700, c: kSlateText)),
       ]),
     );
 
@@ -168,7 +168,7 @@ Widget _cta(String label, {bool ghost = false, bool enabled = true}) => Containe
       height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: ghost ? Colors.transparent : (enabled ? kMint : Colors.white.withValues(alpha: .07)),
+        color: ghost ? Colors.transparent : (enabled ? kSlate : Colors.white.withValues(alpha: .07)),
         borderRadius: BorderRadius.circular(99),
         border: ghost ? Border.all(color: Colors.white.withValues(alpha: .14)) : null,
       ),
@@ -232,7 +232,7 @@ Widget _productCard({required String name, required String sub, required int pri
               Text(name, style: _t(14.5, w: FontWeight.w700)),
               const SizedBox(width: 6),
               _tag('٣٠ يوم', gold),
-              if (pro) ...[const SizedBox(width: 5), _tag('الأقوى', kMintText)],
+              if (pro) ...[const SizedBox(width: 5), _tag('الأقوى', kSlateText)],
             ]),
             const SizedBox(height: 2),
             Text(sub, style: _t(10.5, c: muted), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -351,14 +351,14 @@ Widget storeB() => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), c
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: kMint.withValues(alpha: .16),
+                  color: kSlate.withValues(alpha: .16),
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: kMint.withValues(alpha: .35)),
+                  border: Border.all(color: kSlate.withValues(alpha: .35)),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 6, height: 6, decoration: const BoxDecoration(color: kMintText, shape: BoxShape.circle)),
+                  Container(width: 6, height: 6, decoration: const BoxDecoration(color: kSlateText, shape: BoxShape.circle)),
                   const SizedBox(width: 5),
-                  Text('×٢ شغال دلوقتي · المذاكرة', style: _t(10, w: FontWeight.w700, c: kMintText)),
+                  Text('×٢ شغال دلوقتي · المذاكرة', style: _t(10, w: FontWeight.w700, c: kSlateText)),
                 ]),
               ),
             ]),
@@ -384,7 +384,7 @@ Widget storeB() => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), c
             child: GlassCard(
               padding: const EdgeInsets.symmetric(vertical: 11),
               child: Column(children: [
-                Text('+${item.$1}', style: _head(16, c: kMintText)),
+                Text('+${item.$1}', style: _head(16, c: kSlateText)),
                 const SizedBox(height: 2),
                 Text(item.$2, style: _t(10.5, c: muted)),
               ]),
@@ -395,12 +395,12 @@ Widget storeB() => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 20), c
       GlassCard(
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
         child: Row(children: [
-          const Icon(Icons.menu_book_rounded, size: 17, color: kMintText),
+          const Icon(Icons.menu_book_rounded, size: 17, color: kSlateText),
           const SizedBox(width: 9),
           Expanded(child: Text('وقت المذاكرة في الغرفة كل نقطة بتتضاعف', style: _t(11.5, c: muted))),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(99)),
+            decoration: BoxDecoration(color: kSlate, borderRadius: BorderRadius.circular(99)),
             child: Text('×٢', style: _t(11.5, w: FontWeight.w800, c: const Color(0xFF06120D))),
           ),
         ]),
@@ -422,22 +422,22 @@ Widget balanceDetail() => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16,
           Container(
             padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
             decoration: BoxDecoration(
-              color: kMint.withValues(alpha: .13),
+              color: kSlate.withValues(alpha: .13),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: kMint.withValues(alpha: .30)),
+              border: Border.all(color: kSlate.withValues(alpha: .30)),
             ),
             child: Row(children: [
-              const Icon(Icons.menu_book_rounded, size: 17, color: kMintText),
+              const Icon(Icons.menu_book_rounded, size: 17, color: kSlateText),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('المضاعفة شغالة دلوقتي', style: _t(12, w: FontWeight.w700, c: kMintText)),
+                  Text('المضاعفة شغالة دلوقتي', style: _t(12, w: FontWeight.w700, c: kSlateText)),
                   Text('انت في غرفة المذاكرة — كل نقطة بتتضاعف ×٢', style: _t(10.5, c: muted)),
                 ]),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: kSlate, borderRadius: BorderRadius.circular(99)),
                 child: Text('×٢', style: _t(12, w: FontWeight.w800, c: const Color(0xFF06120D))),
               ),
             ]),
@@ -531,7 +531,7 @@ Widget confirmSheet({
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Text(name, style: _t(13.5, w: FontWeight.w700)),
-                    if (pro) ...[const SizedBox(width: 5), _tag('الأقوى', kMintText)],
+                    if (pro) ...[const SizedBox(width: 5), _tag('الأقوى', kSlateText)],
                   ]),
                   Text('٣٠ يوم · $sub', style: _t(10.5, c: muted), maxLines: 2, overflow: TextOverflow.ellipsis),
                 ]),

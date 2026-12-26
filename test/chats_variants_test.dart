@@ -36,14 +36,14 @@ Widget av(Row0 r, double size) {
   }
   if (r.group) {
     return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1C3A33)),
-        child: Icon(Icons.groups_rounded, color: kMintText, size: size * 0.5));
+        child: Icon(Icons.groups_rounded, color: kSlateText, size: size * 0.5));
   }
   return Avatar(name: r.name, size: size);
 }
 
 Widget badge(int n) => Container(
     constraints: const BoxConstraints(minWidth: 22), height: 22, alignment: Alignment.center, padding: const EdgeInsets.symmetric(horizontal: 6),
-    decoration: BoxDecoration(color: kMint, borderRadius: BorderRadius.circular(11)),
+    decoration: BoxDecoration(color: kSlate, borderRadius: BorderRadius.circular(11)),
     child: Text(arNum(n), style: const TextStyle(color: kInk, fontSize: 12, fontWeight: FontWeight.w800)));
 
 const dim = Color(0xFF8B94AA);
@@ -53,7 +53,7 @@ Widget navBar() => Container(
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
       const Icon(Icons.home_rounded, color: dim), const Icon(Icons.sports_soccer_rounded, color: dim),
       const Icon(Icons.menu_book_rounded, color: dim),
-      Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), decoration: BoxDecoration(color: kMint.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(20)),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), decoration: BoxDecoration(color: kSlate.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(20)),
           child: const Icon(Icons.chat_bubble_rounded, color: Colors.black, size: 22)),
       const Icon(Icons.person_rounded, color: dim)]));
 
@@ -70,10 +70,10 @@ Widget varA() {
       child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Expanded(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: r.gone ? dim : Colors.white))),
-            Text(r.time, style: TextStyle(fontSize: 11.5, color: r.unread > 0 ? kMintText : dim, fontWeight: FontWeight.w600))]),
+            Text(r.time, style: TextStyle(fontSize: 11.5, color: r.unread > 0 ? kSlateText : dim, fontWeight: FontWeight.w600))]),
           const SizedBox(height: 4),
           Row(children: [
-            if (r.sentByMe) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(r.read ? Icons.done_all_rounded : Icons.done_rounded, size: 15, color: r.read ? kMintText : dim)),
+            if (r.sentByMe) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(r.read ? Icons.done_all_rounded : Icons.done_rounded, size: 15, color: r.read ? kSlateText : dim)),
             Expanded(child: Text(r.preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: r.unread > 0 ? Colors.white70 : dim, fontWeight: r.unread > 0 ? FontWeight.w600 : FontWeight.w400))),
             if (r.unread > 0) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: badge(r.unread))]),
         ])),
@@ -91,7 +91,7 @@ Widget varA() {
     const SizedBox(height: 12),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Container(height: 38, padding: const EdgeInsets.all(3), decoration: BoxDecoration(color: const Color(0xFF141826), borderRadius: BorderRadius.circular(19)),
         child: Row(children: [
-          Expanded(child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: kMint.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(16)), child: const Text('محادثات', style: TextStyle(color: kMintText, fontWeight: FontWeight.w800, fontSize: 13.5)))),
+          Expanded(child: Container(alignment: Alignment.center, decoration: BoxDecoration(color: kSlate.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(16)), child: const Text('محادثات', style: TextStyle(color: kSlateText, fontWeight: FontWeight.w800, fontSize: 13.5)))),
           const Expanded(child: Center(child: Text('مجموعات', style: TextStyle(color: dim, fontWeight: FontWeight.w700, fontSize: 13.5))))]))),
     const SizedBox(height: 8),
     for (var i = 0; i < data.length; i++) ...[
@@ -106,7 +106,7 @@ Widget varA() {
 Widget varB() {
   Widget card(Row0 r) => Container(
       margin: const EdgeInsets.fromLTRB(14, 5, 14, 5), padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFF131724), borderRadius: BorderRadius.circular(20), border: Border.all(color: r.unread > 0 ? kMint.withValues(alpha: 0.35) : Colors.white.withValues(alpha: 0.05))),
+      decoration: BoxDecoration(color: const Color(0xFF131724), borderRadius: BorderRadius.circular(20), border: Border.all(color: r.unread > 0 ? kSlate.withValues(alpha: 0.35) : Colors.white.withValues(alpha: 0.05))),
       child: Row(children: [
         av(r, 48), const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -115,7 +115,7 @@ Widget varB() {
           Text(r.preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: r.unread > 0 ? Colors.white70 : dim)),
         ])),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(r.time, style: TextStyle(fontSize: 11, color: r.unread > 0 ? kMintText : dim)),
+          Text(r.time, style: TextStyle(fontSize: 11, color: r.unread > 0 ? kSlateText : dim)),
           const SizedBox(height: 6),
           if (r.unread > 0) badge(r.unread) else if (r.pinned) const Icon(Icons.push_pin_rounded, size: 15, color: dim) else const SizedBox(height: 22),
         ]),
@@ -123,8 +123,8 @@ Widget varB() {
   Widget tab(String t, int n, bool on) => Expanded(child: Column(children: [
         Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(t, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: on ? Colors.white : dim)),
-          if (n > 0) ...[const SizedBox(width: 6), Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(color: on ? kMint : const Color(0xFF232838), borderRadius: BorderRadius.circular(9)), child: Text(arNum(n), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? kInk : dim)))]])),
-        Container(height: 2.5, color: on ? kMint : Colors.transparent)]));
+          if (n > 0) ...[const SizedBox(width: 6), Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(color: on ? kSlate : const Color(0xFF232838), borderRadius: BorderRadius.circular(9)), child: Text(arNum(n), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? kInk : dim)))]])),
+        Container(height: 2.5, color: on ? kSlate : Colors.transparent)]));
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     const SizedBox(height: 14),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [
@@ -148,14 +148,14 @@ Widget varC() {
           Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: r.unread > 0 ? FontWeight.w800 : FontWeight.w700, color: r.gone ? dim : Colors.white)),
           const SizedBox(height: 3),
           Row(children: [
-            if (r.sentByMe) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(r.read ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: r.read ? kMintText : dim)),
+            if (r.sentByMe) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(r.read ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: r.read ? kSlateText : dim)),
             Expanded(child: Text(r.preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: dim)))]),
         ])),
         const SizedBox(width: 8),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(r.time, style: TextStyle(fontSize: 11, color: r.unread > 0 ? kMintText : dim)),
+          Text(r.time, style: TextStyle(fontSize: 11, color: r.unread > 0 ? kSlateText : dim)),
           const SizedBox(height: 6),
-          if (r.unread > 0) Container(width: 10, height: 10, decoration: const BoxDecoration(color: kMint, shape: BoxShape.circle)) else const SizedBox(height: 10),
+          if (r.unread > 0) Container(width: 10, height: 10, decoration: const BoxDecoration(color: kSlate, shape: BoxShape.circle)) else const SizedBox(height: 10),
         ]),
       ]));
   Widget sec(String t) => Padding(padding: const EdgeInsets.fromLTRB(18, 12, 18, 2), child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: dim)));
@@ -167,8 +167,8 @@ Widget varC() {
     const SizedBox(height: 12),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [
       for (final t in [['محادثات', true], ['مجموعات', false]]) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          decoration: BoxDecoration(color: (t[1] as bool) ? kMint.withValues(alpha: 0.16) : Colors.transparent, borderRadius: BorderRadius.circular(20), border: Border.all(color: (t[1] as bool) ? kMint.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.1))),
-          child: Text(t[0] as String, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: (t[1] as bool) ? kMintText : dim))))])),
+          decoration: BoxDecoration(color: (t[1] as bool) ? kSlate.withValues(alpha: 0.16) : Colors.transparent, borderRadius: BorderRadius.circular(20), border: Border.all(color: (t[1] as bool) ? kSlate.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.1))),
+          child: Text(t[0] as String, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: (t[1] as bool) ? kSlateText : dim))))])),
     sec('مثبّتة'),
     row(data[0]),
     sec('الأحدث'),

@@ -48,7 +48,7 @@ class DairaNowCard extends StatelessWidget {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: people[i]['state'] == 'play' ? kPink : kMint,
+                          color: people[i]['state'] == 'play' ? kPink : kSlate,
                           shape: BoxShape.circle,
                           border: Border.all(color: cardColorOf(context), width: 2),
                         ),

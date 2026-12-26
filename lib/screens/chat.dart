@@ -1486,7 +1486,7 @@ class ChatComposer extends StatelessWidget {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: gGlass.value ? Colors.white : kMintText,
+                                color: gGlass.value ? Colors.white : kSlateText,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(

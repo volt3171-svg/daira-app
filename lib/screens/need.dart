@@ -200,7 +200,7 @@ class _NeedListScreenState extends State<NeedListScreen> {
                                           vertical: 3,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: (left > 0 ? kMint : kPink)
+                                          color: (left > 0 ? kSlate : kPink)
                                               .withOpacity(0.18),
                                           borderRadius: BorderRadius.circular(
                                             99,
@@ -213,7 +213,7 @@ class _NeedListScreenState extends State<NeedListScreen> {
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
-                                            color: left > 0 ? kMint : kPink,
+                                            color: left > 0 ? kSlate : kPink,
                                           ),
                                         ),
                                       ),
@@ -673,7 +673,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: (left > 0 && !closed ? kMint : kPink)
+                            color: (left > 0 && !closed ? kSlate : kPink)
                                 .withOpacity(0.18),
                             borderRadius: BorderRadius.circular(99),
                           ),
@@ -686,7 +686,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: left > 0 && !closed ? kMint : kPink,
+                              color: left > 0 && !closed ? kSlate : kPink,
                             ),
                           ),
                         ),
@@ -772,7 +772,7 @@ class _NeedPostScreenState extends State<NeedPostScreen> {
                               ? Icons.check_circle
                               : Icons.hourglass_bottom,
                           color: myStatus == 'accepted'
-                              ? kMint
+                              ? kSlate
                               : const Color(0xFFFFB020),
                         ),
                         const SizedBox(width: 8),
@@ -1040,7 +1040,7 @@ class _MyNeedRequestsScreenState extends State<MyNeedRequestsScreen> {
                   final r = list![i];
                   final st = '${r['status']}';
                   final color = st == 'accepted'
-                      ? kMint
+                      ? kSlate
                       : st == 'declined'
                       ? kPink
                       : st == 'cancelled'
