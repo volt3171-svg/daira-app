@@ -132,25 +132,60 @@ class _InviteCopyButtonState extends State<_InviteCopyButton> {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    return FilledButton.tonal(
-      onPressed: widget.code.isEmpty
-          ? null
-          : () async {
-              await widget.onCopy(widget.code);
-              if (!mounted) return;
-              setState(() => _done = true);
-              _t?.cancel();
-              _t = Timer(const Duration(milliseconds: 1600), () {
-                if (mounted) setState(() => _done = false);
-              });
-            },
-      child: CopyMorph(
-        done: _done,
-        label: s.t('invite_copy'),
-        doneLabel: s.t('copied'),
-        iconSize: 18,
-        color: DefaultTextStyle.of(context).style.color,
-        style: DefaultTextStyle.of(context).style.copyWith(fontSize: 14),
+    // زرار المرجع: pill ٤٦، radius ٢٣، حد ١، خلفية مرفوعة وظل، وضغط scale .95.
+    final t = Theme.of(context);
+    final dark = t.brightness == Brightness.dark;
+    final raised = t.cardTheme.color ??
+        (dark ? const Color(0xFF232326) : Colors.white);
+    final fg = t.colorScheme.onSurface;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.code.isEmpty
+            ? null
+            : () async {
+                await widget.onCopy(widget.code);
+                if (!mounted) return;
+                setState(() => _done = true);
+                _t?.cancel();
+                _t = Timer(const Duration(milliseconds: 1600), () {
+                  if (mounted) setState(() => _done = false);
+                });
+              },
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            color: raised,
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(
+              color: _done
+                  ? kMoment.withValues(alpha: .4)
+                  : t.dividerColor,
+            ),
+            boxShadow: dark
+                ? const [
+                    BoxShadow(color: Color(0x80000000), blurRadius: 2, offset: Offset(0, 1)),
+                    BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, 8)),
+                  ]
+                : const [
+                    BoxShadow(color: Color(0x1A000000), blurRadius: 2, offset: Offset(0, 1)),
+                    BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6)),
+                  ],
+          ),
+          child: Center(
+            child: CopyMorph(
+              done: _done,
+              label: s.t('invite_copy'),
+              doneLabel: s.t('copied'),
+              iconSize: 18,
+              color: fg,
+              doneColor: kMoment,
+              style: TextStyle(fontSize: 14, height: 1.2, color: fg),
+            ),
+          ),
+        ),
       ),
     );
   }

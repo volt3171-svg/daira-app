@@ -687,7 +687,7 @@ class _SpotScreenState extends State<SpotScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: LikeBurst(
                 liked: v['my_fav'] == true,
-                size: 42,
+                size: 54,
                 color: kPink,
                 onTap: () {
                   if (!busy) _fav();

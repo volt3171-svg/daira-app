@@ -834,7 +834,7 @@ class _PlaneSendButtonState extends State<PlaneSendButton>
   );
   // خروج سلس: بيبدأ سريع شوية وبعدين بيكمّل، عشان الطيارة تبان وهي طالعة
   // بره الزرار مش تنط بره في آخر لحظة.
-  static const _out = Cubic(.22, .55, .3, 1);
+  static const _out = Cubic(.5, 0, .75, 0);
   static const _in = Cubic(.2, .8, .3, 1.15);
   bool _flying = false;
 
@@ -921,12 +921,14 @@ class _PlaneSendButtonState extends State<PlaneSendButton>
       final p = _out.transform((t / 560).clamp(0.0, 1.0));
       // في اتجاهها هي (سهم الطيارة): تطلع فوق-يمين وتخرج بره الزرار،
       // والفيد يبدأ بدري عشان تختفي بالتدريج وهي طالعة مش جوه الدايرا.
-      tx = _kf(p, const [0, 22, 96]);
-      ty = _kf(p, const [0, -8, -60]);
-      rot = _kf(p, const [0, 6, -16]) * math.pi / 180;
-      sc = _kf(p, const [1, 1, .86]);
-      // الفيد في النص التاني بس، يعني بتبدأ تختفي وهي بره الزرار خلاص.
-      op = _kf(p, const [1, 1, 0], const [0, .5, 1]);
+      // قيم المرجع حرفيًا: ٢٠٪ عند (-4، 3) بدوران ٨°، و١٠٠٪ عند (70، -46)
+      // بدوران -14° وscale .5 واختفاء كامل.
+      const offs = [0.0, .2, 1.0];
+      tx = _kf(p, const [0, -4, 70], offs);
+      ty = _kf(p, const [0, 3, -46], offs);
+      rot = _kf(p, const [0, 8, -14], offs) * math.pi / 180;
+      sc = _kf(p, const [1, 1, .5], offs);
+      op = _kf(p, const [1, 1, 0], offs);
     } else if (t > 1600) {
       final p = _in.transform(((t - 1600) / 480).clamp(0.0, 1.0));
       tx = _kf(p, const [-60, 0]);
@@ -3301,15 +3303,17 @@ class _BlockWaitState extends State<BlockWait> {
       child: AnimatedOpacity(
         opacity: _show ? 1 : 0,
         duration: const Duration(milliseconds: 180),
-        child: DairaRing(size: widget.size, color: col),
+        child: DairaLoader(size: widget.size, color: col),
       ),
     );
   }
 }
 
-/// أنيميشن التحميل: ٣ مربعات بإطار جوّه بعض. كل مربع بيبدأ صغير وشفاف،
-/// بيكبر لـ١٠٠٪ ويلف ٩٠ درجة، وبعدين بيختفي. كل مربع متأخر ثلث المدة عن
-/// اللي قبله، فالتتابع مستمر من غير ما يبان فاصل.
+/// لودر دايرة = Orbit Pair من UI Moments بالقيم الحرفية:
+/// مسار دايرة inset ١٨٪ بحد سمكه ٣٪ من المقاس وبشفافية ٠.٢، ونجمتين
+/// (نقطتين) بيتلفوا ٣٦٠° في ١.٤ ثانية بـcubic-bezier(.45,.05,.55,.95)،
+/// واحدة عكس التانية، والنقطة قطرها ١٦٪ على نصف قطر ٣٠٪، وبتتنفس
+/// ١ → ٠.٥٥ → ١ في نص المدة بـease-in-out.
 class DairaLoader extends StatefulWidget {
   final double size;
   final Color? color;
@@ -3320,10 +3324,12 @@ class DairaLoader extends StatefulWidget {
 
 class _DairaLoaderState extends State<DairaLoader>
     with SingleTickerProviderStateMixin {
+  static const _period = Duration(milliseconds: 1400);
   late final AnimationController c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2000),
+    duration: _period,
   )..repeat();
+
   @override
   void dispose() {
     c.dispose();
@@ -3332,10 +3338,61 @@ class _DairaLoaderState extends State<DairaLoader>
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final col = widget.color ?? (dark ? Colors.white : const Color(0xFF14181F));
-    return BlockWait(size: widget.size, color: col);
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: AnimatedBuilder(
+        animation: c,
+        builder: (_, __) => CustomPaint(
+          painter: _OrbitPairPainter(t: still ? 0 : c.value, color: col),
+        ),
+      ),
+    );
   }
+}
+
+class _OrbitPairPainter extends CustomPainter {
+  final double t;
+  final Color color;
+  _OrbitPairPainter({required this.t, required this.color});
+
+  static const _orbit = Cubic(.45, .05, .55, .95);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final ctr = size.center(Offset.zero);
+    final stroke = s * .03;
+    // المسار: inset ١٨٪ وشفافية ٠.٢
+    canvas.drawCircle(
+      ctr,
+      (s - s * .18 * 2) / 2 - stroke / 2,
+      Paint()
+        ..color = color.withValues(alpha: .2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke,
+    );
+    final eased = _orbit.transform(t.clamp(0.0, 1.0));
+    final pulse = Curves.easeInOut.transform(((t * 2) % 1.0));
+    final scale = 1 - .45 * math.sin(pulse * math.pi);
+    final dotR = s * .16 / 2;
+    final radius = s * .30;
+    for (final dir in const [1.0, -1.0]) {
+      final a = dir * 2 * math.pi * eased - math.pi / 2;
+      canvas.drawCircle(
+        ctr + Offset(math.cos(a) * radius, math.sin(a) * radius),
+        dotR * scale,
+        Paint()..color = color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OrbitPairPainter o) =>
+      o.t != t || o.color != color;
 }
 
 class _LoaderPainter extends CustomPainter {
@@ -4858,11 +4915,12 @@ class _StackBlocksState extends State<StackBlocks>
   }
 }
 
-/// شاشة الانتظار الكاملة: خلفية التطبيق + بلوكات بتقع وتتراكم في النص.
+/// شاشة الانتظار الكاملة: خلفية التطبيق + رينج دايرة في النص (نفس اللودر
+/// اللي في كل شاشات الانتظار، من `DairaRing`).
 /// مابتظهرش غير لو الانتظار عدّى ٤٠٠ مللي، فالتجميل السريع مابيرمش لودر.
 class LoadingScreen extends StatefulWidget {
   final double size;
-  const LoadingScreen({super.key, this.size = 132});
+  const LoadingScreen({super.key, this.size = 72});
   @override
   State<LoadingScreen> createState() => _LoadingScreenState();
 }
@@ -4892,7 +4950,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       backgroundColor: Colors.transparent,
       body: Center(
         child: _show
-            ? StackBlocks(
+            ? DairaLoader(
                 size: widget.size,
                 color: light ? const Color(0xFF14181F) : Colors.white,
               )
