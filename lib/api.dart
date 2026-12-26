@@ -1226,6 +1226,37 @@ class Api {
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  // ---- دايرتي: الفيد والبوستات. الشغل كله على RPCs، فالـRLS والقواعد في السيرفر.
+  Future<List<Map<String, dynamic>>> feed({int limit = 50}) async {
+    final r = await rpc('feed_posts', {'p_limit': limit}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  /// صورة البوست بترفع على البكت public.posts وبترجع مسارها.
+  Future<String> uploadPostImage(XFile f) async {
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final ext = f.path.split('.').last.toLowerCase();
+    return _upload('posts', '$uid/post_${stamp}_${f.name.hashCode.abs()}.$ext', f);
+  }
+
+  Future<Map<String, dynamic>> createPost(String body, List<String> images) async =>
+      Map<String, dynamic>.from(await rpc('create_post', {'p_body': body, 'p_images': images}) as Map);
+
+  Future<Map<String, dynamic>> togglePostLike(int id) async =>
+      Map<String, dynamic>.from(await rpc('toggle_post_like', {'p_post': id}) as Map);
+
+  Future<List<Map<String, dynamic>>> postComments(int id) async {
+    final r = await rpc('post_comments_list', {'p_post': id}) as List;
+    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> addPostComment(int id, String body) async =>
+      Map<String, dynamic>.from(await rpc('add_post_comment', {'p_post': id, 'p_body': body}) as Map);
+
+  Future<void> sharePost(int id, {int? convId}) async {
+    await rpc('share_post', {'p_post': id, 'p_conv': convId});
+  }
+
   Future<List<Map<String, dynamic>>> listGroups({String q = '', String? kind}) async {
     final r = await rpc('list_groups', {'p_q': q, 'p_kind': kind}) as List;
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -1624,6 +1655,14 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// نفس refreshConvs بس بتجمّع النداءات: لو ١٠ رسايل وصلوا في ثانيتين،
+  /// بنعمل طلب واحد للقايمة بدل ١٠. ده اللي كان بيخنق الشاشة مع الريلتايم.
+  Timer? _convsDebounce;
+  void refreshConvsSoon() {
+    if (_convsDebounce?.isActive ?? false) return;
+    _convsDebounce = Timer(const Duration(milliseconds: 1200), refreshConvs);
+  }
+
   void _connect() {
     _ch?.unsubscribe();
     final sb = api.sb;
@@ -1634,11 +1673,11 @@ class AppState extends ChangeNotifier {
         try {
           final m = (await api.enrich([p.newRecord])).first;
           events.add({'type': 'message', 'message': m});
-          refreshConvs();
+          refreshConvsSoon();
         } catch (_) {}
       })
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'messages', callback: (p) {
-        if (p.newRecord['deleted'] == true) { events.add({'type': 'message_deleted', 'conv_id': p.newRecord['conv_id'], 'id': p.newRecord['id']}); refreshConvs(); }
+        if (p.newRecord['deleted'] == true) { events.add({'type': 'message_deleted', 'conv_id': p.newRecord['conv_id'], 'id': p.newRecord['id']}); refreshConvsSoon(); }
       })
       .onPostgresChanges(event: PostgresChangeEvent.update, schema: 'public', table: 'members', callback: (p) {
         if (p.newRecord['last_read_id'] != null) events.add({'type': 'read', 'conv_id': p.newRecord['conv_id']});

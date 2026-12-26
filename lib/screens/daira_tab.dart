@@ -1,0 +1,553 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../api.dart';
+import '../moments.dart';
+import '../strings.dart';
+import '../widgets.dart';
+import 'post_sheets.dart';
+import 'profile_home.dart' show kProfGold;
+
+/// تبويب «دايرتي»: فيد بوستاتك وبوستات الناس اللي في دايرتك — نشر، لايك،
+/// تعليق، وشير. نفس لغة باقي التابات: كروت التطبيق وألوانه.
+class DairaTab extends StatefulWidget {
+  const DairaTab({super.key, this.debugFeed});
+
+  /// بيانات جاهزة للرندر في الاختبارات بس.
+  final List<Map<String, dynamic>>? debugFeed;
+
+  @override
+  State<DairaTab> createState() => _DairaTabState();
+}
+
+class _DairaTabState extends State<DairaTab> {
+  List<Map<String, dynamic>>? feed;
+  bool busy = false;
+  bool failed = false;
+  StreamSubscription? _sub;
+  Timer? _rt;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.debugFeed != null) {
+      feed = widget.debugFeed;
+      return;
+    }
+    load();
+    // بوست جديد من أي حد في الدايرة بيوصل من الريلتايم: بنجمّع التحديثات
+    // في طلب واحد بدل ما كل بوست يعمل طلب لوحده.
+    final s = context.read<AppState>();
+    _sub = s.events.stream.listen((e) {
+      if (e['type'] != 'post' || !mounted) return;
+      if (_rt?.isActive ?? false) return;
+      _rt = Timer(const Duration(milliseconds: 900), load);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _rt?.cancel();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    final s = context.read<AppState>();
+    if (mounted) setState(() => busy = true);
+    try {
+      final r = await s.api.feed();
+      if (mounted) setState(() { feed = r; failed = false; busy = false; });
+    } catch (_) {
+      if (mounted) setState(() { feed ??= const []; failed = true; busy = false; });
+    }
+  }
+
+  Future<void> _compose() async {
+    final ok = await showPostCompose(context);
+    if (ok == true) load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    final list = feed;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: Text(s.t('dayrati')),
+        actions: [
+          IconButton(
+            tooltip: s.t('post_new'),
+            icon: const Icon(Icons.edit_note_rounded),
+            onPressed: _compose,
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, kTabBarListPad),
+          children: [
+            _composerRow(s, t),
+            const SizedBox(height: 14),
+            if (list == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: const Center(child: DairaLoader(size: 34)),
+              )
+            else if (list.isEmpty)
+              _empty(s, t)
+            else
+              for (final p in list) ...[
+                PostCard(post: p, onChanged: load),
+                const SizedBox(height: 12),
+              ],
+            if (failed && list != null && list.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  s.t('try_again'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: t.hintColor),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _composerRow(AppState s, ThemeData t) {
+    final me = s.me ?? const <String, dynamic>{};
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(18)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: _compose,
+        child: Row(
+          children: [
+            FramedAvatar(photo: me['photo'], name: '${me['name'] ?? ''}', size: 38),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: AlignmentDirectional.centerStart,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .05),
+                  borderRadius: BorderRadius.circular(19),
+                  border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                ),
+                child: Text(
+                  s.t('dayrati_hint'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 13,
+                    color: t.hintColor,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.image_outlined, size: 21, color: kProfGold),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _empty(AppState s, ThemeData t) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 16),
+        decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: kProfGold, width: 1.6),
+              ),
+              child: Icon(Icons.edit_note_rounded, size: 24, color: kProfGold),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              s.t('feed_empty'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: t.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              s.t('feed_empty_sub'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
+                fontSize: 12.5,
+                color: t.hintColor,
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 42,
+              child: FilledButton(
+                onPressed: _compose,
+                style: FilledButton.styleFrom(backgroundColor: kProfGold, foregroundColor: const Color(0xFF14171F)),
+                child: Text(s.t('write_first_post')),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// كارت البوست (التصميم ٢ اللي اتوافق عليه): هيدر بصورة واسم ووقت، النص،
+/// الصور، وتحت خط فاصل شريط اللايك والتعليق والشير.
+class PostCard extends StatefulWidget {
+  const PostCard({super.key, required this.post, this.onChanged});
+  final Map<String, dynamic> post;
+  final VoidCallback? onChanged;
+
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  late bool liked;
+  late int likes, comments, shares;
+
+  Map<String, dynamic> get p => widget.post;
+
+  @override
+  void initState() {
+    super.initState();
+    liked = p['liked'] == true;
+    likes = (p['likes'] as num?)?.toInt() ?? 0;
+    comments = (p['comments'] as num?)?.toInt() ?? 0;
+    shares = (p['shares'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> _like() async {
+    final s = context.read<AppState>();
+    final id = (p['id'] as num?)?.toInt();
+    if (id == null) return;
+    setState(() {
+      liked = !liked;
+      likes += liked ? 1 : -1;
+      if (likes < 0) likes = 0;
+    });
+    try {
+      final r = await s.api.togglePostLike(id);
+      if (!mounted) return;
+      setState(() {
+        liked = r['liked'] == true;
+        likes = (r['likes'] as num?)?.toInt() ?? likes;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        liked = !liked;
+        likes += liked ? 1 : -1;
+      });
+    }
+  }
+
+  Future<void> _openComments() async {
+    final id = (p['id'] as num?)?.toInt();
+    if (id == null) return;
+    final n = await showPostComments(context, postId: id);
+    if (!mounted) return;
+    if (n != null) setState(() => comments = n);
+    widget.onChanged?.call();
+  }
+
+  Future<void> _share() async {
+    final id = (p['id'] as num?)?.toInt();
+    if (id == null) return;
+    final done = await showPostShare(context, postId: id, body: '${p['body'] ?? ''}');
+    if (!mounted) return;
+    if (done == true) setState(() => shares += 1);
+  }
+
+  String _when(Object? iso) => postWhen(iso);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final s = context.read<AppState>();
+    final author = (p['author'] as Map?) ?? const {};
+    final name = '${author['name'] ?? ''}'.trim();
+    final body = '${p['body'] ?? ''}'.trim();
+    final images = ((p['images'] as List?) ?? const []).map((e) => '$e').where((e) => e.isNotEmpty).toList();
+    final shared = p['shared_from'] as Map?;
+
+    return Container(
+      decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(18)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    FramedAvatar(photo: author['photo'], name: name, size: 44),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name.isEmpty ? s.t('you_word') : name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: kAppFont,
+                              fontFamilyFallback: kAppFallback,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: t.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _when(p['created_at']),
+                            style: TextStyle(
+                              fontFamily: kAppFont,
+                              fontFamilyFallback: kAppFallback,
+                              fontSize: 11,
+                              color: t.hintColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (body.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    body,
+                    textAlign: TextAlign.start,
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 13.5,
+                      height: 1.65,
+                      color: t.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+                if (shared != null) ...[
+                  const SizedBox(height: 10),
+                  _sharedBox(s, t, shared),
+                ],
+                if (images.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _images(images),
+                ],
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: t.dividerColor.withValues(alpha: .4)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+            child: Row(
+              children: [
+                LikeBurst(bare: true, size: 40, liked: liked, onTap: _like, color: kProfGold),
+                _count(s, t, qty(likes)),
+                const SizedBox(width: 6),
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: _openComments,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(Icons.chat_bubble_outline_rounded, size: 19, color: t.hintColor),
+                  ),
+                ),
+                _count(s, t, qty(comments)),
+                const SizedBox(width: 6),
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: _share,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(Icons.share_outlined, size: 19, color: t.hintColor),
+                  ),
+                ),
+                _count(s, t, qty(shares)),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    TP('post_likes', {'n': qty(likes)}) + ' · ' + TP('post_comments', {'n': qty(comments)}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 11,
+                      color: t.hintColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _count(AppState s, ThemeData t, String v) => Text(
+        v,
+        style: TextStyle(
+          fontFamily: kAppFont,
+          fontFamilyFallback: kAppFallback,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: t.colorScheme.onSurface,
+        ),
+      );
+
+  Widget _sharedBox(AppState s, ThemeData t, Map shared) {
+    final a = (shared['author'] as Map?) ?? const {};
+    final body = '${shared['body'] ?? ''}'.trim();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: t.dividerColor.withValues(alpha: .6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              FramedAvatar(photo: a['photo'], name: '${a['name'] ?? ''}', size: 26),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  TP('shared_from', {'name': '${a['name'] ?? ''}'}),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: t.hintColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (body.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              body,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
+                fontSize: 12.5,
+                height: 1.55,
+                color: t.colorScheme.onSurface,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _images(List<String> paths) {
+    Widget img(String path, {double? h}) => ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SignedImage(bucket: 'posts', path: path, width: double.infinity, height: h, fit: BoxFit.cover),
+        );
+    if (paths.length == 1) {
+      return AspectRatio(aspectRatio: 16 / 10, child: img(paths.first));
+    }
+    if (paths.length == 2) {
+      return Row(
+        children: [
+          Expanded(child: AspectRatio(aspectRatio: 1, child: img(paths[0]))),
+          const SizedBox(width: 6),
+          Expanded(child: AspectRatio(aspectRatio: 1, child: img(paths[1]))),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        AspectRatio(aspectRatio: 16 / 10, child: img(paths[0])),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(child: AspectRatio(aspectRatio: 1, child: img(paths[1]))),
+            const SizedBox(width: 6),
+            Expanded(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    img(paths[2]),
+                    if (paths.length > 3)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .45),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '+${qty(paths.length - 3)}',
+                          style: const TextStyle(
+                            fontFamily: kAppFont,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// وقت البوست بشكل قصير: «من ٥ دقيقة»، «من ٣ ساعات»، «امبارح»، «من ٤ يوم».
+String postWhen(Object? iso) {
+  final d = DateTime.tryParse('$iso')?.toLocal();
+  if (d == null) return '';
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return T('now_word');
+  if (diff.inMinutes < 60) return TP('minutes_ago', {'n': qty(diff.inMinutes)});
+  if (diff.inHours < 24) return TP('hours_ago', {'n': qty(diff.inHours)});
+  if (diff.inDays == 1) return T('yesterday_word');
+  return TP('days_ago', {'n': qty(diff.inDays)});
+}

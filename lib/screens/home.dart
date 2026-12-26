@@ -6,7 +6,7 @@ import '../widgets.dart';
 import '../glass_theme.dart';
 import 'ai.dart';
 import 'chats_list.dart';
-import 'football.dart';
+import 'daira_tab.dart';
 import 'home_feed.dart';
 import 'study_tab.dart';
 import 'profile.dart';
@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
       HomeTab(),
       ChatsTab2(),
       StudyTab(),
-      FootballTab(),
+      DairaTab(),
       ProfileTab(push: widget.push),
     ];
     return Scaffold(

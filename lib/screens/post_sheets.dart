@@ -1,0 +1,656 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../api.dart';
+import '../glass_theme.dart';
+import '../widgets.dart';
+import 'daira_tab.dart' show postWhen;
+import 'profile_home.dart' show kProfGold;
+
+/// نفس شيت التطبيق بالظبط (GlassPane، radius ٢٦، المقبض، نفس الحواف)، بس بلون
+/// صريح تحت الزجاج عشان مفيش توهج يبان من ورا السطح.
+Future<T?> _flatSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool scrollControlled = false,
+}) {
+  final t = Theme.of(context);
+  final base = t.brightness == Brightness.dark
+      ? const Color(0xFF151A24)
+      : const Color(0xFFF7F4EC);
+  return showGlassSheet<T>(
+    context: context,
+    isScrollControlled: scrollControlled,
+    base: base,
+    builder: builder,
+  );
+}
+
+/// شيت كتابة بوست: النص + الصور، وزرار النشر.
+Future<bool?> showPostCompose(BuildContext context) => _flatSheet<bool>(
+      context,
+      scrollControlled: true,
+      builder: (ctx) => const _ComposeSheet(),
+    );
+
+class _ComposeSheet extends StatefulWidget {
+  const _ComposeSheet();
+  @override
+  State<_ComposeSheet> createState() => _ComposeSheetState();
+}
+
+class _ComposeSheetState extends State<_ComposeSheet> {
+  final text = TextEditingController();
+  final images = <XFile>[];
+  bool sending = false;
+
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    try {
+      final x = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1600);
+      if (x.isEmpty) return;
+      setState(() => images.addAll(x.take(6 - images.length)));
+    } catch (_) {}
+  }
+
+  Future<void> _publish() async {
+    final s = context.read<AppState>();
+    final body = text.text.trim();
+    if (body.isEmpty && images.isEmpty) return;
+    setState(() => sending = true);
+    try {
+      final paths = <String>[];
+      for (final f in images) {
+        paths.add(await s.api.uploadPostImage(f));
+      }
+      await s.api.createPost(body, paths);
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => sending = false);
+      toast(context, s.t('post_failed'), kind: ToastKind.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    final canPost = text.text.trim().isNotEmpty || images.isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    s.t('post_new'),
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: t.colorScheme.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    icon: Icon(Icons.close_rounded, color: t.hintColor),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              TextField(
+                controller: text,
+                autofocus: true,
+                minLines: 3,
+                maxLines: 8,
+                textInputAction: TextInputAction.newline,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(
+                  fontFamily: kAppFont,
+                  fontFamilyFallback: kAppFallback,
+                  fontSize: 14.5,
+                  height: 1.6,
+                  color: t.colorScheme.onSurface,
+                ),
+                decoration: InputDecoration(
+                  hintText: s.t('post_placeholder'),
+                  border: InputBorder.none,
+                  hintStyle: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 14.5,
+                    color: t.hintColor,
+                  ),
+                ),
+              ),
+              if (images.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 86,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: images.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(File(images[i].path), width: 86, height: 86, fit: BoxFit.cover),
+                        ),
+                        PositionedDirectional(
+                          top: 2,
+                          start: 2,
+                          child: InkWell(
+                            onTap: () => setState(() => images.removeAt(i)),
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                              child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: images.length >= 6 ? null : _pick,
+                    child: Container(
+                      height: 42,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: t.dividerColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.image_outlined, size: 20, color: kProfGold),
+                          const SizedBox(width: 6),
+                          Text(
+                            qty(images.length) == '٠' ? '' : qty(images.length),
+                            style: TextStyle(
+                              fontFamily: kAppFont,
+                              fontFamilyFallback: kAppFallback,
+                              fontSize: 12.5,
+                              color: t.hintColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: !canPost || sending ? null : _publish,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: kProfGold,
+                      foregroundColor: const Color(0xFF14171F),
+                      disabledBackgroundColor: kProfGold.withValues(alpha: .3),
+                      minimumSize: const Size(96, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 26),
+                    ),
+                    child: sending
+                        ? const SizedBox(width: 18, height: 18, child: DairaLoader(size: 18, color: Color(0xFF14171F)))
+                        : Text(s.t('publish')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// شيت التعليقات: القايمة تحت، وكتابة تعليق تحت خالص. بيرجع عدد التعليقات.
+Future<int?> showPostComments(BuildContext context, {required int postId}) => _flatSheet<int>(
+      context,
+      scrollControlled: true,
+      builder: (ctx) => _CommentsSheet(postId: postId),
+    );
+
+class _CommentsSheet extends StatefulWidget {
+  const _CommentsSheet({required this.postId});
+  final int postId;
+  @override
+  State<_CommentsSheet> createState() => _CommentsSheetState();
+}
+
+class _CommentsSheetState extends State<_CommentsSheet> {
+  List<Map<String, dynamic>>? list;
+  final text = TextEditingController();
+  bool sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>();
+    try {
+      final r = await s.api.postComments(widget.postId);
+      if (mounted) setState(() => list = r);
+    } catch (_) {
+      if (mounted) setState(() => list ??= const []);
+    }
+  }
+
+  Future<void> _send() async {
+    final s = context.read<AppState>();
+    final body = text.text.trim();
+    if (body.isEmpty || sending) return;
+    setState(() => sending = true);
+    try {
+      await s.api.addPostComment(widget.postId, body);
+      text.clear();
+      await _load();
+      if (mounted) setState(() => sending = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => sending = false);
+      toast(context, s.t('comment_failed'), kind: ToastKind.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    final items = list;
+    final h = MediaQuery.of(context).size.height;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: SizedBox(
+          height: h * .62,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
+                child: Row(
+                  children: [
+                    Text(
+                      s.t('comments_title'),
+                      style: TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: t.colorScheme.onSurface,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context, items?.length ?? 0),
+                      icon: Icon(Icons.close_rounded, color: t.hintColor),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: items == null
+                    ? const Center(child: DairaLoader(size: 34))
+                    : items.isEmpty
+                        ? Center(
+                            child: Text(
+                              s.t('no_comments_yet'),
+                              style: TextStyle(
+                                fontFamily: kAppFont,
+                                fontFamilyFallback: kAppFallback,
+                                fontSize: 13,
+                                color: t.hintColor,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                            itemCount: items.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 14),
+                            itemBuilder: (_, i) {
+                              final c = items[i];
+                              final a = (c['author'] as Map?) ?? const {};
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  FramedAvatar(photo: a['photo'], name: '${a['name'] ?? ''}', size: 32),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: .05),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  '${a['name'] ?? ''}',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontFamily: kAppFont,
+                                                    fontFamilyFallback: kAppFallback,
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: t.colorScheme.onSurface,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                postWhen(c['created_at']),
+                                                style: TextStyle(
+                                                  fontFamily: kAppFont,
+                                                  fontFamilyFallback: kAppFallback,
+                                                  fontSize: 10.5,
+                                                  color: t.hintColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${c['body'] ?? ''}',
+                                            style: TextStyle(
+                                              fontFamily: kAppFont,
+                                              fontFamilyFallback: kAppFallback,
+                                              fontSize: 13,
+                                              height: 1.55,
+                                              color: t.colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: t.dividerColor.withValues(alpha: .5))),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: text,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        style: TextStyle(
+                          fontFamily: kAppFont,
+                          fontFamilyFallback: kAppFallback,
+                          fontSize: 13.5,
+                          color: t.colorScheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: s.t('comment_hint'),
+                          isDense: true,
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: .05),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                          hintStyle: TextStyle(
+                            fontFamily: kAppFont,
+                            fontFamilyFallback: kAppFallback,
+                            fontSize: 13,
+                            color: t.hintColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: sending ? null : _send,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(color: kProfGold, shape: BoxShape.circle),
+                        child: sending
+                            ? const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: DairaLoader(size: 20, color: Color(0xFF14171F)),
+                              )
+                            : const Icon(Icons.send_rounded, size: 19, color: Color(0xFF14171F)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// شيت الشير: شات، نسخ لينك، أو مشاركة برة التطبيق. بيرجع true لو البوست اتشير.
+Future<bool?> showPostShare(BuildContext context, {required int postId, required String body}) =>
+    _flatSheet<bool>(
+      context,
+      builder: (ctx) => _SharePostSheet(postId: postId, body: body),
+    );
+
+class _SharePostSheet extends StatefulWidget {
+  const _SharePostSheet({required this.postId, required this.body});
+  final int postId;
+  final String body;
+  @override
+  State<_SharePostSheet> createState() => _SharePostSheetState();
+}
+
+class _SharePostSheetState extends State<_SharePostSheet> {
+  String get link => 'https://dayra-link.surge.sh/?t=post&id=${widget.postId}';
+
+  String get msg {
+    final cut = widget.body.trim();
+    final text = cut.length > 120 ? '${cut.substring(0, 120)}…' : cut;
+    return [if (text.isNotEmpty) text, link].join('\n');
+  }
+
+  Future<void> _toChat() async {
+    final s = context.read<AppState>();
+    List<Map<String, dynamic>> convs = const [];
+    try {
+      convs = await s.api.listConversations();
+    } catch (_) {}
+    if (!mounted) return;
+    final cid = await _flatSheet<int>(
+      context,
+      builder: (ctx) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * .6,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      s.t('pick_chat'),
+                      style: TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Theme.of(ctx).colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: convs.length,
+                  itemBuilder: (_, i) {
+                    final c = convs[i];
+                    final id = (c['id'] as num?)?.toInt();
+                    return ListTile(
+                      leading: FramedAvatar(photo: c['photo'], name: '${c['name'] ?? ''}', size: 38),
+                      title: Text(
+                        '${c['name'] ?? c['title'] ?? ''}',
+                        style: TextStyle(
+                          fontFamily: kAppFont,
+                          fontFamilyFallback: kAppFallback,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onTap: id == null ? null : () => Navigator.pop(ctx, id),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (cid == null || !mounted) return;
+    try {
+      await s.api.sendMessage(cid, msg);
+      await s.api.sharePost(widget.postId, convId: cid);
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) toast(context, s.t('share_fail'), kind: ToastKind.error);
+    }
+  }
+
+  Future<void> _copy() async {
+    final s = context.read<AppState>();
+    await Clipboard.setData(ClipboardData(text: link));
+    if (mounted) {
+      toast(context, s.t('link_copied'), kind: ToastKind.done);
+      Navigator.pop(context, false);
+    }
+  }
+
+  Future<void> _outside() async {
+    final s = context.read<AppState>();
+    try {
+      await SharePlus.instance.share(ShareParams(text: msg));
+      await s.api.sharePost(widget.postId);
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) toast(context, s.t('share_fail'), kind: ToastKind.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    Widget row(IconData i, String label, VoidCallback tap) => InkWell(
+          onTap: tap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: kProfGold.withValues(alpha: .14),
+                  ),
+                  child: Icon(i, size: 20, color: kProfGold),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: t.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
+              child: Row(
+                children: [
+                  Text(
+                    s.t('shared_word'),
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: t.colorScheme.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    icon: Icon(Icons.close_rounded, color: t.hintColor),
+                  ),
+                ],
+              ),
+            ),
+            row(Icons.chat_bubble_outline_rounded, s.t('share_to_chat'), _toChat),
+            row(Icons.link_rounded, s.t('copy_link'), _copy),
+            row(Icons.ios_share_rounded, s.t('share_outside'), _outside),
+          ],
+        ),
+      ),
+    );
+  }
+}

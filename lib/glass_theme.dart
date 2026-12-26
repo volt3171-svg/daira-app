@@ -375,7 +375,11 @@ class GlassPane extends StatelessWidget {
 
   /// تعبئة أقوى شوية لما الزجاج محتاج يبان كارت (زي الحوارات).
   final double? fill;
-  const GlassPane({super.key, required this.child, this.radius = 22, this.fill});
+
+  /// لون صريح تحت الزجاج: الشيت بيبقى نفس الزجاج بالظبط بس من غير ما يبان
+  /// اللي وراه (هالات/توهج). بيستخدمه الشيت اللي لازم يبقى سطح مقفول.
+  final Color? base;
+  const GlassPane({super.key, required this.child, this.radius = 22, this.fill, this.base});
 
   @override
   Widget build(BuildContext context) {
@@ -393,9 +397,16 @@ class GlassPane extends StatelessWidget {
             ),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white.withValues(
-                  alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
-                ),
+                color: base == null
+                    ? Colors.white.withValues(
+                        alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
+                      )
+                    : Color.alphaBlend(
+                        Colors.white.withValues(
+                          alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
+                        ),
+                        base!,
+                      ),
               ),
               child: CustomPaint(
                 painter: GlassRimPainter(radius: radius, dark: !light),
@@ -467,6 +478,7 @@ Future<T?> showGlassSheet<T>({
   bool opaque = false,
   Color? backgroundColor,
   ShapeBorder? shape,
+  Color? base,
 }) {
   final glass = gGlass.value;
   // لو الشيت بيرسم خلفيته بنفسه (لون أو شكل)، هو اللي مالك السطح: مفيش زجاج
@@ -493,6 +505,7 @@ Future<T?> showGlassSheet<T>({
       if (ownsSurface || !glass) return content;
       return GlassPane(
         radius: 26,
+        base: base,
         child: SizedBox(
           width: double.infinity,
           child: Column(

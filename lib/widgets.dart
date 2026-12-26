@@ -3962,9 +3962,9 @@ List<GlassTabItem> appTabItems(AppState s) => [
     label: T('ev_study'),
   ),
   GlassTabItem(
-    icon: Icons.sports_soccer_outlined,
-    activeIcon: Icons.sports_soccer,
-    label: T('football'),
+    icon: Icons.groups_2_outlined,
+    activeIcon: Icons.groups_2_rounded,
+    label: T('dayrati'),
   ),
   GlassTabItem(
     icon: Icons.person_outline_rounded,

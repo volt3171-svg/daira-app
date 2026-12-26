@@ -199,6 +199,9 @@ class LikeBurst extends StatefulWidget {
   final double size;
   final Color? color;
   final Color? sparkColor;
+
+  /// من غير دايرة وخلفية: القلب والحلقة والشرارات بس، للاستخدام جوه الفيد.
+  final bool bare;
   const LikeBurst({
     super.key,
     required this.liked,
@@ -206,6 +209,7 @@ class LikeBurst extends StatefulWidget {
     this.size = 54,
     this.color,
     this.sparkColor,
+    this.bare = false,
   });
   @override
   State<LikeBurst> createState() => _LikeBurstState();
@@ -275,16 +279,17 @@ class _LikeBurstState extends State<LikeBurst>
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  width: widget.size,
-                  height: widget.size,
-                  decoration: BoxDecoration(
-                    color: raised,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: t.dividerColor),
-                    boxShadow: shadows,
+                if (!widget.bare)
+                  Container(
+                    width: widget.size,
+                    height: widget.size,
+                    decoration: BoxDecoration(
+                      color: raised,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: t.dividerColor),
+                      boxShadow: shadows,
+                    ),
                   ),
-                ),
                 if (on && running)
                   CustomPaint(
                     size: Size.square(widget.size * 2.4),
