@@ -22,7 +22,7 @@ AppState fakeState() {
     'city': 'اجهور الكبير',
     'points': 800,
     'photo': null,
-    'verified_kind': 'gold',
+    'verified_kind': 'owner',
   };
   return s;
 }
@@ -114,7 +114,7 @@ void main() {
         'school': 'مدرسة المحلة الثانوية',
         'city': 'الغربية',
         'photo': null,
-        'verified_kind': '',
+        'verified_kind': 'verified',
       },
       debugStats: {'points': 420, 'rating': 0, 'matches': 3, 'minutes': 45},
       debugPosts: posts,
@@ -142,7 +142,7 @@ void main() {
           'school': 'مدرسة المحلة الثانوية',
           'city': 'الغربية',
           'photo': null,
-          'verified_kind': '',
+          'verified_kind': 'verified',
         },
         debugStats: {'points': 420, 'matches': 3, 'minutes': 45},
         debugPosts: posts,
