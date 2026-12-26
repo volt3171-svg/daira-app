@@ -83,7 +83,9 @@ class _MentionTextState extends State<MentionText> {
       final user = m.group(1) ?? '';
       final rec = TapGestureRecognizer()..onTap = () => _open(user);
       _recs.add(rec);
-      spans.add(TextSpan(text: '@$user', style: mentionStyle, recognizer: rec));
+      // LTR isolate so "@name" keeps the @ on the left inside RTL Arabic text.
+      spans.add(TextSpan(
+          text: '\u2066@$user\u2069', style: mentionStyle, recognizer: rec));
       last = m.end;
     }
     if (last < widget.text.length) {
