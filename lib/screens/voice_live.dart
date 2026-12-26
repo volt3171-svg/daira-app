@@ -115,9 +115,8 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   String _hmt(String iso) {
     final t = DateTime.tryParse(iso)?.toLocal();
     if (t == null) return '';
-    final hh = t.hour.toString().padLeft(2, '0');
-    final mm = t.minute.toString().padLeft(2, '0');
-    return arNum('$hh:$mm');
+    // ١٢ ساعة بأرقام عربية زي باقي التطبيق، مش ٢٤ ساعة.
+    return hm12(t.hour, t.minute, arabicDigits: true);
   }
 
   List<Map<String, dynamic>> get _members {
