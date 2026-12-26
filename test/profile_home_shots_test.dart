@@ -52,12 +52,6 @@ final posts = [
   },
 ];
 
-final friends = [
-  {'id': 3, 'name': 'goo', 'username': 'abdoahmed', 'city': 'الغربية', 'photo': null, 'verified_kind': 'gold'},
-  {'id': 4, 'name': 'عبدالرحمن', 'username': 'abdulrahman', 'city': 'المحلة', 'photo': null, 'verified_kind': ''},
-  {'id': 5, 'name': 'سارة علي', 'username': 'sara', 'city': 'الغربية', 'photo': null, 'verified_kind': ''},
-];
-
 void main() {
   testWidgets('profile home shots', (t) async {
     await loadPreviewFonts();
@@ -124,29 +118,17 @@ void main() {
       },
       debugStats: {'points': 420, 'rating': 0, 'matches': 3, 'minutes': 45},
       debugPosts: posts,
-      debugFriends: friends,
     ));
     await shot('profile_visitor');
 
-    // تاب «أصحاب» عند الزائر
-    await t.tap(find.text('أصحاب').first);
+    // تاب «مذاكرة» عند الزائر
+    await t.tap(find.text('مذاكرة').first);
     await t.pump(const Duration(milliseconds: 300));
-    await shot('profile_visitor_friends');
+    await shot('profile_visitor_study');
 
     // «حسابي» ببوستاتي الحقيقية
-    await pump(ProfileHome(debugPosts: posts, debugFriends: friends));
+    await pump(ProfileHome(debugPosts: posts));
     await shot('profile_me_posts');
-
-    // تاب «أصحاب» في «حسابي»
-    await t.tap(find.text('أصحاب').first);
-    await t.pump(const Duration(milliseconds: 300));
-    await shot('profile_me_friends');
-
-    // الحالة الفاضية
-    await pump(ProfileHome(debugPosts: posts, debugFriends: const []));
-    await t.tap(find.text('أصحاب').first);
-    await t.pump(const Duration(milliseconds: 300));
-    await shot('profile_friends_empty');
 
     // ٣٦٠px
     await pump(
@@ -164,13 +146,13 @@ void main() {
         },
         debugStats: {'points': 420, 'matches': 3, 'minutes': 45},
         debugPosts: posts,
-        debugFriends: friends,
       ),
       size: const Size(360, 740),
     );
     await shot('profile_visitor_360');
-    await t.tap(find.text('أصحاب').first);
-    await t.pump(const Duration(milliseconds: 300));
-    await shot('profile_visitor_friends_360');
+
+    // «حسابي» على ٣٦٠px
+    await pump(ProfileHome(debugPosts: posts), size: const Size(360, 740));
+    await shot('profile_me_360');
   });
 }

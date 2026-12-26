@@ -114,14 +114,12 @@ class ProfileHome extends StatefulWidget {
     this.debugUser,
     this.debugStats,
     this.debugPosts,
-    this.debugFriends,
   });
 
   /// بيانات جاهزة للرندر في الاختبارات بس.
   final Map<String, dynamic>? debugUser;
   final Map<String, dynamic>? debugStats;
   final List<Map<String, dynamic>>? debugPosts;
-  final List<Map<String, dynamic>>? debugFriends;
 
   /// لما يبقى فيه userId، الشاشة بتعرض بروفايل شخص تاني بنفس شكل «حسابي»
   /// بالظبط، بس من غير الجير وأزرار تعديل/مشاركة/دعوة.
@@ -141,9 +139,6 @@ class _ProfileHomeState extends State<ProfileHome> {
   Map<String, dynamic>? other;
   List<Map<String, dynamic>>? posts;
 
-  /// أصحاب صاحب البروفايل — تبويب «أصحاب».
-  List<Map<String, dynamic>>? friends;
-
   bool get visitor => widget.userId != null;
 
   @override
@@ -152,19 +147,16 @@ class _ProfileHomeState extends State<ProfileHome> {
     if (widget.debugUser != null) {
       other = widget.debugUser;
       posts = widget.debugPosts;
-      friends = widget.debugFriends;
       return;
     }
     if (widget.debugPosts != null) {
       posts = widget.debugPosts;
-      friends = widget.debugFriends;
       return;
     }
     if (visitor) {
       _loadVisitor();
     } else {
       _loadPosts();
-      _loadMyFriends();
     }
   }
 
@@ -176,14 +168,6 @@ class _ProfileHomeState extends State<ProfileHome> {
     if (mounted) setState(() => posts = r);
   }
 
-  Future<void> _loadMyFriends() async {
-    final s = context.read<AppState>();
-    final id = '${s.me?['id'] ?? ''}';
-    if (id.isEmpty) return;
-    final r = await s.api.userFriends(id);
-    if (mounted) setState(() => friends = r);
-  }
-
   Future<void> _loadVisitor() async {
     final s = context.read<AppState>();
     final id = widget.userId!;
@@ -191,7 +175,6 @@ class _ProfileHomeState extends State<ProfileHome> {
       final card = await s.api.userCard(id);
       final c = await s.api.userCounts(id);
       final ps = await s.api.userPosts(id);
-      final fr = await s.api.userFriends(id);
       if (!mounted) return;
       setState(() {
         other = {
@@ -200,7 +183,6 @@ class _ProfileHomeState extends State<ProfileHome> {
           if (c['days'] != null) 'days': c['days'],
         };
         posts = ps;
-        friends = fr;
       });
     } catch (_) {
       if (!mounted) return;
@@ -514,18 +496,6 @@ class _ProfileHomeState extends State<ProfileHome> {
                           ],
                         ),
                       )
-                    else if (tab == 1 && (friends?.isNotEmpty ?? false))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Column(
-                          children: [
-                            for (final f in friends!) ...[
-                              _friendTile(context, f),
-                              const SizedBox(height: 10),
-                            ],
-                          ],
-                        ),
-                      )
                     else
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -668,74 +638,9 @@ class _ProfileHomeState extends State<ProfileHome> {
     ),
   );
 
-  /// صف صاحب واحد: أفاتار + الاسم + @username، والضغط بيفتح بروفايله.
-  Widget _friendTile(BuildContext c, Map<String, dynamic> f) {
-    final name = '${f['name'] ?? ''}'.trim();
-    final user = '${f['username'] ?? ''}'.trim();
-    final city = '${f['city'] ?? ''}'.trim();
-    return _glass(
-      radius: 16,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => openUserProfile(c, f['id']),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Avatar(
-                photo: f['photo'] as String?,
-                name: name.isEmpty ? '؟' : name,
-                size: 42,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      name.isEmpty ? 'بدون اسم' : name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.start,
-                      style: const TextStyle(
-                        fontFamily: kAppFont,
-                        fontFamilyFallback: kAppFallback,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: kProfCream,
-                      ),
-                    ),
-                    if (user.isNotEmpty || city.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        user.isNotEmpty ? '@$user' : city,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        // الاتنين لاتيني، فالاتجاه LTR عشان @ تيجي قبل الاسم.
-                        textDirection: user.isNotEmpty ? TextDirection.ltr : null,
-                        textAlign: TextAlign.start,
-                        style: const TextStyle(
-                          fontFamily: kAppFont,
-                          fontFamilyFallback: kAppFallback,
-                          fontSize: 12,
-                          color: kProfDim,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _tabs(BuildContext c, AppState s) {
-    // تبويب «ماتشات» اتشال — مكانه «أصحاب» بأصحاب صاحب البروفايل الحقيقيين.
-    final labels = [s.t('posts_tab'), s.t('fp_friends'), s.t('study_tab_word')];
+    // تبويبين بس: بوستات ومذاكرة، بياخدوا العرض بالتساوي.
+    final labels = [s.t('posts_tab'), s.t('study_tab_word')];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
@@ -785,15 +690,13 @@ class _ProfileHomeState extends State<ProfileHome> {
   }
 
   Widget _content(AppState s) {
-    if ((tab == 0 && posts == null) || (tab == 1 && friends == null)) {
+    if (tab == 0 && posts == null) {
       return _glass(
         child: const Center(child: BlockWait(size: 48)),
       );
     }
     final data = [
       (Icons.add_rounded, s.t('prof_no_posts'), s.t('prof_no_posts_sub')),
-      (Icons.people_outline_rounded, s.t('prof_no_friends'),
-          s.t(visitor ? 'prof_no_friends_sub' : 'no_friends_sub')),
       (Icons.menu_book_outlined, s.t('prof_no_study'), s.t('prof_no_study_sub')),
     ][tab];
     return _glass(
