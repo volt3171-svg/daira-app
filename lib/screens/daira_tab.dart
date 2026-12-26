@@ -12,6 +12,25 @@ import 'open_profile.dart';
 import 'post_action_menu.dart';
 import 'profile_home.dart' show kProfGold;
 
+/// ريأكشنز البوست: زي فيسبوك، بتيجي من ضغط مطوّل على «عجبني».
+const List<String> kReactionOrder = ['like', 'love', 'haha', 'wow', 'sad'];
+
+const Map<String, IconData> kReactionIcons = {
+  'like': Icons.thumb_up_alt_rounded,
+  'love': Icons.favorite_rounded,
+  'haha': Icons.sentiment_very_satisfied_rounded,
+  'wow': Icons.sentiment_very_satisfied_outlined,
+  'sad': Icons.sentiment_dissatisfied_rounded,
+};
+
+const Map<String, Color> kReactionColors = {
+  'like': kBrandBlue,
+  'love': Color(0xFFE0574C),
+  'haha': Color(0xFFE0A63C),
+  'wow': Color(0xFFE0A63C),
+  'sad': Color(0xFF6B8AFD),
+};
+
 /// تبويب «دايرتي»: فيد بوستاتك وبوستات الناس اللي في دايرتك — نشر، لايك،
 /// تعليق، وشير. نفس لغة باقي التابات: كروت التطبيق وألوانه.
 class DairaTab extends StatefulWidget {
@@ -241,6 +260,12 @@ class _PostCardState extends State<PostCard> {
   late bool liked;
   late int likes, comments, shares;
 
+  /// نوع الريأكشن بتاعي على البوست ('' = مفيش).
+  late String reaction;
+
+  /// مفتاح زرار «عجبني» عشان قائمة الريأكشنز تطلع فوقه بالظبط.
+  final GlobalKey _likeKey = GlobalKey();
+
   /// التعليقات بتفتح جوه الكارت نفسه، مش في شيت.
   bool commentsOpen = false;
 
@@ -250,34 +275,109 @@ class _PostCardState extends State<PostCard> {
   void initState() {
     super.initState();
     liked = p['liked'] == true;
+    reaction = '${p['my_reaction'] ?? ''}';
     likes = (p['likes'] as num?)?.toInt() ?? 0;
     comments = (p['comments'] as num?)?.toInt() ?? 0;
     shares = (p['shares'] as num?)?.toInt() ?? 0;
   }
 
-  Future<void> _like() async {
+  Future<void> _setReaction(String kind) async {
     final s = context.read<AppState>();
     final id = (p['id'] as num?)?.toInt();
     if (id == null) return;
+    final prevKind = reaction, prevLiked = liked, prevLikes = likes;
     setState(() {
-      liked = !liked;
-      likes += liked ? 1 : -1;
-      if (likes < 0) likes = 0;
+      if (prevKind == kind) {
+        reaction = '';
+        liked = false;
+        likes = (likes - 1).clamp(0, 1 << 30);
+      } else {
+        reaction = kind;
+        if (!prevLiked) likes += 1;
+        liked = true;
+      }
     });
     try {
-      final r = await s.api.togglePostLike(id);
+      final r = await s.api.setReaction(id, kind);
       if (!mounted) return;
       setState(() {
+        reaction = '${r['kind'] ?? ''}';
         liked = r['liked'] == true;
         likes = (r['likes'] as num?)?.toInt() ?? likes;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        liked = !liked;
-        likes += liked ? 1 : -1;
+        reaction = prevKind;
+        liked = prevLiked;
+        likes = prevLikes;
       });
     }
+  }
+
+  /// قائمة الريأكشنز: بتطلع فوق زرار «عجبني» زي فيسبوك.
+  void _openReactionPicker() {
+    final box = _likeKey.currentContext?.findRenderObject();
+    if (box is! RenderBox) return;
+    final origin = box.localToGlobal(Offset.zero);
+    final screen = MediaQuery.of(context).size;
+    final overlay = Overlay.of(context);
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => entry.remove(),
+            ),
+          ),
+          Positioned(
+            bottom: (screen.height - origin.dy).clamp(0.0, screen.height) + 4,
+            left: origin.dx.clamp(10.0, screen.width - 250),
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).cardTheme.color,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4)),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final k in kReactionOrder)
+                      GestureDetector(
+                        onTap: () {
+                          entry.remove();
+                          _setReaction(k);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: kReactionColors[k]!.withValues(alpha: .16),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(kReactionIcons[k],
+                                size: 21, color: kReactionColors[k]),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    overlay.insert(entry);
   }
 
   /// بتحرّك الفيد بحيث البوست ده يبقى من أول الشاشة، فاللي تحت منه فاضي
@@ -492,31 +592,13 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
           Divider(height: 1, thickness: 1, color: t.dividerColor.withValues(alpha: .4)),
-          // شريط الريأكشنز: دواير لايك وقلب + عدد التعليقات، من غير أي أخضر.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-            child: Row(
-              children: [
-                _reactionCircle(Icons.thumb_up_alt_rounded, kProfGold),
-                Transform.translate(
-                  offset: const Offset(6, 0),
-                  child: _reactionCircle(Icons.favorite_rounded, const Color(0xFFE0574C)),
-                ),
-                if (likes > 0) ...[
-                  const SizedBox(width: 10),
-                  Text(
-                    qty(likes),
-                    style: TextStyle(
-                      fontFamily: kAppFont,
-                      fontFamilyFallback: kAppFallback,
-                      fontSize: 11.5,
-                      color: t.hintColor,
-                    ),
-                  ),
-                ],
-                const Spacer(),
-                Text(
-                  // «لسه مفيش تعليقات» بتظهر جوه الكارت بس، عشان مفيش تكرار.
+          // عدد التعليقات بس — مفيش دواير ريأكشنز ولا عدد لايكات.
+          if (comments > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
                   TP('comments_count', {'n': qty(comments)}),
                   style: TextStyle(
                     fontFamily: kAppFont,
@@ -525,9 +607,8 @@ class _PostCardState extends State<PostCard> {
                     color: t.hintColor,
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
           Divider(
             height: 1,
             thickness: 1,
@@ -543,10 +624,14 @@ class _PostCardState extends State<PostCard> {
                 _action(
                   s,
                   t,
-                  liked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
+                  reaction.isEmpty
+                      ? Icons.thumb_up_alt_outlined
+                      : kReactionIcons[reaction]!,
                   s.t('like_word'),
-                  _like,
-                  color: liked ? kProfGold : null,
+                  () => _setReaction('like'),
+                  color: reaction.isEmpty ? null : kReactionColors[reaction],
+                  key: _likeKey,
+                  onLongPress: _openReactionPicker,
                 ),
                 _action(s, t, Icons.chat_bubble_outline_rounded, s.t('comment_word'),
                     _openComments),
@@ -606,12 +691,16 @@ class _PostCardState extends State<PostCard> {
     String label,
     VoidCallback tap, {
     Color? color,
+    Key? key,
+    VoidCallback? onLongPress,
   }) {
     final c = color ?? t.hintColor;
     return Expanded(
       child: InkWell(
+        key: key,
         borderRadius: BorderRadius.circular(12),
         onTap: tap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(

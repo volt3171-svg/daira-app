@@ -1292,6 +1292,11 @@ class Api {
   Future<Map<String, dynamic>> createPost(String body, List<String> images) async =>
       Map<String, dynamic>.from(await rpc('create_post', {'p_body': body, 'p_images': images}) as Map);
 
+  /// ريأكشن البوست: like / love / haha / wow / sad (نفس النوع تاني = إلغاء).
+  Future<Map<String, dynamic>> setReaction(int id, String kind) async =>
+      Map<String, dynamic>.from(
+          await rpc('set_post_reaction', {'p_post': id, 'p_kind': kind}) as Map);
+
   Future<Map<String, dynamic>> togglePostLike(int id) async =>
       Map<String, dynamic>.from(await rpc('toggle_post_like', {'p_post': id}) as Map);
 

@@ -138,6 +138,16 @@ void main() {
     }
     await shot('card_comments_inline');
 
+    // قائمة الريأكشنز: ضغط مطوّل على «عجبني»
+    await pump();
+    await t.longPress(find.text('عجبني').first);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 80));
+    }
+    await shot('card_reactions');
+    await t.tapAt(const Offset(10, 10));
+    await t.pump(const Duration(milliseconds: 120));
+
     await pump(brightness: Brightness.light);
     await shot('card_actions_light');
     await t.tap(find.text('تعليق').first);

@@ -525,14 +525,13 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
                 ),
               )
             : widget.inline
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < items.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 12),
-                        _item(context, items[i]),
-                      ],
-                    ],
+                // جوه الكارت: لستة بتسكرول في مساحة محدودة، مش Column بيفيض.
+                ? ListView.separated(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) => _item(context, items[i]),
                   )
                 : ListView.separated(
                     shrinkWrap: true,
