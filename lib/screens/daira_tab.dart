@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../api.dart';
 import '../glass_theme.dart';
-import '../moments.dart';
 import '../strings.dart';
 import '../widgets.dart';
 import 'post_sheets.dart';
@@ -222,9 +221,17 @@ class _DairaTabState extends State<DairaTab> {
 /// كارت البوست (التصميم ٢ اللي اتوافق عليه): هيدر بصورة واسم ووقت، النص،
 /// الصور، وتحت خط فاصل شريط اللايك والتعليق والشير.
 class PostCard extends StatefulWidget {
-  const PostCard({super.key, required this.post, this.onChanged});
+  const PostCard({
+    super.key,
+    required this.post,
+    this.onChanged,
+    this.debugComments,
+  });
   final Map<String, dynamic> post;
   final VoidCallback? onChanged;
+
+  /// تعليقات جاهزة للرندر في الاختبارات بس.
+  final List<Map<String, dynamic>>? debugComments;
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -233,6 +240,9 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard> {
   late bool liked;
   late int likes, comments, shares;
+
+  /// التعليقات بتفتح جوه الكارت نفسه، مش في شيت.
+  bool commentsOpen = false;
 
   Map<String, dynamic> get p => widget.post;
 
@@ -283,15 +293,9 @@ class _PostCardState extends State<PostCard> {
     } catch (_) {}
   }
 
-  Future<void> _openComments() async {
-    final id = (p['id'] as num?)?.toInt();
-    if (id == null) return;
-    await _revealPost();
-    if (!mounted) return;
-    final n = await showPostComments(context, postId: id);
-    if (!mounted) return;
-    if (n != null) setState(() => comments = n);
-    widget.onChanged?.call();
+  void _openComments() {
+    if ((p['id'] as num?)?.toInt() == null) return;
+    setState(() => commentsOpen = !commentsOpen);
   }
 
   Future<void> _share() async {
@@ -485,52 +489,154 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
           Divider(height: 1, thickness: 1, color: t.dividerColor.withValues(alpha: .4)),
+          // شريط الريأكشنز: دواير لايك وقلب + عدد التعليقات، من غير أي أخضر.
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
             child: Row(
               children: [
-                LikeBurst(bare: true, size: 40, liked: liked, onTap: _like, color: kProfGold),
-                _count(s, t, qty(likes)),
-                const SizedBox(width: 6),
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: _openComments,
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Icon(Icons.chat_bubble_outline_rounded, size: 19, color: t.hintColor),
-                  ),
+                _reactionCircle(Icons.thumb_up_alt_rounded, kProfGold),
+                Transform.translate(
+                  offset: const Offset(6, 0),
+                  child: _reactionCircle(Icons.favorite_rounded, const Color(0xFFE0574C)),
                 ),
-                _count(s, t, qty(comments)),
-                const SizedBox(width: 6),
-                InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: _share,
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Icon(Icons.share_outlined, size: 19, color: t.hintColor),
+                if (likes > 0) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    qty(likes),
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 11.5,
+                      color: t.hintColor,
+                    ),
                   ),
-                ),
-                _count(s, t, qty(shares)),
-                // سطر «٩ إعجاب · ٠ تعليق» اتشال من وش البوست (طلب المستخدم).
+                ],
                 const Spacer(),
+                Text(
+                  comments == 0
+                      ? s.t('no_comments_yet')
+                      : TP('comments_count', {'n': qty(comments)}),
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 11.5,
+                    color: t.hintColor,
+                  ),
+                ),
               ],
             ),
           ),
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 12,
+            endIndent: 12,
+            color: t.dividerColor.withValues(alpha: .35),
+          ),
+          // صف الأكشنز: عجبني / تعليق / مشاركة، بالتساوي.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Row(
+              children: [
+                _action(
+                  s,
+                  t,
+                  liked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
+                  s.t('like_word'),
+                  _like,
+                  color: liked ? kProfGold : null,
+                ),
+                _action(s, t, Icons.chat_bubble_outline_rounded, s.t('comment_word'),
+                    _openComments),
+                _action(s, t, Icons.share_outlined, s.t('share_word'), _share),
+              ],
+            ),
+          ),
+          // التعليقات جوه الكارت نفسه: القائمة + مربع الكتابة، من غير X ولا عنوان.
+          if (commentsOpen) ...[
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: 12,
+              endIndent: 12,
+              color: t.dividerColor.withValues(alpha: .35),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: PostCommentsBody(
+                postId: (p['id'] as num?)?.toInt() ?? 0,
+                inline: true,
+                debugComments: widget.debugComments,
+                onCount: (n) {
+                  if (!mounted || n == comments) return;
+                  setState(() => comments = n);
+                },
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _count(AppState s, ThemeData t, String v) => Text(
-        v,
-        style: TextStyle(
-          fontFamily: kAppFont,
-          fontFamilyFallback: kAppFallback,
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          color: t.colorScheme.onSurface,
+  /// دايرة ريأكشن صغيرة (لايك/قلب) زي شريط فيسبوك.
+  Widget _reactionCircle(IconData icon, Color color) => Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF14171F)
+                : Colors.white,
+            width: 1.2,
+          ),
         ),
+        child: Icon(icon, size: 11, color: const Color(0xFF14171F)),
       );
+
+  /// زرار أكشن واحد في صف «عجبني / تعليق / مشاركة».
+  Widget _action(
+    AppState s,
+    ThemeData t,
+    IconData icon,
+    String label,
+    VoidCallback tap, {
+    Color? color,
+  }) {
+    final c = color ?? t.hintColor;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: c),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: c,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _sharedBox(AppState s, ThemeData t, Map shared) {
     final a = (shared['author'] as Map?) ?? const {};

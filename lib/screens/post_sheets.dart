@@ -278,17 +278,33 @@ Future<int?> showPostComments(
       builder: (ctx) => _CommentsSheet(postId: postId, debugComments: debugComments),
     );
 
-class _CommentsSheet extends StatefulWidget {
-  const _CommentsSheet({required this.postId, this.debugComments});
+/// جسم التعليقات: قائمة التعليقات + مربع الكتابة.
+/// بيستخدم جوه الكارت نفسه (inline) وفي الشيت لو احتجناه.
+class PostCommentsBody extends StatefulWidget {
+  const PostCommentsBody({
+    super.key,
+    required this.postId,
+    this.debugComments,
+    this.onCount,
+    this.inline = false,
+  });
+
   final int postId;
 
   /// تعليقات جاهزة للرندر في الاختبارات بس.
   final List<Map<String, dynamic>>? debugComments;
+
+  /// بتبلّغ الأب بعدد التعليقات بعد كل تحميل/إرسال.
+  final ValueChanged<int>? onCount;
+
+  /// جوه الكارت: من غير سكرول داخلي ومن غير حدود برة.
+  final bool inline;
+
   @override
-  State<_CommentsSheet> createState() => _CommentsSheetState();
+  State<PostCommentsBody> createState() => _PostCommentsBodyState();
 }
 
-class _CommentsSheetState extends State<_CommentsSheet> {
+class _PostCommentsBodyState extends State<PostCommentsBody> {
   List<Map<String, dynamic>>? list;
   final text = TextEditingController();
   bool sending = false;
@@ -313,9 +329,13 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     final s = context.read<AppState>();
     try {
       final r = await s.api.postComments(widget.postId);
-      if (mounted) setState(() => list = r);
+      if (!mounted) return;
+      setState(() => list = r);
+      widget.onCount?.call(r.length);
     } catch (_) {
-      if (mounted) setState(() => list ??= const []);
+      if (!mounted) return;
+      setState(() => list ??= const []);
+      widget.onCount?.call(list?.length ?? 0);
     }
   }
 
@@ -336,196 +356,252 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     }
   }
 
+  /// لون الفقاعة ومربع الكتابة: في الفاتح بيبان على الكارت الأبيض.
+  Color _tint(ThemeData t) => t.brightness == Brightness.dark
+      ? Colors.white.withValues(alpha: .05)
+      : const Color(0xFFF2EDE2);
+
+  Widget _item(BuildContext context, Map<String, dynamic> c) {
+    final t = Theme.of(context);
+    final a = (c['author'] as Map?) ?? const {};
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FramedAvatar(
+          photo: a['photo'],
+          name: '${a['name'] ?? ''}',
+          size: 32,
+          onTap: () => openUserProfile(context, a['id']),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+            decoration: BoxDecoration(
+              color: _tint(t),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${a['name'] ?? ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: kAppFont,
+                          fontFamilyFallback: kAppFallback,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: t.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      postWhen(c['created_at']),
+                      style: TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 10.5,
+                        color: t.hintColor,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${c['body'] ?? ''}',
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 13,
+                    height: 1.55,
+                    color: t.colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     final items = list;
+
+    final Widget listPart = items == null
+        ? const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(child: DairaLoader(size: 30)),
+          )
+        : items.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Center(
+                  child: Text(
+                    s.t('no_comments_yet'),
+                    style: TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: kAppFallback,
+                      fontSize: 12.5,
+                      color: t.hintColor,
+                    ),
+                  ),
+                ),
+              )
+            : widget.inline
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < items.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 12),
+                        _item(context, items[i]),
+                      ],
+                    ],
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 14),
+                    itemBuilder: (_, i) => _item(context, items[i]),
+                  );
+
+    final composer = Padding(
+      padding: widget.inline
+          ? const EdgeInsets.only(top: 10)
+          : const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: text,
+              minLines: 1,
+              maxLines: 4,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _send(),
+              style: TextStyle(
+                fontFamily: kAppFont,
+                fontFamilyFallback: kAppFallback,
+                fontSize: 13.5,
+                color: t.colorScheme.onSurface,
+              ),
+              decoration: InputDecoration(
+                hintText: s.t('comment_hint'),
+                isDense: true,
+                filled: true,
+                fillColor: _tint(t),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: BorderSide.none,
+                ),
+                hintStyle: TextStyle(
+                  fontFamily: kAppFont,
+                  fontFamilyFallback: kAppFallback,
+                  fontSize: 13,
+                  color: t.hintColor,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: sending ? null : _send,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration:
+                  const BoxDecoration(color: kProfGold, shape: BoxShape.circle),
+              child: sending
+                  ? const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: DairaLoader(size: 20, color: Color(0xFF14171F)),
+                    )
+                  : const Icon(Icons.send_rounded,
+                      size: 19, color: Color(0xFF14171F)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (widget.inline) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [listPart, composer],
+      );
+    }
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
-                child: Row(
-                  children: [
-                    Text(
-                      s.t('comments_title'),
-                      style: TextStyle(
-                        fontFamily: kAppFont,
-                        fontFamilyFallback: kAppFallback,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: t.colorScheme.onSurface,
-                      ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context, items?.length ?? 0),
-                      icon: Icon(Icons.close_rounded, color: t.hintColor),
-                    ),
-                  ],
+          Flexible(child: listPart),
+          Container(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: t.dividerColor.withValues(alpha: .5)),
+              ),
+            ),
+            child: composer,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CommentsSheet extends StatelessWidget {
+  const _CommentsSheet({required this.postId, this.debugComments});
+  final int postId;
+  final List<Map<String, dynamic>>? debugComments;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final t = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
+          child: Row(
+            children: [
+              Text(
+                s.t('comments_title'),
+                style: TextStyle(
+                  fontFamily: kAppFont,
+                  fontFamilyFallback: kAppFallback,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: t.colorScheme.onSurface,
                 ),
               ),
-              Flexible(
-                child: items == null
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
-                        child: Center(child: DairaLoader(size: 34)),
-                      )
-                    : items.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 26),
-                            child: Center(
-                              child: Text(
-                                s.t('no_comments_yet'),
-                                style: TextStyle(
-                                  fontFamily: kAppFont,
-                                  fontFamilyFallback: kAppFallback,
-                                  fontSize: 13,
-                                  color: t.hintColor,
-                                ),
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                            itemCount: items.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 14),
-                            itemBuilder: (_, i) {
-                              final c = items[i];
-                              final a = (c['author'] as Map?) ?? const {};
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  FramedAvatar(
-                                    photo: a['photo'],
-                                    name: '${a['name'] ?? ''}',
-                                    size: 32,
-                                    onTap: () => openUserProfile(context, a['id']),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Container(
-                                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: .05),
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  '${a['name'] ?? ''}',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontFamily: kAppFont,
-                                                    fontFamilyFallback: kAppFallback,
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: t.colorScheme.onSurface,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                postWhen(c['created_at']),
-                                                style: TextStyle(
-                                                  fontFamily: kAppFont,
-                                                  fontFamilyFallback: kAppFallback,
-                                                  fontSize: 10.5,
-                                                  color: t.hintColor,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            '${c['body'] ?? ''}',
-                                            style: TextStyle(
-                                              fontFamily: kAppFont,
-                                              fontFamilyFallback: kAppFallback,
-                                              fontSize: 13,
-                                              height: 1.55,
-                                              color: t.colorScheme.onSurface,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: t.dividerColor.withValues(alpha: .5))),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: text,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        style: TextStyle(
-                          fontFamily: kAppFont,
-                          fontFamilyFallback: kAppFallback,
-                          fontSize: 13.5,
-                          color: t.colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: s.t('comment_hint'),
-                          isDense: true,
-                          filled: true,
-                          fillColor: Colors.white.withValues(alpha: .05),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            borderSide: BorderSide.none,
-                          ),
-                          hintStyle: TextStyle(
-                            fontFamily: kAppFont,
-                            fontFamilyFallback: kAppFallback,
-                            fontSize: 13,
-                            color: t.hintColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: sending ? null : _send,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(color: kProfGold, shape: BoxShape.circle),
-                        child: sending
-                            ? const Padding(
-                                padding: EdgeInsets.all(10),
-                                child: DairaLoader(size: 20, color: Color(0xFF14171F)),
-                              )
-                            : const Icon(Icons.send_rounded, size: 19, color: Color(0xFF14171F)),
-                      ),
-                    ),
-                  ],
-                ),
+              const Spacer(),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.close_rounded, color: t.hintColor),
               ),
             ],
           ),
-        );
+        ),
+        Flexible(
+          child: PostCommentsBody(postId: postId, debugComments: debugComments),
+        ),
+      ],
+    );
   }
 }
 
