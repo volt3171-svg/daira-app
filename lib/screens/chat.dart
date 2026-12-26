@@ -29,6 +29,7 @@ import 'ai.dart';
 import 'people.dart';
 import 'group_info_v2.dart';
 import 'groups.dart' show GroupAvatar;
+import 'open_profile.dart';
 import 'profile.dart';
 import '../strings.dart';
 
@@ -979,7 +980,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         final newDay =
                             when != null &&
                             (prevWhen == null || !chatSameDay(when, prevWhen));
-                        final row = Bubble(
+                        Widget row = Bubble(
                           m: m,
                           voicePlayer:
                               m['voice_ms'] is num && m['file_path'] != null
@@ -991,6 +992,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           onReact: (e) => _react(m, e),
                           onLong: () => messageMenu(m, mine),
                           onLongRect: (r) => messageMenu(m, mine, r, showName),
+                        );
+                        // أفاتار صاحب الرسالة جنبها (في الفردي والجروبات)، والضغط
+                        // عليه بيفتح بروفايله. رسايلي أنا من غير أفاتار زي واتساب.
+                        // العرض ثابت ٢٨+٦ فالفقاعة مش بتتحرك ولا بتضيق على ٣٦٠px.
+                        row = ChatMsgRow(
+                          mine: mine,
+                          photo: m['sender_photo'],
+                          name: '${m['sender_name'] ?? ''}',
+                          senderId: m['sender_id'],
+                          child: row,
                         );
                         if (!newDay) return row;
                         return Column(
@@ -1667,6 +1678,46 @@ List<MapEntry<String, int>> _rxList(Map<String, dynamic> m, String? uid) {
   ];
   out.sort((a, b) => b.value.compareTo(a.value));
   return out;
+}
+
+/// صف الرسالة في الشات: أفاتار صاحب الرسالة جنبها (٢٨px + ٦ مسافة)، والضغط
+/// عليه بيفتح بروفايله. رسايلي أنا من غير أفاتار زي واتساب. العرض ثابت فمفيش
+/// تداخل ولا ضيق على ٣٦٠px.
+class ChatMsgRow extends StatelessWidget {
+  const ChatMsgRow({
+    super.key,
+    required this.mine,
+    required this.child,
+    this.photo,
+    this.name,
+    this.senderId,
+  });
+
+  final bool mine;
+  final Widget child;
+  final String? photo;
+  final String? name;
+  final Object? senderId;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mine) return child;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6, bottom: 4),
+          child: FramedAvatar(
+            photo: photo,
+            name: name ?? '',
+            size: 28,
+            onTap: () => openUserProfile(context, senderId),
+          ),
+        ),
+        Flexible(child: child),
+      ],
+    );
+  }
 }
 
 class Bubble extends StatelessWidget {
