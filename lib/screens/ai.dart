@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../moments.dart';
-import '../chat_reasoning.dart';
 import '../ai_memory.dart';
 import 'ai_persona.dart';
 import 'chat.dart' show ChatWallpaper;
@@ -23,30 +22,48 @@ String _bidiIsolate(String s) => s.replaceAllMapped(
   (m) => '\u2066${m[0]}\u2069',
 );
 
+/// أي علامة ماركداون فاضلة بعد التحليل بتتشال من العرض، فمفيش نجوم حرفية
+/// في نص الرد (‎**الأحد**‎ اللي مالقاش قفلة كان بيطلع بنجمتين).
+String _stripMarks(String s) =>
+    s.replaceAll('***', '').replaceAll('**', '').replaceAll('__', '');
+
+bool _hasArabic(String s) => RegExp(r'[\u0600-\u06FF]').hasMatch(s);
+
+/// سطر عربي بيتقفل في RLI/PDI عشان اتجاه الفقرة يبقى عربي مهما كان حواليه.
+String _lineIsolate(String s) => _hasArabic(s) ? '\u2067$s\u2069' : s;
+
 List<TextSpan> _inline(String s, TextStyle base) {
   final out = <TextSpan>[];
-  final re = RegExp(r'\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|`(.+?)`');
+  final re = RegExp(
+    r'\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|`(.+?)`',
+  );
   var i = 0;
   for (final m in re.allMatches(s)) {
     if (m.start > i) {
-      out.add(TextSpan(text: _bidiIsolate(s.substring(i, m.start))));
+      final plain = _stripMarks(s.substring(i, m.start));
+      if (plain.isNotEmpty) out.add(TextSpan(text: _bidiIsolate(plain)));
     }
-    final bold = m.group(1) ?? m.group(2);
-    final ital = m.group(3) ?? m.group(4);
-    final code = m.group(5);
+    final g = m.groups([1, 2, 3, 4, 5, 6]);
+    final boldItal = g[0];
+    final bold = g[1] ?? g[2];
+    final ital = g[0] ?? g[3] ?? g[4];
+    final code = g[5];
     out.add(
       TextSpan(
-        text: _bidiIsolate(bold ?? ital ?? code ?? ''),
+        text: _bidiIsolate(_stripMarks(boldItal ?? bold ?? ital ?? code ?? '')),
         style: base.copyWith(
-          fontWeight: bold != null ? FontWeight.w800 : null,
-          fontStyle: ital != null ? FontStyle.italic : null,
+          fontWeight: (boldItal != null || bold != null) ? FontWeight.w800 : null,
+          fontStyle: (boldItal != null || ital != null) ? FontStyle.italic : null,
           backgroundColor: code != null ? Colors.white24 : null,
         ),
       ),
     );
     i = m.end;
   }
-  if (i < s.length) out.add(TextSpan(text: _bidiIsolate(s.substring(i))));
+  if (i < s.length) {
+    final plain = _stripMarks(s.substring(i));
+    if (plain.isNotEmpty) out.add(TextSpan(text: _bidiIsolate(plain)));
+  }
   return out;
 }
 
@@ -65,6 +82,7 @@ Widget _markdown(String raw, TextStyle style) {
       kids.add(const SizedBox(height: 7));
       continue;
     }
+    final dir = _hasArabic(t) ? TextDirection.rtl : TextDirection.ltr;
     final bullet = RegExp(r'^\s*[-*•]\s+(.*)$').firstMatch(t);
     final num = RegExp(r'^\s*(\d{1,2})[.)-]\s+(.*)$').firstMatch(t);
     final head = RegExp(r'^\s*#{1,6}\s+(.*)$').firstMatch(t);
@@ -78,8 +96,9 @@ Widget _markdown(String raw, TextStyle style) {
               Text('•  ', style: style),
               Expanded(
                 child: Text.rich(
-                  TextSpan(children: _inline(bullet.group(1)!, style)),
+                  TextSpan(children: _inline(_lineIsolate(bullet.group(1)!), style)),
                   style: style,
+                  textDirection: dir,
                 ),
               ),
             ],
@@ -99,8 +118,9 @@ Widget _markdown(String raw, TextStyle style) {
               ),
               Expanded(
                 child: Text.rich(
-                  TextSpan(children: _inline(num.group(2)!, style)),
+                  TextSpan(children: _inline(_lineIsolate(num.group(2)!), style)),
                   style: style,
+                  textDirection: dir,
                 ),
               ),
             ],
@@ -114,11 +134,12 @@ Widget _markdown(String raw, TextStyle style) {
           child: Text.rich(
             TextSpan(
               children: _inline(
-                head.group(1)!,
+                _lineIsolate(head.group(1)!),
                 style.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
             style: style.copyWith(fontWeight: FontWeight.w800),
+            textDirection: dir,
           ),
         ),
       );
@@ -126,7 +147,11 @@ Widget _markdown(String raw, TextStyle style) {
       kids.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text.rich(TextSpan(children: _inline(t, style)), style: style),
+          child: Text.rich(
+            TextSpan(children: _inline(_lineIsolate(t), style)),
+            style: style,
+            textDirection: dir,
+          ),
         ),
       );
     }
@@ -235,12 +260,6 @@ class _AiScreenState extends State<AiScreen> {
   bool _stopped = false;
   http.Client? _streamClient;
   final List<Map<String, dynamic>> _pending = [];
-  // تفكير المساعد في الدور الحالي (السيرفر بيبعته كأحداث لوحدها).
-  String _reasoning = '';
-  int? _reasoningMs;
-  bool _reasoningCut = false;
-  DateTime? _reasoningStart;
-  bool _reasoningLive = false;
 
   @override
   void initState() {
@@ -348,11 +367,6 @@ class _AiScreenState extends State<AiScreen> {
     setState(() {
       busy = true;
       _stopped = false;
-      _reasoning = '';
-      _reasoningMs = null;
-      _reasoningCut = false;
-      _reasoningStart = null;
-      _reasoningLive = true;
       msgs = [
         ...msgs,
         {
@@ -384,25 +398,10 @@ class _AiScreenState extends State<AiScreen> {
       client: _streamClient,
       memory: mem.block(),
       isStopped: () => _stopped,
-      onReasoning: (chunk) {
-        if (!mounted) return;
-        setState(() {
-          _reasoningStart ??= DateTime.now();
-          _reasoning += chunk;
-        });
-      },
-      onReasoningReset: () {
-        if (!mounted) return;
-        setState(() {
-          _reasoning = '';
-          _reasoningStart = DateTime.now();
-        });
-      },
       onDelta: (d) {
         if (!mounted) return;
         final first = streamed.isEmpty;
         streamed += d;
-        _reasoningLive = false;
         setState(() {
           if (first) {
             msgs = [
@@ -442,13 +441,6 @@ class _AiScreenState extends State<AiScreen> {
     }
     if (r['ok'] == true)
       convId = (r['conversation_id'] as num?)?.toInt() ?? convId;
-    // النص الكامل والمدة من السيرفر بيوصلوا في الحدث الأخير.
-    final rz = r['reasoning'];
-    if (rz is String && rz.trim().isNotEmpty) _reasoning = rz;
-    final rzMs = r['reasoning_ms'];
-    if (rzMs is num) _reasoningMs = rzMs.toInt();
-    _reasoningCut = r['reasoning_cut'] == true;
-    _reasoningLive = false;
     setState(() {
       busy = false;
       if (r['ok'] != true) {
@@ -744,25 +736,9 @@ class _AiScreenState extends State<AiScreen> {
                           final mine = role == 'user';
                           final err = role == 'error';
                           final id = (m['id'] as num?)?.toInt() ?? -1;
-                          final reasonBlock = (!mine && i == 0 && _reasoning.trim().isNotEmpty)
-                              ? ChatReasoning(
-                                  text: _reasoning,
-                                  ms: _reasoningMs,
-                                  started: _reasoningStart,
-                                  live: _reasoningLive,
-                                  cut: _reasoningCut,
-                                )
-                              : null;
                           if (id == -2 && '${m['content'] ?? ''}'.isEmpty) {
                             // streaming bubble: keep it out of the list until the first word arrives
-                            if (reasonBlock == null) return const SizedBox.shrink();
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: reasonBlock,
-                              ),
-                            );
+                            return const SizedBox.shrink();
                           }
                           final body = '${m['content'] ?? ''}';
                           final when = DateTime.tryParse(
@@ -803,11 +779,6 @@ class _AiScreenState extends State<AiScreen> {
                             crossAxisAlignment: side,
                             children: [
                               if (showDay) _dayChip(s, when),
-                              if (reasonBlock != null)
-                                Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: reasonBlock,
-                                ),
                               Align(
                                 alignment: mine
                                     ? AlignmentDirectional.centerEnd
