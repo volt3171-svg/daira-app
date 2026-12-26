@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as image_lib;
 import 'package:flutter/foundation.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
@@ -112,11 +114,42 @@ class Api {
   }
 
   Future<String> _upload(String bucket, String path, XFile f) async {
-    final bytes = await f.readAsBytes();
+    var bytes = await f.readAsBytes();
     final n = f.name.toLowerCase();
-    final type = n.endsWith('.png') ? 'image/png' : n.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+    var type = n.endsWith('.png') ? 'image/png' : n.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+    // ضغط الصور قبل الرفع: أقصى بعد ١٦٠٠ بكسل وJPEG ٨٠. الصورة بتفضل شبه
+    // نفس الشكل والملف بيبقى أصغر بكتير، فالرفع على نت بطيء بيخلص أسرع.
+    if (type != 'image/webp' && bytes.length > 300 * 1024) {
+      try {
+        final small = await Isolate.run(() => _shrinkImage(bytes));
+        if (small != null && small.length < bytes.length) {
+          bytes = small;
+          type = 'image/jpeg';
+        }
+      } catch (_) {}
+    }
     await _run(() => sb.storage.from(bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type, upsert: true)));
     return path;
+  }
+
+  /// بيصغّر الصورة لأقصى بعد ١٦٠٠ بكسل ويحوّلها JPEG بجودة ٨٠.
+  /// بيرجع null لو الصورة مش قابلة للقراءة أو الحجم مش بيوفر حاجة.
+  static Uint8List? _shrinkImage(Uint8List bytes) {
+    try {
+      final decoded = image_lib.decodeImage(bytes);
+      if (decoded == null) return null;
+      final long = decoded.width >= decoded.height ? decoded.width : decoded.height;
+      final out = long > 1600
+          ? (decoded.width >= decoded.height
+              ? image_lib.copyResize(decoded,
+                  width: 1600, interpolation: image_lib.Interpolation.average)
+              : image_lib.copyResize(decoded,
+                  height: 1600, interpolation: image_lib.Interpolation.average))
+          : decoded;
+      return image_lib.encodeJpg(out, quality: 80);
+    } catch (_) {
+      return null;
+    }
   }
 
   // ---- people cache (names and photos for message senders)

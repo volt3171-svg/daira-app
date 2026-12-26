@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'daily_verse.dart';
@@ -40,21 +41,40 @@ class _HomeTabState extends State<HomeTab> {
 
   Future<void> _load() async {
     final s = context.read<AppState>();
-    try {
-      final r = await s.api.homeSummary();
-      if (mounted) setState(() => sum = r);
-    } catch (_) {}
-    try {
-      final c = await s.api.myChallenges();
-      if (mounted) setState(() => chals = c);
-    } catch (_) {}
+    // ١) كاش: الرئيسية بتترسم فورًا بآخر بيانات محفوظة على الجهاز،
+    // وبعدين تتحدث من الشبكة في نفس اللحظة (stale-while-revalidate).
+    final key = 'home_cache_${s.me?['id'] ?? 'x'}';
+    if (sum == null) {
+      final raw = s.prefs.getString(key);
+      if (raw != null) {
+        try {
+          final cached = jsonDecode(raw);
+          if (cached is Map && mounted) {
+            setState(() => sum = Map<String, dynamic>.from(cached));
+          }
+        } catch (_) {}
+      }
+    }
+    // ٢) الطلبات التلاتة متوازية بدل ما كل واحد يستنى اللي قبله.
+    final r = await Future.wait<Object?>([
+      s.api.homeSummary().then<Object?>((v) => v).catchError((_) => null),
+      s.api.myChallenges().then<Object?>((v) => v).catchError((_) => null),
+      s.api.posts().then<Object?>((v) => v).catchError((_) => null),
+    ]);
+    if (!mounted) return;
+    final summary = r[0];
+    if (summary is Map) {
+      setState(() => sum = Map<String, dynamic>.from(summary));
+      s.prefs.setString(key, jsonEncode(summary));
+    }
+    final c = r[1];
+    if (c is List) setState(() => chals = c.map((e) => Map<String, dynamic>.from(e as Map)).toList());
     // أحدث إعلان من لوحة الإدارة: بيتفتح في نص الشاشة أول ما التطبيق يفتح.
-    try {
-      final p = await s.api.posts();
-      if (!mounted) return;
-      setState(() => announcement = p.isEmpty ? null : p.first);
+    final p = r[2];
+    if (p is List) {
+      setState(() => announcement = p.isEmpty ? null : Map<String, dynamic>.from(p.first as Map));
       _maybeShowAnnouncement();
-    } catch (_) {}
+    }
   }
 
   /// بيفتح الإعلان مرة واحدة في الجلسة، بعد أول إطار عشان الشاشة تكون جاهزة.
