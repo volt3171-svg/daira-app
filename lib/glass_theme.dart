@@ -542,6 +542,68 @@ Future<T?> showGlassSheet<T>({
   });
 }
 
+/// شيت «ذروة» زي فيسبوك: بيفتح على جزء من الشاشة من تحت، واللي وراه (البوست)
+/// بيفضل ظاهر ومقروء من غير تعتيم ولا تغطية. بيتسحب لفوق فيكبر لآخر الشاشة
+/// ويرجع تحت. السحب بيتدار من DraggableScrollableSheet نفسه.
+Future<T?> showGlassPeekSheet<T>({
+  required BuildContext context,
+  required Widget Function(BuildContext, ScrollController) builder,
+  double initial = 0.58,
+  double min = 0.34,
+  double max = 0.92,
+  bool dismissible = true,
+}) {
+  gSheetOpen.value = gSheetOpen.value + 1;
+  final fut = showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: false,
+    // مفيش تعتيم ومفيش سطح من الـframework: السطح هو زجاج التطبيق بإيدينا.
+    barrierColor: Colors.transparent,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    enableDrag: false,
+    isDismissible: dismissible,
+    builder: (c) {
+      final t = Theme.of(c);
+      final kb = MediaQuery.viewInsetsOf(c).bottom;
+      return Padding(
+        // الكيبورد بيفتح: الشيت بيطلع فوقه فحقل الكتابة بيفضل باين كامل.
+        padding: EdgeInsets.only(bottom: kb),
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: initial,
+          minChildSize: min,
+          maxChildSize: max,
+          snap: true,
+          snapSizes: <double>[initial, max],
+          builder: (c2, controller) => GlassPane(
+            radius: 26,
+            child: Column(
+              children: [
+                const SizedBox(height: 8),
+                // مقبض السحب: نفس ستايل شيتات التطبيق، بلون بيبان في الفاتح والغامق.
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: t.hintColor.withValues(alpha: .55),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Expanded(child: builder(c2, controller)),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  return fut.whenComplete(() {
+    gSheetOpen.value = (gSheetOpen.value - 1).clamp(0, 99);
+  });
+}
+
 /// فلتر الزجاج: ضباب ٢٤ (Flutter مابيدعمش saturate جوه ImageFilter، فالضباب لوحده).
 ui.ImageFilter glassFilter({double sigma = 24}) => ui.ImageFilter.blur(
   sigmaX: sigma,

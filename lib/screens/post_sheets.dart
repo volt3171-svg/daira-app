@@ -222,16 +222,26 @@ class _ComposeSheetState extends State<_ComposeSheet> {
   }
 }
 
-/// شيت التعليقات: القايمة تحت، وكتابة تعليق تحت خالص. بيرجع عدد التعليقات.
-Future<int?> showPostComments(BuildContext context, {required int postId}) => _flatSheet<int>(
-      context,
-      scrollControlled: true,
-      builder: (ctx) => _CommentsSheet(postId: postId),
+/// شيت التعليقات: بيفتح تحت البوست على جزء من الشاشة (زي فيسبوك) — البوست
+/// بيفضل ظاهر فوقه، ويتسحب لفوق فيكبر. بيرجع عدد التعليقات.
+Future<int?> showPostComments(
+  BuildContext context, {
+  required int postId,
+  List<Map<String, dynamic>>? debugComments,
+}) =>
+    showGlassPeekSheet<int>(
+      context: context,
+      builder: (ctx, scroll) =>
+          _CommentsSheet(postId: postId, scroll: scroll, debugComments: debugComments),
     );
 
 class _CommentsSheet extends StatefulWidget {
-  const _CommentsSheet({required this.postId});
+  const _CommentsSheet({required this.postId, required this.scroll, this.debugComments});
   final int postId;
+  final ScrollController scroll;
+
+  /// تعليقات جاهزة للرندر في الاختبارات بس.
+  final List<Map<String, dynamic>>? debugComments;
   @override
   State<_CommentsSheet> createState() => _CommentsSheetState();
 }
@@ -244,6 +254,10 @@ class _CommentsSheetState extends State<_CommentsSheet> {
   @override
   void initState() {
     super.initState();
+    if (widget.debugComments != null) {
+      list = widget.debugComments;
+      return;
+    }
     _load();
   }
 
@@ -285,14 +299,10 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     final items = list;
-    final h = MediaQuery.of(context).size.height;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SafeArea(
-        child: SizedBox(
-          height: h * .62,
-          child: Column(
-            children: [
+    return SafeArea(
+      top: false,
+      child: Column(
+        children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
                 child: Row(
@@ -331,6 +341,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                             ),
                           )
                         : ListView.separated(
+                            controller: widget.scroll,
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                             itemCount: items.length,
                             separatorBuilder: (_, __) => const SizedBox(height: 14),
@@ -460,21 +471,23 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }
 
-/// شيت الشير: شات، نسخ لينك، أو مشاركة برة التطبيق. بيرجع true لو البوست اتشير.
+/// شيت الشير: بيفتح تحت البوست زي التعليقات، والخيارات في صف أفقي زي فيسبوك.
+/// بيرجع true لو البوست اتشير.
 Future<bool?> showPostShare(BuildContext context, {required int postId, required String body}) =>
-    _flatSheet<bool>(
-      context,
-      builder: (ctx) => _SharePostSheet(postId: postId, body: body),
+    showGlassPeekSheet<bool>(
+      context: context,
+      initial: .32,
+      min: .22,
+      builder: (ctx, scroll) => _SharePostSheet(postId: postId, body: body, scroll: scroll),
     );
 
 class _SharePostSheet extends StatefulWidget {
-  const _SharePostSheet({required this.postId, required this.body});
+  const _SharePostSheet({required this.postId, required this.body, required this.scroll});
+  final ScrollController scroll;
   final int postId;
   final String body;
   @override
@@ -582,69 +595,84 @@ class _SharePostSheetState extends State<_SharePostSheet> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    Widget row(IconData i, String label, VoidCallback tap) => InkWell(
-          onTap: tap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: kProfGold.withValues(alpha: .14),
-                  ),
-                  child: Icon(i, size: 20, color: kProfGold),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: kAppFont,
-                    fontFamilyFallback: kAppFallback,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: t.colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
-              child: Row(
+    // خيار الشير زي فيسبوك: دايرة فيها أيقونة والاسم تحتها، والتلاتة في صف
+    // أفقي واحد متساوي المسافات — ماينكسروش على ٣٦٠px ولا نص يدخل في نص.
+    Widget opt(IconData i, String label, VoidCallback tap) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: tap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: kProfGold.withValues(alpha: .16),
+                    ),
+                    child: Icon(i, size: 24, color: kProfGold),
+                  ),
+                  const SizedBox(height: 7),
                   Text(
-                    s.t('shared_word'),
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: kAppFont,
                       fontFamilyFallback: kAppFallback,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
                       color: t.colorScheme.onSurface,
                     ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    icon: Icon(Icons.close_rounded, color: t.hintColor),
                   ),
                 ],
               ),
             ),
-            row(Icons.chat_bubble_outline_rounded, s.t('share_to_chat'), _toChat),
-            row(Icons.link_rounded, s.t('copy_link'), _copy),
-            row(Icons.ios_share_rounded, s.t('share_outside'), _outside),
-          ],
-        ),
+          ),
+        );
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
+            child: Row(
+              children: [
+                Text(
+                  s.t('shared_word'),
+                  style: TextStyle(
+                    fontFamily: kAppFont,
+                    fontFamilyFallback: kAppFallback,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: t.colorScheme.onSurface,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  icon: Icon(Icons.close_rounded, color: t.hintColor),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                opt(Icons.chat_bubble_outline_rounded, s.t('share_to_chat'), _toChat),
+                opt(Icons.link_rounded, s.t('copy_link'), _copy),
+                opt(Icons.ios_share_rounded, s.t('share_outside'), _outside),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

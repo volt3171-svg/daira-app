@@ -267,9 +267,24 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  /// بتحرّك الفيد بحيث البوست ده يبقى من أول الشاشة، فاللي تحت منه فاضي
+  /// لشيت التعليقات/الشير — فمفيش حاجة بتتغطّى من غير ما تبان.
+  Future<void> _revealPost() async {
+    try {
+      await Scrollable.ensureVisible(
+        context,
+        alignment: 0,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    } catch (_) {}
+  }
+
   Future<void> _openComments() async {
     final id = (p['id'] as num?)?.toInt();
     if (id == null) return;
+    await _revealPost();
+    if (!mounted) return;
     final n = await showPostComments(context, postId: id);
     if (!mounted) return;
     if (n != null) setState(() => comments = n);
@@ -279,6 +294,8 @@ class _PostCardState extends State<PostCard> {
   Future<void> _share() async {
     final id = (p['id'] as num?)?.toInt();
     if (id == null) return;
+    await _revealPost();
+    if (!mounted) return;
     final done = await showPostShare(context, postId: id, body: '${p['body'] ?? ''}');
     if (!mounted) return;
     if (done == true) setState(() => shares += 1);
