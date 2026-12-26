@@ -133,12 +133,9 @@ class ProfileHome extends StatefulWidget {
 
 class _ProfileHomeState extends State<ProfileHome> {
   int tab = 0;
-  int? mins;
-  int? matches;
 
   /// بروفايل شخص تاني (نسخة الزائر) وأرقامه وبوستاته.
   Map<String, dynamic>? other;
-  Map<String, dynamic> stats = const {};
   List<Map<String, dynamic>>? posts;
 
   bool get visitor => widget.userId != null;
@@ -148,21 +145,16 @@ class _ProfileHomeState extends State<ProfileHome> {
     super.initState();
     if (widget.debugUser != null) {
       other = widget.debugUser;
-      stats = widget.debugStats ?? const {};
       posts = widget.debugPosts;
-      mins = (stats['minutes'] as num?)?.toInt() ?? 0;
-      matches = (stats['matches'] as num?)?.toInt() ?? 0;
       return;
     }
     if (widget.debugPosts != null) {
       posts = widget.debugPosts;
-      _load();
       return;
     }
     if (visitor) {
       _loadVisitor();
     } else {
-      _load();
       _loadPosts();
     }
   }
@@ -181,7 +173,6 @@ class _ProfileHomeState extends State<ProfileHome> {
     try {
       final card = await s.api.userCard(id);
       final c = await s.api.userCounts(id);
-      final st = await s.api.profileStats(id);
       final ps = await s.api.userPosts(id);
       if (!mounted) return;
       setState(() {
@@ -190,10 +181,7 @@ class _ProfileHomeState extends State<ProfileHome> {
           if (c['friends'] != null) 'friends_count': c['friends'],
           if (c['days'] != null) 'days': c['days'],
         };
-        stats = st;
         posts = ps;
-        mins = (st['minutes'] as num?)?.toInt() ?? 0;
-        matches = (st['matches'] as num?)?.toInt() ?? 0;
       });
     } catch (_) {
       if (!mounted) return;
@@ -202,22 +190,6 @@ class _ProfileHomeState extends State<ProfileHome> {
         posts ??= const [];
       });
     }
-  }
-
-  Future<void> _load() async {
-    final s = context.read<AppState>();
-    try {
-      final h = await s.api.homeSummary();
-      if (mounted) setState(() => mins = (h['study_today'] as num?)?.toInt() ?? 0);
-    } catch (_) {}
-    try {
-      final b = await s.api.myBookings();
-      if (mounted) {
-        setState(
-          () => matches = b.where((x) => '${x['status']}' != 'cancelled').length,
-        );
-      }
-    } catch (_) {}
   }
 
   Future<void> _shareProfile(BuildContext c, AppState s) async {
@@ -499,11 +471,9 @@ class _ProfileHomeState extends State<ProfileHome> {
                           ],
                         ),
                       ),
-                    // مربعات النقط/التقييم/الماتشات/الدقايق في «حسابي» بس —
-                    // بروفايل الزائر بيتبني من غيرها خالص.
+                    // صف المربعات (نقطة/تقييمك/ماتشات/دقيقة) اتشال خالص من
+                    // «حسابي» وبروفايل الزائر.
                     if (!visitor) ...[
-                      const SizedBox(height: 16),
-                      _stats(context, me),
                       const SizedBox(height: 16),
                       _buttons(context, s),
                     ],
@@ -579,73 +549,6 @@ class _ProfileHomeState extends State<ProfileHome> {
     );
     if (onTap == null) return row;
     return InkWell(borderRadius: BorderRadius.circular(8), onTap: onTap, child: row);
-  }
-
-  Widget _stats(BuildContext c, Map<String, dynamic> me) {
-    final pts = (me['points'] as num?)?.toInt() ??
-        (stats['points'] as num?)?.toInt() ??
-        0;
-    final items = <List<Object?>>[
-      [qty(pts), T('point_word'), visitor ? null : () => Navigator.push(
-        c,
-        MaterialPageRoute(builder: (_) => const PointsLogScreen()),
-      )],
-      [qty(0), T('your_rating'), null],
-      [qty(matches ?? 0), T('matches'), null],
-      [qty(mins ?? 0), T('minute_word'), null],
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SizedBox(
-        height: 72,
-        child: _glass(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0)
-                  Container(
-                    width: 1,
-                    color: Colors.white.withValues(alpha: .14),
-                  ),
-                Expanded(
-                  child: InkWell(
-                    onTap: items[i][2] as VoidCallback?,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${items[i][0]}',
-                          style: const TextStyle(
-                            fontFamily: kAppFont,
-                            fontFamilyFallback: kAppFallback,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: kProfCream,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${items[i][1]}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: kAppFont,
-                            fontFamilyFallback: kAppFallback,
-                            fontSize: 12,
-                            color: kProfDim,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buttons(BuildContext c, AppState s) {
