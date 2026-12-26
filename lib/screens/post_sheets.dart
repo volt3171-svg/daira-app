@@ -12,22 +12,19 @@ import '../widgets.dart';
 import 'daira_tab.dart' show postWhen;
 import 'profile_home.dart' show kProfGold;
 
-/// نفس شيت التطبيق بالظبط (GlassPane، radius ٢٦، المقبض، نفس الحواف)، بس بلون
-/// صريح تحت الزجاج عشان مفيش توهج يبان من ورا السطح.
+/// شيت التطبيق القياسي: نفس الزجاج والشفافية والحد والـradius بتاع كل شيتات
+/// التطبيق. الهالات اللي في الخلفية بتتشال وهي مفتوح (gSheetOpen) فمفيش
+/// توهج بيبان ورا السطح، والشفافية زي ما هي.
 Future<T?> _flatSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool scrollControlled = false,
-}) {
-  // نفس لون سطح الشيتات بتاع التطبيق من الثيم، من غير أي لون مكتوب هنا.
-  final base = sheetSurfaceOf(context);
-  return showGlassSheet<T>(
-    context: context,
-    isScrollControlled: scrollControlled,
-    base: base,
-    builder: builder,
-  );
-}
+}) =>
+    showGlassSheet<T>(
+      context: context,
+      isScrollControlled: scrollControlled,
+      builder: builder,
+    );
 
 /// شيت كتابة بوست: النص + الصور، وزرار النشر.
 Future<bool?> showPostCompose(BuildContext context) => _flatSheet<bool>(

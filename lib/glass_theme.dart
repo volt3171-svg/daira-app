@@ -33,6 +33,10 @@ class GlassStyle {
 
 /// هالات خلفية كبيرة (أخضر وذهبي) عشان الزجاج يبان عليه حاجة.
 /// بتترسم ورا المحتوى، ومابتاخدش أي لمس.
+/// عدد الشيتات الزجاجية المفتوحة دلوقتي. الهالات اللي في خلفية التطبيق
+/// بتتشال وهي مفتوحة، عشان تبان شفافة زي شيتات التطبيق من غير توهج وراها.
+final ValueNotifier<int> gSheetOpen = ValueNotifier<int>(0);
+
 class GlassGlows extends StatelessWidget {
   final double intensity;
   const GlassGlows({super.key, this.intensity = 1});
@@ -55,7 +59,17 @@ class GlassGlows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
+    return ValueListenableBuilder<int>(
+      valueListenable: gSheetOpen,
+      builder: (c, open, __) => AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: open > 0 ? 0 : 1,
+        child: _glows(),
+      ),
+    );
+  }
+
+  Widget _glows() => ValueListenableBuilder<bool>(
       valueListenable: gGlass,
       builder: (c, glass, _) {
         if (!glass) return const SizedBox.shrink();
@@ -87,7 +101,6 @@ class GlassGlows extends StatelessWidget {
         );
       },
     );
-  }
 }
 
 /// إطار رفيع ١ بكسل بتدرّج: أفتح فوق وبيهدى تحت.
@@ -483,7 +496,8 @@ Future<T?> showGlassSheet<T>({
       opaque ||
       shape != null ||
       (backgroundColor != null && backgroundColor != Colors.transparent);
-  return showModalBottomSheet<T>(
+  gSheetOpen.value = gSheetOpen.value + 1;
+  final fut = showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
     // المقبض بيترسم جوه الكارت بإيدينا (تحت)، مش بتاع الـframework اللي بيقع برّه.
@@ -523,6 +537,9 @@ Future<T?> showGlassSheet<T>({
       );
     },
   );
+  return fut.whenComplete(() {
+    gSheetOpen.value = (gSheetOpen.value - 1).clamp(0, 99);
+  });
 }
 
 /// فلتر الزجاج: ضباب ٢٤ (Flutter مابيدعمش saturate جوه ImageFilter، فالضباب لوحده).
