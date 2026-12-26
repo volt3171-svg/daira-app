@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../moments.dart';
+import '../chat_reasoning.dart';
 import '../ai_memory.dart';
 import 'ai_persona.dart';
 import 'chat.dart' show ChatWallpaper;
@@ -234,6 +235,12 @@ class _AiScreenState extends State<AiScreen> {
   bool _stopped = false;
   http.Client? _streamClient;
   final List<Map<String, dynamic>> _pending = [];
+  // تفكير المساعد في الدور الحالي (السيرفر بيبعته كأحداث لوحدها).
+  String _reasoning = '';
+  int? _reasoningMs;
+  bool _reasoningCut = false;
+  DateTime? _reasoningStart;
+  bool _reasoningLive = false;
 
   @override
   void initState() {
@@ -341,6 +348,11 @@ class _AiScreenState extends State<AiScreen> {
     setState(() {
       busy = true;
       _stopped = false;
+      _reasoning = '';
+      _reasoningMs = null;
+      _reasoningCut = false;
+      _reasoningStart = null;
+      _reasoningLive = true;
       msgs = [
         ...msgs,
         {
@@ -372,10 +384,25 @@ class _AiScreenState extends State<AiScreen> {
       client: _streamClient,
       memory: mem.block(),
       isStopped: () => _stopped,
+      onReasoning: (chunk) {
+        if (!mounted) return;
+        setState(() {
+          _reasoningStart ??= DateTime.now();
+          _reasoning += chunk;
+        });
+      },
+      onReasoningReset: () {
+        if (!mounted) return;
+        setState(() {
+          _reasoning = '';
+          _reasoningStart = DateTime.now();
+        });
+      },
       onDelta: (d) {
         if (!mounted) return;
         final first = streamed.isEmpty;
         streamed += d;
+        _reasoningLive = false;
         setState(() {
           if (first) {
             msgs = [
@@ -415,6 +442,13 @@ class _AiScreenState extends State<AiScreen> {
     }
     if (r['ok'] == true)
       convId = (r['conversation_id'] as num?)?.toInt() ?? convId;
+    // النص الكامل والمدة من السيرفر بيوصلوا في الحدث الأخير.
+    final rz = r['reasoning'];
+    if (rz is String && rz.trim().isNotEmpty) _reasoning = rz;
+    final rzMs = r['reasoning_ms'];
+    if (rzMs is num) _reasoningMs = rzMs.toInt();
+    _reasoningCut = r['reasoning_cut'] == true;
+    _reasoningLive = false;
     setState(() {
       busy = false;
       if (r['ok'] != true) {
@@ -710,9 +744,25 @@ class _AiScreenState extends State<AiScreen> {
                           final mine = role == 'user';
                           final err = role == 'error';
                           final id = (m['id'] as num?)?.toInt() ?? -1;
+                          final reasonBlock = (!mine && i == 0 && _reasoning.trim().isNotEmpty)
+                              ? ChatReasoning(
+                                  text: _reasoning,
+                                  ms: _reasoningMs,
+                                  started: _reasoningStart,
+                                  live: _reasoningLive,
+                                  cut: _reasoningCut,
+                                )
+                              : null;
                           if (id == -2 && '${m['content'] ?? ''}'.isEmpty) {
                             // streaming bubble: keep it out of the list until the first word arrives
-                            return const SizedBox.shrink();
+                            if (reasonBlock == null) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: reasonBlock,
+                              ),
+                            );
                           }
                           final body = '${m['content'] ?? ''}';
                           final when = DateTime.tryParse(
@@ -753,6 +803,11 @@ class _AiScreenState extends State<AiScreen> {
                             crossAxisAlignment: side,
                             children: [
                               if (showDay) _dayChip(s, when),
+                              if (reasonBlock != null)
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: reasonBlock,
+                                ),
                               Align(
                                 alignment: mine
                                     ? AlignmentDirectional.centerEnd

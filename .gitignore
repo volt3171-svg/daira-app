@@ -49,3 +49,4 @@ app.*.map.json
 share/daira.apk
 share/.surge/
 share/CNAME
+test/shots/

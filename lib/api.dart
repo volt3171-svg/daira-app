@@ -778,6 +778,8 @@ class Api {
     http.Client? client,
     String? memory,
     void Function(String delta)? onDelta,
+    void Function(String chunk)? onReasoning,
+    void Function()? onReasoningReset,
     bool Function()? isStopped,
   }) async {
     final token = sb.auth.currentSession?.accessToken;
@@ -826,6 +828,15 @@ class Api {
             try {
               d = jsonDecode(ev.substring(5).trim()) as Map<String, dynamic>;
             } catch (_) {
+              continue;
+            }
+            final reasoning = d['reasoning'];
+            if (reasoning is String) {
+              onReasoning?.call(reasoning);
+              continue;
+            }
+            if (d['reasoning_reset'] == true) {
+              onReasoningReset?.call();
               continue;
             }
             final delta = d['delta'];
