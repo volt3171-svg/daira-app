@@ -639,7 +639,7 @@ class _ProfileHomeState extends State<ProfileHome> {
   );
 
   Widget _tabs(BuildContext c, AppState s) {
-    // تبويبين بس: بوستات ومذاكرة، بياخدوا العرض بالتساوي.
+    // تبويبين بس: منشورات ومذاكرة، بياخدوا العرض بالتساوي.
     final labels = [s.t('posts_tab'), s.t('study_tab_word')];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
