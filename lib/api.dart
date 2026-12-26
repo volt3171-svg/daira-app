@@ -208,8 +208,6 @@ class Api {
         final r = await rpc('get_user', {'p_id': seg[2]}) as List;
         if (r.isEmpty) throw ApiError('not_found');
         return Map<String, dynamic>.from(r.first);
-      case 'posts':
-        return _run(() => sb.from('posts').select('id,title,body,created_at').eq('deleted', false).order('id', ascending: false).limit(50));
       case 'blocks':
         final b = await _run(() => sb.from('blocks').select('blocked_id'));
         final ids = b.map((x) => x['blocked_id'] as String).toList();
