@@ -69,7 +69,7 @@ Widget fakeKeyboard({double height = 300}) {
             for (final k in ks)
               Expanded(
                 child: Container(
-                  height: 38,
+                  height: 40,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -88,9 +88,12 @@ Widget fakeKeyboard({double height = 300}) {
       );
   return Container(
     height: height,
-    color: const Color(0xFF22262F),
+    decoration: const BoxDecoration(
+      color: Color(0xFF2B303B),
+      border: Border(top: BorderSide(color: Color(0xFF4A5160), width: 1)),
+    ),
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         row(keys),
         row(keys2),
