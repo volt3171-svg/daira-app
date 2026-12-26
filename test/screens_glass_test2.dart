@@ -19,7 +19,6 @@ import 'package:app/screens/need.dart';
 import 'package:app/screens/people.dart';
 import 'package:app/screens/invite.dart';
 import 'package:app/screens/create_group.dart';
-import 'package:app/screens/mentors.dart';
 import 'package:app/screens/ai.dart';
 import 'package:app/screens/ai_persona.dart';
 import 'package:app/screens/welcome.dart';
@@ -96,7 +95,6 @@ void main() {
     'people': const PeopleScreen(),
     'invite': const InviteScreen(),
     'create_group': const CreateGroupScreen(),
-    'mentors': const MentorsScreen(),
     'ai': const AiScreen(),
     'ai_persona': const AiPersonaScreen(),
     'welcome': const WelcomeScreen(),

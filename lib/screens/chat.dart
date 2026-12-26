@@ -17,7 +17,6 @@ import '../voice_notes.dart';
 import '../room_session.dart';
 import 'voice_note_controls.dart';
 import '../widgets.dart';
-import '../calls.dart';
 import '../glass_theme.dart';
 import '../typing_bubble.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -545,7 +544,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ..clear()
         ..addAll(
           List<Map<String, dynamic>>.from(
-            r.map((x) => Map<String, dynamic>.from(x)),
+            r
+                .where((x) => '${x['event'] ?? ''}' != 'call')
+                .map((x) => Map<String, dynamic>.from(x)),
           ),
         );
       more = r.length >= 40;
@@ -570,7 +571,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           msgs.insertAll(
             0,
             List<Map<String, dynamic>>.from(
-              r.map((x) => Map<String, dynamic>.from(x)),
+              r
+                  .where((x) => '${x['event'] ?? ''}' != 'call')
+                  .map((x) => Map<String, dynamic>.from(x)),
             ),
           );
           more = r.length >= 40;
@@ -821,22 +824,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (pick == 'report') reportDialog(context, s, 'message', m['id']);
   }
 
-  /// مكالمة صوتية فردية. الفيديو اتشال بقرار المستخدم.
-  Future<void> _startCall() async {
-    final c = widget.conv;
-    final peer = '${c['other_id'] ?? ''}';
-    if (peer.isEmpty) {
-      toast(context, 'مش عارف مين الطرف التاني');
-      return;
-    }
-    final id = await Calls.i.start(
-      convId: (c['id'] as num).toInt(),
-      peerId: peer,
-      kind: 'voice',
-    );
-    if (id == null && mounted) toast(context, 'المكالمة مش متاحة دلوقتي');
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
@@ -897,12 +884,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           ),
         ),
         actions: [
-          if (!isGroup)
-            IconButton(
-              tooltip: 'مكالمة صوتية',
-              onPressed: _readOnly ? null : _startCall,
-              icon: const Icon(Icons.call_rounded, size: 22),
-            ),
           if (isGroup) ...[
             IconButton(
               tooltip: T('group_info_2'),
@@ -1748,12 +1729,6 @@ class Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    if ('${m['event'] ?? ''}' == 'call' && m['payload'] is Map) {
-      return CallLogCard(
-        payload: Map<String, dynamic>.from(m['payload'] as Map),
-        mine: mine,
-      );
-    }
     final _rx = _rxList(m, null).take(3).toList();
     final sticker = m['deleted'] == true ? '' : '${m['sticker'] ?? ''}';
     // الستيكر بيتعرض من غير فقاعة حواليه زي واتساب

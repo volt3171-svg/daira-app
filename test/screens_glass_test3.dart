@@ -14,7 +14,6 @@ import 'package:app/screens/event_room.dart';
 import 'package:app/screens/spots.dart';
 import 'package:app/screens/study_rooms.dart';
 import 'package:app/screens/challenges.dart';
-import 'package:app/screens/mentors.dart';
 import 'package:app/screens/group_info_v2.dart';
 import 'package:app/screens/booking_done.dart';
 import 'package:app/screens/chat.dart';
@@ -256,7 +255,6 @@ void main() {
     'event_room': const EventRoomScreen(id: 1, title: 'دوري الكورة · الجولة الثالثة', isTournament: true),
     'spot_detail': const SpotScreen(id: 1),
     'challenge_detail': const ChallengeScreen(id: 1),
-    'mentor_detail': const MentorScreen(id: 1),
     'group_info': const GroupInfoV2(convId: 1),
     'chat': ChatScreen(conv: Map<String, dynamic>.from(conv)),
     'need_post': const NeedPostScreen(id: 1),
