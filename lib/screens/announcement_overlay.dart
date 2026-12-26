@@ -58,18 +58,9 @@ class AnnouncementOverlay extends StatelessWidget {
                 ),
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .14), shape: BoxShape.circle),
-                      child: Icon(Icons.campaign_rounded, size: 17, color: accentOn(context)),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(T('ann_visible_now'),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context))),
-                    ),
-                  ]),
+                  // نص الإعلان بس — مفيش دايرة أيقونة ولا X.
+                  Text(T('ann_visible_now'),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context))),
                   const SizedBox(height: 12),
                   Text(title, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, height: 1.3)),
                   if (body.trim().isNotEmpty) ...[
