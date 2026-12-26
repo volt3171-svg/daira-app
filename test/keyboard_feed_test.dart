@@ -112,8 +112,7 @@ void main() {
     }
 
     await pumpShell();
-    await t.drag(find.byType(ListView).first, const Offset(0, -320));
-    await t.pump(const Duration(milliseconds: 300));
+    // من غير أي سحب: بنفتح تعليقات أول بوست والصفحة في مكانها.
     await t.tap(find.text('تعليق').first);
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 100));

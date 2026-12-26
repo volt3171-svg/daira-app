@@ -607,7 +607,7 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
 
     if (widget.inline) {
       // التعليقات في مساحة محدودة: هي اللي بتعمل scroll، والصفحة والكارت ثابتين.
-      final maxH = MediaQuery.of(context).size.height * .34;
+      final maxH = MediaQuery.of(context).size.height * .20;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
