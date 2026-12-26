@@ -470,47 +470,12 @@ class _PostCardState extends State<PostCard> {
     if (id == null) return;
     final ok = await showGlassDialog<bool>(
       context: context,
-      builder: (c) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              s.t('delete_post_q'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: kAppFont,
-                fontFamilyFallback: kAppFallback,
-                fontSize: 15.5,
-                height: 1.6,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(c).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(c, false),
-                    child: Text(s.t('cancel')),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(c, true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFE0574C),
-                      foregroundColor: Colors.white,
-                    ),
-                    child: Text(s.t('delete_word')),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+      builder: (c) => PostDeleteDialog(
+        question: s.t('delete_post_q'),
+        cancelLabel: s.t('cancel'),
+        deleteLabel: s.t('delete_word'),
+        onCancel: () => Navigator.pop(c, false),
+        onDelete: () => Navigator.pop(c, true),
       ),
     );
     if (ok != true || !mounted) return;
@@ -884,4 +849,95 @@ String postWhen(Object? iso) {
   if (diff.inHours < 24) return TP('hours_ago', {'n': qty(diff.inHours)});
   if (diff.inDays == 1) return T('yesterday_word');
   return TP('days_ago', {'n': qty(diff.inDays)});
+}
+
+/// ديالوج تأكيد حذف البوست: زجاج غامق صغير، «إلغاء» نص عادي، و«احذف» أحمر
+/// من غير أي حدود.
+class PostDeleteDialog extends StatelessWidget {
+  const PostDeleteDialog({
+    super.key,
+    required this.question,
+    required this.cancelLabel,
+    required this.deleteLabel,
+    required this.onCancel,
+    required this.onDelete,
+  });
+
+  final String question;
+  final String cancelLabel;
+  final String deleteLabel;
+  final VoidCallback onCancel;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            question,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: kAppFont,
+              fontFamilyFallback: kAppFallback,
+              fontSize: 14,
+              height: 1.5,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: onCancel,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.fromHeight(38),
+                    padding: EdgeInsets.zero,
+                    foregroundColor: Theme.of(context).hintColor,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
+                    ),
+                  ),
+                  child: Text(cancelLabel,
+                      style: const TextStyle(
+                          fontFamily: kAppFont,
+                          fontFamilyFallback: kAppFallback,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: onDelete,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(38),
+                    padding: EdgeInsets.zero,
+                    elevation: 0,
+                    backgroundColor: const Color(0xFFE0574C),
+                    foregroundColor: Colors.white,
+                    side: BorderSide.none,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
+                    ),
+                  ),
+                  child: Text(deleteLabel,
+                      style: const TextStyle(
+                          fontFamily: kAppFont,
+                          fontFamilyFallback: kAppFallback,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

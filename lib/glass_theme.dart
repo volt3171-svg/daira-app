@@ -392,7 +392,17 @@ class GlassPane extends StatelessWidget {
   /// لون صريح تحت الزجاج: الشيت بيبقى نفس الزجاج بالظبط بس من غير ما يبان
   /// اللي وراه (هالات/توهج). بيستخدمه الشيت اللي لازم يبقى سطح مقفول.
   final Color? base;
-  const GlassPane({super.key, required this.child, this.radius = 22, this.fill, this.base});
+
+  /// الحد الزجاجي اللي بيترسم على الحرف. الحوارات بتترسم من غيره.
+  final bool rim;
+  const GlassPane({
+    super.key,
+    required this.child,
+    this.radius = 22,
+    this.fill,
+    this.base,
+    this.rim = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -417,10 +427,12 @@ class GlassPane extends StatelessWidget {
                       alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
                     ),
               ),
-              child: CustomPaint(
-                painter: GlassRimPainter(radius: radius, dark: !light),
-                child: child,
-              ),
+              child: rim
+                  ? CustomPaint(
+                      painter: GlassRimPainter(radius: radius, dark: !light),
+                      child: child,
+                    )
+                  : child,
             ),
           ),
         );
@@ -444,11 +456,11 @@ Future<T?> showGlassDialog<T>({
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 34, vertical: 24),
       // Material بيورّث ستايل نص سليم؛ من غيره النص بيورث ستايل الـOverlay
       // الافتراضي اللي جواه TextDecoration.underline (الخط الدهبي اللي كان تحت العنوان).
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
+        constraints: const BoxConstraints(maxWidth: 320),
         child: Material(
           type: MaterialType.transparency,
           child: DecoratedBox(
@@ -467,7 +479,8 @@ Future<T?> showGlassDialog<T>({
                 ),
               ],
             ),
-            child: GlassPane(radius: 22, fill: .10, child: builder(c)),
+            // الحوار من غير حد أبيض، وتعبئة أخف عشان يبان غامق مش لامع.
+            child: GlassPane(radius: 22, fill: .07, rim: false, child: builder(c)),
           ),
         ),
       ),
