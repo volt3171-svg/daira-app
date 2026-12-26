@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../glass_theme.dart';
 import '../strings.dart';
 import '../widgets.dart';
+import 'profile_home.dart' show kProfGold;
 
 /// إعلان لوحة الإدارة: بيتفتح في نص الشاشة أول ما التطبيق يفتح،
 /// بحركة ظهور ناعمة (شفافية + تكبير)، وبيتقفل من الـX أو من برّه الكارت.
@@ -68,14 +69,6 @@ class AnnouncementOverlay extends StatelessWidget {
                       child: Text(T('ann_visible_now'),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accentOn(context))),
                     ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(99),
-                      onTap: onClose,
-                      child: Padding(
-                        padding: const EdgeInsets.all(5),
-                        child: Icon(Icons.close_rounded, size: 18, color: t.hintColor),
-                      ),
-                    ),
                   ]),
                   const SizedBox(height: 12),
                   Text(title, style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, height: 1.3)),
@@ -88,13 +81,27 @@ class AnnouncementOverlay extends StatelessWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      style: primaryButtonStyle(),
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: kProfGold,
+                        foregroundColor: const Color(0xFF14171F),
+                        minimumSize: const Size(96, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 26),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
                       onPressed: onClose,
-                      child: Text(T('ok')),
+                      child: Text(
+                        T('ok'),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ]),

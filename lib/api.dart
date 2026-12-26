@@ -1271,8 +1271,15 @@ class Api {
     return const {};
   }
 
+  /// إعلانات لوحة الأدمن بس — بوستات المستخدمين مش إعلانات ولا بتفتح بوب أب.
   Future<List<Map<String, dynamic>>> posts() async {
-    final r = await sb.from('posts').select().eq('deleted', false).order('created_at', ascending: false).limit(50);
+    final r = await sb
+        .from('posts')
+        .select()
+        .eq('deleted', false)
+        .eq('is_announcement', true)
+        .order('created_at', ascending: false)
+        .limit(50);
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 

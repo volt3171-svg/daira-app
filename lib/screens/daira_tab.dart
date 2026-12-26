@@ -15,6 +15,12 @@ import 'profile_home.dart' show kProfGold;
 /// ريأكشنز البوست: زي فيسبوك، بتيجي من ضغط مطوّل على «عجبني».
 const List<String> kReactionOrder = ['like', 'love', 'haha', 'wow', 'sad'];
 
+/// إيموجي القائمة (ستايل ١ و٢) والأيقونات الأحادية (ستايل ٣).
+const List<String> kReactionEmoji = ['👍', '❤️', '😂', '😮', '😢'];
+
+/// ستايل قائمة الريأكشنز: ١ إيموجي عادي، ٢ كبسولة زجاجية، ٣ أيقونات بلون واحد.
+int reactionPickerStyle = 1;
+
 const Map<String, IconData> kReactionIcons = {
   'like': Icons.thumb_up_alt_rounded,
   'love': Icons.favorite_rounded,
@@ -315,6 +321,110 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  /// شكل قائمة الريأكشنز حسب الستايل المختار (١/٢/٣).
+  Widget _reactionBar(BuildContext ctx, OverlayEntry entry) {
+    final dark = Theme.of(ctx).brightness == Brightness.dark;
+    void pick(String k) {
+      entry.remove();
+      _setReaction(k);
+    }
+
+    // ١) إيموجي عادي كبير من غير دواير ولا خلفيات.
+    if (reactionPickerStyle == 1) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < kReactionEmoji.length; i++)
+            GestureDetector(
+              onTap: () => pick(kReactionOrder[i]),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Text(
+                  kReactionEmoji[i],
+                  style: TextStyle(fontSize: i == 2 ? 40 : 34),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    // ٢) كبسولة زجاجية واحدة زي بار التطبيق.
+    if (reactionPickerStyle == 2) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: dark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .62),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(
+            color: dark
+                ? Colors.white.withValues(alpha: .16)
+                : Colors.black.withValues(alpha: .06),
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x26000000),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < kReactionEmoji.length; i++)
+              GestureDetector(
+                onTap: () => pick(kReactionOrder[i]),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Text(
+                    kReactionEmoji[i],
+                    style: TextStyle(fontSize: i == 2 ? 34 : 28),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // ٣) أيقونات بستايل التطبيق (ذهبي/أبيض) من غير إيموجي ملوّن.
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Theme.of(ctx).cardTheme.color,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: kProfGold.withValues(alpha: .35)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < kReactionOrder.length; i++)
+            GestureDetector(
+              onTap: () => pick(kReactionOrder[i]),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                child: Icon(
+                  kReactionIcons[kReactionOrder[i]],
+                  size: 24,
+                  color: i == 0 ? kProfGold : Colors.white70,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// قائمة الريأكشنز: بتطلع فوق زرار «عجبني» زي فيسبوك.
   void _openReactionPicker() {
     final box = _likeKey.currentContext?.findRenderObject();
@@ -334,44 +444,10 @@ class _PostCardState extends State<PostCard> {
           ),
           Positioned(
             bottom: (screen.height - origin.dy).clamp(0.0, screen.height) + 4,
-            left: origin.dx.clamp(10.0, screen.width - 250),
+            left: origin.dx.clamp(10.0, screen.width - 290),
             child: Material(
               color: Colors.transparent,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Theme.of(ctx).cardTheme.color,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 4)),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final k in kReactionOrder)
-                      GestureDetector(
-                        onTap: () {
-                          entry.remove();
-                          _setReaction(k);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          child: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: kReactionColors[k]!.withValues(alpha: .16),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(kReactionIcons[k],
-                                size: 21, color: kReactionColors[k]),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              child: _reactionBar(ctx, entry),
             ),
           ),
         ],
