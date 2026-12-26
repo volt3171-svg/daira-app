@@ -252,5 +252,28 @@ void main() {
     await t.tap(find.byIcon(Icons.share_outlined).first);
     await t.pumpAndSettle();
     await shot('sheet_new_light');
+
+    // كتابة بوست + تعليقات في الوضع الفاتح
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(RepaintBoundary(
+      key: const ValueKey('shot'),
+      child: appLight(const DairaTab(debugFeed: []), fakeState()),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byTooltip('بوست جديد'));
+    await t.pumpAndSettle();
+    await shot('compose_light');
+
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(RepaintBoundary(
+      key: const ValueKey('shot'),
+      child: appLight(DairaTab(debugFeed: feed), fakeState()),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byIcon(Icons.chat_bubble_outline_rounded).first);
+    await t.pumpAndSettle();
+    await shot('comments_light');
   });
 }
