@@ -397,16 +397,12 @@ class GlassPane extends StatelessWidget {
             ),
             child: Container(
               decoration: BoxDecoration(
-                color: base == null
-                    ? Colors.white.withValues(
-                        alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
-                      )
-                    : Color.alphaBlend(
-                        Colors.white.withValues(
-                          alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
-                        ),
-                        base!,
-                      ),
+                // مع base: السطح بلون صريح بالظبط زي ما هو (من غير طبقة بيضاء
+                // فوقه) عشان اللون النهائي يبقى نفس لون شيتات التطبيق بالمليمتر.
+                color: base ??
+                    Colors.white.withValues(
+                      alpha: light ? 0.82 : (fill ?? GlassStyle.fill),
+                    ),
               ),
               child: CustomPaint(
                 painter: GlassRimPainter(radius: radius, dark: !light),

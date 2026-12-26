@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:app/api.dart';
 import 'package:app/widgets.dart';
 import 'package:app/screens/daira_tab.dart';
+import 'package:app/share_sheet.dart';
 import '_harness.dart';
 
 AppState fakeState() {
@@ -85,6 +86,28 @@ final feed = [
   },
 ];
 
+Widget appLight(Widget child, AppState s) => ChangeNotifierProvider<AppState>.value(
+      value: s,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: harnessTheme(brightness: Brightness.light),
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(411, 892),
+            padding: EdgeInsets.only(top: 28, bottom: 16),
+          ),
+          child: child,
+        ),
+      ),
+    );
+
 void main() {
   testWidgets('daira feed shots', (t) async {
     await loadPreviewFonts();
@@ -111,12 +134,38 @@ void main() {
       });
     }
 
+    final s0 = fakeState();
     await t.pumpWidget(RepaintBoundary(
       key: const ValueKey('shot'),
-      child: app(DairaTab(debugFeed: feed), fakeState()),
+      child: ChangeNotifierProvider<AppState>.value(
+        value: s0,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: harnessTheme(),
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(411, 892),
+              padding: EdgeInsets.only(top: 28, bottom: 16),
+            ),
+            child: Scaffold(
+              extendBody: true,
+              backgroundColor: const Color(0xFF0B0E13),
+              body: DairaTab(debugFeed: feed),
+              bottomNavigationBar: GlassTabBar(items: appTabItems(s0), index: 3, onSelect: (_) {}),
+            ),
+          ),
+        ),
+      ),
     ));
     await t.pump(const Duration(milliseconds: 400));
-    await shot('daira_feed');
+    await shot('daira_shell');
 
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 100));
@@ -162,5 +211,46 @@ void main() {
     await t.tap(find.byIcon(Icons.chat_bubble_outline_rounded).first);
     await t.pumpAndSettle();
     await shot('daira_comments');
+
+    // شيت قديم من التطبيق (شيت المشاركة الأصلي) للمقارنة
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(RepaintBoundary(
+      key: const ValueKey('shot'),
+      child: app(const DairaTab(debugFeed: []), fakeState()),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    final ctx = t.element(find.byType(DairaTab));
+    showShareSheet(ctx, kind: 'group', id: 1, name: 'مجموعة الباكوريا');
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 120));
+    }
+    await shot('sheet_old');
+
+    // نفس المقارنة في الوضع الفاتح
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(RepaintBoundary(
+      key: const ValueKey('shot'),
+      child: appLight(const DairaTab(debugFeed: []), fakeState()),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    final ctxL = t.element(find.byType(DairaTab));
+    showShareSheet(ctxL, kind: 'group', id: 1, name: 'مجموعة الباكوريا');
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 120));
+    }
+    await shot('sheet_old_light');
+
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pumpWidget(RepaintBoundary(
+      key: const ValueKey('shot'),
+      child: appLight(DairaTab(debugFeed: feed), fakeState()),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byIcon(Icons.share_outlined).first);
+    await t.pumpAndSettle();
+    await shot('sheet_new_light');
   });
 }

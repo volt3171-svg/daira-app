@@ -152,6 +152,15 @@ const kBgDark = Color(0xFF0E1119);
 const kBgSteps = [Color(0xFFF7F4EC), Color(0xFF0E1119), Color(0xFF06080D)];
 const kCardSteps = [Color(0xFFFFFFFF), Color(0xFF1B2030), Color(0xFF12151E)];
 
+/// لون سطح الشيت زي ما شيتات التطبيق بترسمه فعلًا (مقاس بالبكسل من الشيتات
+/// القديمة: ٦٨٥ في الغامق و٢٤٧٢٤٤٢٣٦ في الفاتح). الشيتات القديمة بتترسم
+/// زجاج شفاف فوق الخلفية، فده اللون النهائي اللي بيوصل للعين.
+const kSheetSurfaceDark = Color(0xFF06080D);
+const kSheetSurfaceLight = Color(0xFFF7F4EC);
+
+Color sheetSurfaceOf(BuildContext c) =>
+    Theme.of(c).brightness == Brightness.dark ? kSheetSurfaceDark : kSheetSurfaceLight;
+
 /// لون الكروت في الثيم الحالي.
 Color cardColorOf(BuildContext c) => gGlass.value
     ? Colors.white.withValues(alpha: GlassStyle.fill)

@@ -19,10 +19,8 @@ Future<T?> _flatSheet<T>(
   required WidgetBuilder builder,
   bool scrollControlled = false,
 }) {
-  final t = Theme.of(context);
-  final base = t.brightness == Brightness.dark
-      ? const Color(0xFF151A24)
-      : const Color(0xFFF7F4EC);
+  // نفس لون سطح الشيتات بتاع التطبيق من الثيم، من غير أي لون مكتوب هنا.
+  final base = sheetSurfaceOf(context);
   return showGlassSheet<T>(
     context: context,
     isScrollControlled: scrollControlled,
