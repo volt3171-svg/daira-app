@@ -10,6 +10,7 @@ import '../strings.dart';
 import '../widgets.dart';
 import 'post_sheets.dart';
 import 'open_profile.dart';
+import 'post_action_menu.dart';
 import 'profile_home.dart' show kProfGold;
 
 /// تبويب «دايرتي»: فيد بوستاتك وبوستات الناس اللي في دايرتك — نشر، لايك،
@@ -312,40 +313,27 @@ class _PostCardState extends State<PostCard> {
     return me.isNotEmpty && me == author;
   }
 
-  Widget _postMenu(AppState s, ThemeData t) => PopupMenuButton<String>(
-    tooltip: s.t('more_word'),
-    icon: Icon(Icons.more_horiz_rounded, color: t.hintColor),
-    padding: EdgeInsets.zero,
-    itemBuilder: (_) => [
-      PopupMenuItem(
-        value: 'edit',
-        child: Row(
-          children: [
-            Icon(Icons.edit_outlined, size: 18, color: t.hintColor),
-            const SizedBox(width: 10),
-            Text(s.t('edit_word')),
-          ],
-        ),
-      ),
-      PopupMenuItem(
-        value: 'delete',
-        child: Row(
-          children: [
-            const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFE0574C)),
-            const SizedBox(width: 10),
-            Text(s.t('delete_word'), style: const TextStyle(color: Color(0xFFE0574C))),
-          ],
-        ),
-      ),
-    ],
-    onSelected: (v) async {
-      if (v == 'edit') {
-        final ok = await showPostCompose(context, post: p);
-        if (ok == true) widget.onChanged?.call();
-        return;
-      }
-      await _confirmDelete(s);
-    },
+  Widget _postMenu(AppState s, ThemeData t) => Builder(
+    builder: (btnCtx) => IconButton(
+      tooltip: s.t('more_word'),
+      padding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(Icons.more_horiz_rounded, color: t.hintColor),
+      onPressed: () async {
+        final rb = btnCtx.findRenderObject();
+        final rect = rb is RenderBox && rb.hasSize
+            ? rb.localToGlobal(Offset.zero) & rb.size
+            : Rect.zero;
+        final v = await showPostActionMenu(context, anchor: rect);
+        if (!mounted || v == null) return;
+        if (v == 'edit') {
+          final ok = await showPostCompose(context, post: p);
+          if (ok == true) widget.onChanged?.call();
+          return;
+        }
+        await _confirmDelete(s);
+      },
+    ),
   );
 
   Future<void> _confirmDelete(AppState s) async {

@@ -68,7 +68,8 @@ void main() {
       });
     }
 
-    Future<void> pumpApp() async {
+    Future<void> pumpApp({Brightness brightness = Brightness.dark, Size size = const Size(411, 892)}) async {
+      t.view.physicalSize = Size(size.width * 2, size.height * 2);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(milliseconds: 60));
       await t.pumpWidget(RepaintBoundary(
@@ -77,7 +78,7 @@ void main() {
           value: fakeState(),
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: harnessTheme(),
+            theme: harnessTheme(brightness: brightness),
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar'), Locale('en')],
             localizationsDelegates: const [
@@ -86,7 +87,7 @@ void main() {
               GlobalCupertinoLocalizations.delegate,
             ],
             home: Scaffold(
-              backgroundColor: const Color(0xFF0B0E13),
+              backgroundColor: brightness == Brightness.dark ? const Color(0xFF0B0E13) : const Color(0xFFF2EDE2),
               body: DairaTab(debugFeed: feed),
             ),
           ),
@@ -105,6 +106,18 @@ void main() {
     await t.tap(find.text('تعديل').last);
     await t.pumpAndSettle();
     await shot('post_edit_sheet');
+
+    // نفس القائمة في الفاتح وعلى ٣٦٠px
+    await pumpApp(brightness: Brightness.light);
+    await t.tap(find.byIcon(Icons.more_horiz_rounded).first);
+    await t.pumpAndSettle();
+    await shot('post_menu_light');
+
+    await pumpApp(size: const Size(360, 740));
+    await t.tap(find.byIcon(Icons.more_horiz_rounded).first);
+    await t.pumpAndSettle();
+    await shot('post_menu_360');
+    t.view.physicalSize = const Size(822, 1784);
 
     // تأكيد المسح
     await pumpApp();
