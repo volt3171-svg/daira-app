@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -31,20 +33,22 @@ Future<T?> _flatSheet<T>(
 /// لو اتبعت له post، بيفتح في وضع التعديل: نفس النص والصور الحالية،
 /// وزرار الحفظ بيحدّث نفس البوست بدل ما يعمل واحد جديد.
 Future<bool?> showPostCompose(BuildContext context, {Map<String, dynamic>? post}) =>
-    _flatSheet<bool>(
-      context,
-      scrollControlled: true,
-      builder: (ctx) => _ComposeSheet(post: post),
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ComposePostScreen(post: post),
+      ),
     );
 
-class _ComposeSheet extends StatefulWidget {
-  const _ComposeSheet({this.post});
+/// كتابة البوست شاشة كاملة (مش شيت): رجوع في الهيدر، الكيبورد بيفتح على طول،
+/// وزرار النشر ظاهر فوق الكيبورد.
+class ComposePostScreen extends StatefulWidget {
+  const ComposePostScreen({super.key, this.post});
   final Map<String, dynamic>? post;
   @override
-  State<_ComposeSheet> createState() => _ComposeSheetState();
+  State<ComposePostScreen> createState() => _ComposePostScreenState();
 }
 
-class _ComposeSheetState extends State<_ComposeSheet> {
+class _ComposePostScreenState extends State<ComposePostScreen> {
   final text = TextEditingController();
   final images = <XFile>[];
 
@@ -108,110 +112,146 @@ class _ComposeSheetState extends State<_ComposeSheet> {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     final canPost = text.text.trim().isNotEmpty || totalImages > 0;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SafeArea(
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.pop(context, false),
+        ),
+        title: Text(
+          editing ? s.t('edit_word') : s.t('post_new'),
+          style: TextStyle(
+            fontFamily: kAppFont,
+            fontFamilyFallback: kAppFallback,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: t.colorScheme.onSurface,
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 14),
+            child: FilledButton(
+              onPressed: !canPost || sending ? null : _publish,
+              style: FilledButton.styleFrom(
+                backgroundColor: kProfGold,
+                foregroundColor: const Color(0xFF14171F),
+                disabledBackgroundColor: kProfGold.withValues(alpha: .3),
+                minimumSize: const Size(84, 38),
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+              ),
+              child: sending
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: DairaLoader(size: 18, color: Color(0xFF14171F)),
+                    )
+                  : Text(
+                      editing ? s.t('save') : s.t('publish'),
+                      style: const TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Text(
-                    editing ? s.t('edit_word') : s.t('post_new'),
-                    style: TextStyle(
-                      fontFamily: kAppFont,
-                      fontFamilyFallback: kAppFallback,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: t.colorScheme.onSurface,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    icon: Icon(Icons.close_rounded, color: t.hintColor),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              TextField(
-                controller: text,
-                autofocus: true,
-                minLines: 3,
-                maxLines: 8,
-                textInputAction: TextInputAction.newline,
-                onChanged: (_) => setState(() {}),
-                style: TextStyle(
-                  fontFamily: kAppFont,
-                  fontFamilyFallback: kAppFallback,
-                  fontSize: 14.5,
-                  height: 1.6,
-                  color: t.colorScheme.onSurface,
-                ),
-                decoration: InputDecoration(
-                  hintText: s.t('post_placeholder'),
-                  border: InputBorder.none,
-                  hintStyle: TextStyle(
-                    fontFamily: kAppFont,
-                    fontFamilyFallback: kAppFallback,
-                    fontSize: 14.5,
-                    color: t.hintColor,
-                  ),
-                ),
-              ),
-              if (totalImages > 0) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 86,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: totalImages,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, idx) {
-                      // الأول الصور الجديدة من الجهاز، بعدها صور البوست الأصلية.
-                      final isNew = idx < images.length;
-                      final i = isNew ? idx : idx - images.length;
-                      final thumb = isNew
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.file(File(images[i].path), width: 86, height: 86, fit: BoxFit.cover),
-                            )
-                          : ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: SignedImage(bucket: 'posts', path: kept[i], width: 86, height: 86),
-                            );
-                      return Stack(
-                      children: [
-                        thumb,
-                        PositionedDirectional(
-                          top: 2,
-                          start: 2,
-                          child: InkWell(
-                            onTap: () => setState(() {
-                              if (isNew) {
-                                images.removeAt(i);
-                              } else {
-                                kept.removeAt(i);
-                              }
-                            }),
-                            child: Container(
-                              width: 22,
-                              height: 22,
-                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                              child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
-                            ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: text,
+                        autofocus: true,
+                        minLines: 3,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        onChanged: (_) => setState(() {}),
+                        style: TextStyle(
+                          fontFamily: kAppFont,
+                          fontFamilyFallback: kAppFallback,
+                          fontSize: 14.5,
+                          height: 1.6,
+                          color: t.colorScheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: s.t('post_placeholder'),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintStyle: TextStyle(
+                            fontFamily: kAppFont,
+                            fontFamilyFallback: kAppFallback,
+                            fontSize: 14.5,
+                            color: t.hintColor,
                           ),
                         ),
-                      ],
-                      );
-                    },
+                      ),
+      if (totalImages > 0) ...[
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 86,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: totalImages,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, idx) {
+              // الأول الصور الجديدة من الجهاز، بعدها صور البوست الأصلية.
+              final isNew = idx < images.length;
+              final i = isNew ? idx : idx - images.length;
+              final thumb = isNew
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.file(File(images[i].path), width: 86, height: 86, fit: BoxFit.cover),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SignedImage(bucket: 'posts', path: kept[i], width: 86, height: 86),
+                    );
+              return Stack(
+              children: [
+                thumb,
+                PositionedDirectional(
+                  top: 2,
+                  start: 2,
+                  child: InkWell(
+                    onTap: () => setState(() {
+                      if (isNew) {
+                        images.removeAt(i);
+                      } else {
+                        kept.removeAt(i);
+                      }
+                    }),
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                      child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
+              );
+            },
+          ),
+        ),
+      ],
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
+              ),
               Row(
                 children: [
                   InkWell(
@@ -241,20 +281,6 @@ class _ComposeSheetState extends State<_ComposeSheet> {
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: !canPost || sending ? null : _publish,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: kProfGold,
-                      foregroundColor: const Color(0xFF14171F),
-                      disabledBackgroundColor: kProfGold.withValues(alpha: .3),
-                      minimumSize: const Size(96, 42),
-                      padding: const EdgeInsets.symmetric(horizontal: 26),
-                    ),
-                    child: sending
-                        ? const SizedBox(width: 18, height: 18, child: DairaLoader(size: 18, color: Color(0xFF14171F)))
-                        : Text(editing ? s.t('save') : s.t('publish')),
-                  ),
                 ],
               ),
             ],
@@ -264,19 +290,6 @@ class _ComposeSheetState extends State<_ComposeSheet> {
     );
   }
 }
-
-/// شيت التعليقات: بيفتح تحت البوست على جزء من الشاشة (زي فيسبوك) — البوست
-/// بيفضل ظاهر فوقه، ويتسحب لفوق فيكبر. بيرجع عدد التعليقات.
-Future<int?> showPostComments(
-  BuildContext context, {
-  required int postId,
-  List<Map<String, dynamic>>? debugComments,
-}) =>
-    showGlassFitSheet<int>(
-      context: context,
-      maxFraction: .62,
-      builder: (ctx) => _CommentsSheet(postId: postId, debugComments: debugComments),
-    );
 
 /// جسم التعليقات: قائمة التعليقات + مربع الكتابة.
 /// بيستخدم جوه الكارت نفسه (inline) وفي الشيت لو احتجناه.
@@ -309,9 +322,18 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
   final text = TextEditingController();
   bool sending = false;
 
+  /// مربع الكتابة والمفتاح بتاعه: لما الكيبورد يفتح بنزحزح الفيد عشان المربع
+  /// يفضل باين فوق الكيبورد، مش يتخبى تحته ولا يطلع فوق الهيدر.
+  final FocusNode _focus = FocusNode();
+  final GlobalKey _composerKey = GlobalKey();
+  Timer? _revealTimer;
+
   @override
   void initState() {
     super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus) _revealComposerSoon();
+    });
     if (widget.debugComments != null) {
       list = widget.debugComments;
       return;
@@ -321,8 +343,40 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
 
   @override
   void dispose() {
+    _revealTimer?.cancel();
+    _focus.dispose();
     text.dispose();
     super.dispose();
+  }
+
+  /// الكيبورد بيفتح على مراحل، فبنعيد المحاولة كام مرة بعد الفوكس.
+  void _revealComposerSoon() {
+    _revealTimer?.cancel();
+    var ticks = 0;
+    _revealTimer = Timer.periodic(const Duration(milliseconds: 120), (t) {
+      _revealComposer();
+      if (++ticks >= 5) t.cancel();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revealComposer());
+  }
+
+  void _revealComposer() {
+    if (!mounted || !widget.inline) return;
+    final ctx = _composerKey.currentContext;
+    if (ctx == null) return;
+    final box = ctx.findRenderObject();
+    final scrollable = Scrollable.maybeOf(context);
+    if (box is! RenderBox || !box.hasSize || scrollable == null) return;
+    final vp = RenderAbstractViewport.of(box);
+    final pos = scrollable.position;
+    if (!pos.hasContentDimensions) return;
+    // مكان المربع لو آخر حاجة في الشاشة، وبعدين نرفعه فوق الشريط العايم.
+    final atBottom = vp.getOffsetToReveal(box, 1).offset;
+    final lift = GlassTabBar.totalHeight + 10;
+    final target = (atBottom - lift).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    if ((pos.pixels - target).abs() < 2) return;
+    pos.animateTo(target,
+        duration: const Duration(milliseconds: 180), curve: Curves.easeOutCubic);
   }
 
   Future<void> _load() async {
@@ -486,6 +540,8 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
         children: [
           Expanded(
             child: TextField(
+              key: _composerKey,
+              focusNode: _focus,
               controller: text,
               minLines: 1,
               maxLines: 4,
@@ -566,47 +622,6 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
   }
 }
 
-class _CommentsSheet extends StatelessWidget {
-  const _CommentsSheet({required this.postId, this.debugComments});
-  final int postId;
-  final List<Map<String, dynamic>>? debugComments;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<AppState>();
-    final t = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
-          child: Row(
-            children: [
-              Text(
-                s.t('comments_title'),
-                style: TextStyle(
-                  fontFamily: kAppFont,
-                  fontFamilyFallback: kAppFallback,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: t.colorScheme.onSurface,
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close_rounded, color: t.hintColor),
-              ),
-            ],
-          ),
-        ),
-        Flexible(
-          child: PostCommentsBody(postId: postId, debugComments: debugComments),
-        ),
-      ],
-    );
-  }
-}
 
 /// شيت الشير: بيفتح تحت البوست زي التعليقات، والخيارات في صف أفقي زي فيسبوك.
 /// بيرجع true لو البوست اتشير.
