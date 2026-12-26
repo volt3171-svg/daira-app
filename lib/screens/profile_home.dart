@@ -15,6 +15,7 @@ import 'people.dart';
 import 'invite.dart';
 import 'profile.dart';
 import 'settings_v2.dart';
+import 'daira_tab.dart' show PostCard;
 
 // ألوان شاشة «حسابي» من التصميم المعتمد.
 const Color kProfBg = Color(0xFF131722);
@@ -105,8 +106,26 @@ class _RingsPainter extends CustomPainter {
 /// شاشة حسابي بالتصميم الاجتماعي: هيدر متدرّج، صورة طالعة فوقه، أرقام،
 /// ٣ أزرار، تابات، وكارت المحتوى.
 class ProfileHome extends StatefulWidget {
-  const ProfileHome({super.key, this.push});
+  const ProfileHome({
+    super.key,
+    this.push,
+    this.userId,
+    this.debugUser,
+    this.debugStats,
+    this.debugPosts,
+  });
+
+  /// بيانات جاهزة للرندر في الاختبارات بس.
+  final Map<String, dynamic>? debugUser;
+  final Map<String, dynamic>? debugStats;
+  final List<Map<String, dynamic>>? debugPosts;
+
+  /// لما يبقى فيه userId، الشاشة بتعرض بروفايل شخص تاني بنفس شكل «حسابي»
+  /// بالظبط، بس من غير الجير وأزرار تعديل/مشاركة/دعوة.
+  final String? userId;
   final PushService? push;
+
+  bool get isVisitor => userId != null;
 
   @override
   State<ProfileHome> createState() => _ProfileHomeState();
@@ -117,10 +136,72 @@ class _ProfileHomeState extends State<ProfileHome> {
   int? mins;
   int? matches;
 
+  /// بروفايل شخص تاني (نسخة الزائر) وأرقامه وبوستاته.
+  Map<String, dynamic>? other;
+  Map<String, dynamic> stats = const {};
+  List<Map<String, dynamic>>? posts;
+
+  bool get visitor => widget.userId != null;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.debugUser != null) {
+      other = widget.debugUser;
+      stats = widget.debugStats ?? const {};
+      posts = widget.debugPosts;
+      mins = (stats['minutes'] as num?)?.toInt() ?? 0;
+      matches = (stats['matches'] as num?)?.toInt() ?? 0;
+      return;
+    }
+    if (widget.debugPosts != null) {
+      posts = widget.debugPosts;
+      _load();
+      return;
+    }
+    if (visitor) {
+      _loadVisitor();
+    } else {
+      _load();
+      _loadPosts();
+    }
+  }
+
+  Future<void> _loadPosts() async {
+    final s = context.read<AppState>();
+    final id = '${s.me?['id'] ?? ''}';
+    if (id.isEmpty) return;
+    final r = await s.api.userPosts(id);
+    if (mounted) setState(() => posts = r);
+  }
+
+  Future<void> _loadVisitor() async {
+    final s = context.read<AppState>();
+    final id = widget.userId!;
+    try {
+      final card = await s.api.userCard(id);
+      final c = await s.api.userCounts(id);
+      final st = await s.api.profileStats(id);
+      final ps = await s.api.userPosts(id);
+      if (!mounted) return;
+      setState(() {
+        other = {
+          ...card,
+          if (c['friends'] != null) 'friends_count': c['friends'],
+          if (c['days'] != null) 'days': c['days'],
+        };
+        stats = st;
+        posts = ps;
+        mins = (st['minutes'] as num?)?.toInt() ?? 0;
+        matches = (st['matches'] as num?)?.toInt() ?? 0;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        other ??= {'id': id, 'name': ''};
+        posts ??= const [];
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -161,7 +242,35 @@ class _ProfileHomeState extends State<ProfileHome> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final me = s.me!;
+    if (visitor && other == null) {
+      return Scaffold(
+        backgroundColor: kProfBg,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              const Center(child: BlockWait(size: 56)),
+              PositionedDirectional(
+                top: 12,
+                start: 16,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => Navigator.pop(context),
+                  child: _glass(
+                    radius: 22,
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.arrow_forward_rounded, size: 22, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final me = visitor ? (other ?? const <String, dynamic>{}) : s.me!;
     final pad = MediaQuery.of(context).padding;
     final topInset = pad.top;
     final bottomInset = pad.bottom;
@@ -232,7 +341,8 @@ class _ProfileHomeState extends State<ProfileHome> {
                             child: Row(
                               children: [
                                 Text(
-                                  T('profile'),
+                                  // «حسابي» لصاحب الحساب، وللزائر «البروفايل».
+                                  visitor ? T('the_profile') : T('profile'),
                                   style: const TextStyle(
                                     fontFamily: kAppFont,
                                     fontFamilyFallback: kAppFallback,
@@ -243,27 +353,46 @@ class _ProfileHomeState extends State<ProfileHome> {
                                   ),
                                 ),
                                 const Spacer(),
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(22),
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => SettingsV2(push: widget.push),
+                                // الزائر: زرار رجوع مكان الجير. صاحب الحساب: الجير.
+                                if (visitor)
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => Navigator.pop(context),
+                                    child: _glass(
+                                      radius: 22,
+                                      child: const SizedBox(
+                                        width: 44,
+                                        height: 44,
+                                        child: Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 22,
+                                          color: Colors.white,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  child: _glass(
-                                    radius: 22,
-                                    child: const SizedBox(
-                                      width: 44,
-                                      height: 44,
-                                      child: Icon(
-                                        Icons.settings_outlined,
-                                        size: 22,
-                                        color: Colors.white,
+                                  )
+                                else
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => SettingsV2(push: widget.push),
+                                      ),
+                                    ),
+                                    child: _glass(
+                                      radius: 22,
+                                      child: const SizedBox(
+                                        width: 44,
+                                        height: 44,
+                                        child: Icon(
+                                          Icons.settings_outlined,
+                                          size: 22,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -307,7 +436,13 @@ class _ProfileHomeState extends State<ProfileHome> {
                             left: 16,
                             right: 16 + 104 + 12,
                             height: 52,
-                            child: Column(
+                            // الاسم + اليوزرنيم ممكن يزيدوا ١ بكسل مع البادج،
+                            // فالـOverflowBox بيسيبهم ياخدوا ارتفاعهم الطبيعي
+                            // من غير قص ومن غير ما تحرّك باقي الشاشة.
+                            child: OverflowBox(
+                              alignment: Alignment.bottomCenter,
+                              maxHeight: 64,
+                              child: Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -325,6 +460,7 @@ class _ProfileHomeState extends State<ProfileHome> {
                                 const SizedBox(height: 4),
                                 _username(context, s, me),
                               ],
+                            ),
                             ),
                           ),
                         ],
@@ -365,15 +501,33 @@ class _ProfileHomeState extends State<ProfileHome> {
                       ),
                     const SizedBox(height: 16),
                     _stats(context, me),
-                    const SizedBox(height: 16),
-                    _buttons(context, s),
+                    if (!visitor) ...[
+                      const SizedBox(height: 16),
+                      _buttons(context, s),
+                    ],
                     const SizedBox(height: 16),
                     _tabs(context, s),
                     const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: SizedBox(height: cardH, child: _content(s)),
-                    ),
+                    if (tab == 0 && (posts?.isNotEmpty ?? false))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            for (final p in posts!) ...[
+                              PostCard(
+                                post: p,
+                                onChanged: visitor ? _loadVisitor : _loadPosts,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                          ],
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: SizedBox(height: cardH, child: _content(s)),
+                      ),
                     SizedBox(height: bottomInset + 16),
                   ],
                 ),
@@ -390,9 +544,11 @@ class _ProfileHomeState extends State<ProfileHome> {
     final has = u.isNotEmpty;
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () async {
-        if (await showUsernameDialog(c)) s.refreshMe();
-      },
+      onTap: visitor
+          ? null
+          : () async {
+              if (await showUsernameDialog(c)) s.refreshMe();
+            },
       child: Text(
         has ? '@$u' : s.t('set_username'),
         textDirection: has ? TextDirection.ltr : null,
@@ -424,9 +580,11 @@ class _ProfileHomeState extends State<ProfileHome> {
   }
 
   Widget _stats(BuildContext c, Map<String, dynamic> me) {
-    final pts = (me['points'] as num?)?.toInt() ?? 0;
+    final pts = (me['points'] as num?)?.toInt() ??
+        (stats['points'] as num?)?.toInt() ??
+        0;
     final items = <List<Object?>>[
-      [qty(pts), T('point_word'), () => Navigator.push(
+      [qty(pts), T('point_word'), visitor ? null : () => Navigator.push(
         c,
         MaterialPageRoute(builder: (_) => const PointsLogScreen()),
       )],
@@ -625,6 +783,11 @@ class _ProfileHomeState extends State<ProfileHome> {
   }
 
   Widget _content(AppState s) {
+    if (tab == 0 && posts == null) {
+      return _glass(
+        child: const Center(child: BlockWait(size: 48)),
+      );
+    }
     final data = [
       (Icons.add_rounded, s.t('prof_no_posts'), s.t('prof_no_posts_sub')),
       (Icons.sports_soccer_rounded, s.t('prof_no_matches'), s.t('prof_no_matches_sub')),

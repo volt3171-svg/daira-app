@@ -10,8 +10,8 @@ Future<String?> showPostActionMenu(
   BuildContext context, {
   required Rect anchor,
 }) {
-  const w = 176.0;
-  const h = 104.0;
+  const w = 132.0;
+  const h = 84.0;
   return showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
@@ -69,20 +69,20 @@ class _PostMenuCard extends StatelessWidget {
     final ink = t.colorScheme.onSurface;
 
     Widget row(IconData icon, String label, Color color, String value) => InkWell(
-      borderRadius: BorderRadius.circular(13),
+      borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.pop(context, value),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 10),
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
                 fontFamily: kAppFont,
                 fontFamilyFallback: kAppFallback,
-                fontSize: 13.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -94,12 +94,12 @@ class _PostMenuCard extends StatelessWidget {
 
     return Material(
       color: surface,
-      elevation: 6,
+      elevation: 5,
       shadowColor: Colors.black.withValues(alpha: dark ? .38 : .16),
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -108,8 +108,8 @@ class _PostMenuCard extends StatelessWidget {
             Divider(
               height: 1,
               thickness: 1,
-              indent: 13,
-              endIndent: 13,
+              indent: 10,
+              endIndent: 10,
               color: t.dividerColor.withValues(alpha: dark ? .45 : .7),
             ),
             row(Icons.delete_outline_rounded, T('delete_word'), danger, 'delete'),
