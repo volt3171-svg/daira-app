@@ -511,20 +511,8 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
                 _count(s, t, qty(shares)),
+                // سطر «٩ إعجاب · ٠ تعليق» اتشال من وش البوست (طلب المستخدم).
                 const Spacer(),
-                Flexible(
-                  child: Text(
-                    TP('post_likes', {'n': qty(likes)}) + ' · ' + TP('post_comments', {'n': qty(comments)}),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: kAppFont,
-                      fontFamilyFallback: kAppFallback,
-                      fontSize: 11,
-                      color: t.hintColor,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
