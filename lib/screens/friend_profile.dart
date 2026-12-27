@@ -491,8 +491,8 @@ class FriendProfileView extends StatelessWidget {
         child: FilledButton(
           onPressed: blocked ? null : onMessage,
           style: FilledButton.styleFrom(
-            backgroundColor: kBrandBlue,
-            foregroundColor: Colors.white,
+            backgroundColor: kSealGold,
+            foregroundColor: kInk,
             side: BorderSide.none,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

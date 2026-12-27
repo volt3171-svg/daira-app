@@ -1267,7 +1267,7 @@ class VerifiedBadge extends StatelessWidget {
     final k = kind.trim().toLowerCase();
     if (k != 'owner' && k != 'verified') return const SizedBox.shrink();
     // ذهبي للمالك، أزرق للموثّق — نفس اللون في كل الشاشات.
-    final c = k == 'owner' ? kSealGold : kBrandBlue;
+    final c = k == 'owner' ? kSealGold : kSlate;
     return Padding(
       padding: EdgeInsetsDirectional.only(start: pad),
       child: SizedBox(

@@ -5,6 +5,7 @@ import '../widgets.dart';
 import 'chat.dart';
 import 'people.dart';
 import 'profile.dart';
+import 'profile_home.dart';
 import '../glass_theme.dart';
 
 const _chatNotificationKinds = {'message', 'group_message', 'group_mention'};
@@ -154,7 +155,7 @@ Future<bool> openNotification(
     page = const PeopleScreen();
   } else if (kind == 'friend_accepted' &&
       RegExp(r'^[0-9a-f-]{36}$').hasMatch(ref)) {
-    page = UserProfileScreen(userId: ref);
+    page = ProfileHome(userId: ref);
   }
   if (page == null || !navigator.mounted || !stillActive()) return false;
   navigator.push(MaterialPageRoute(builder: (_) => page!));

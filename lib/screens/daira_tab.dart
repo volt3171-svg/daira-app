@@ -31,7 +31,7 @@ const Map<String, IconData> kReactionIcons = {
 };
 
 const Map<String, Color> kReactionColors = {
-  'like': kBrandBlue,
+  'like': kSealGold,
   'love': Color(0xFFE0574C),
   'haha': Color(0xFFE0A63C),
   'wow': Color(0xFFE0A63C),

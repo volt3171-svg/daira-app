@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import 'open_profile.dart';
 import 'join_group.dart';
 import 'create_group.dart';
 import 'chat.dart';
@@ -327,12 +328,7 @@ class _GroupInfoScreenState extends State<GroupInfoScreen> {
                   : null,
               onTap: u['id'] == s.me!['id']
                   ? null
-                  : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => UserProfileScreen(userId: u['id']),
-                      ),
-                    ),
+                  : () => openUserProfile(context, u['id']),
               trailing: admin && u['id'] != s.me!['id']
                   ? IconButton(
                       icon: const Icon(

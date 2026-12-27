@@ -844,12 +844,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         title: InkWell(
           onTap: () => isGroup
               ? _openGroupInfo()
-              : Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => UserProfileScreen(userId: c['other_id']),
-                  ),
-                ),
+              : openUserProfile(context, c['other_id']),
           child: Row(
             children: [
               Hero(

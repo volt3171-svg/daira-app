@@ -8,8 +8,10 @@ import '../api.dart';
 import '../glass_theme.dart';
 import '../maps_link.dart';
 import '../push.dart';
+import '../share_sheet.dart';
 import '../strings.dart';
 import '../widgets.dart';
+import 'chat.dart';
 import 'image_viewer.dart';
 import 'open_profile.dart';
 import 'people.dart';
@@ -484,6 +486,9 @@ class _ProfileHomeState extends State<ProfileHome> {
                     if (!visitor) ...[
                       const SizedBox(height: 16),
                       _buttons(context, s),
+                    ] else ...[
+                      const SizedBox(height: 16),
+                      _visitorButtons(context, s),
                     ],
                     const SizedBox(height: 16),
                     _tabs(context, s),
@@ -557,6 +562,71 @@ class _ProfileHomeState extends State<ProfileHome> {
     );
     if (onTap == null) return row;
     return InkWell(borderRadius: BorderRadius.circular(8), onTap: onTap, child: row);
+  }
+
+  /// بروفايل حد مش صديق: نفس هوية الشاشة — رسالة (كريمي) + مشاركة (زجاج).
+  /// مفيش أزرق خالص، ومفيش تعديل/دعوة/جير.
+  Widget _visitorButtons(BuildContext c, AppState s) {
+    final id = widget.userId ?? '';
+    final name = '${other?['name'] ?? ''}'.trim();
+    Widget solid(IconData i, String label, VoidCallback tap) => SizedBox(
+      height: 48,
+      child: Material(
+        color: kProfCream,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: tap,
+          child: Center(child: _btnBody(i, label, kProfBg)),
+        ),
+      ),
+    );
+    Widget ghost(IconData i, String label, VoidCallback tap) => SizedBox(
+      height: 48,
+      child: _glass(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: tap,
+          child: Center(child: _btnBody(i, label, kProfCream)),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: solid(Icons.chat_bubble_outline_rounded, T('fp_message'), () async {
+              try {
+                final cid = await s.api.startDm(id);
+                if (!mounted) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChatScreen(
+                      conv: {
+                        'id': cid,
+                        'other_id': id,
+                        'name': name,
+                        'photo': other?['photo'],
+                      },
+                    ),
+                  ),
+                );
+              } catch (_) {
+                if (mounted) toast(context, T('error_generic'), kind: ToastKind.error);
+              }
+            }),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ghost(Icons.ios_share_rounded, T('share'), () {
+              showShareSheet(context, kind: 'profile', id: id, name: name);
+            }),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buttons(BuildContext c, AppState s) {

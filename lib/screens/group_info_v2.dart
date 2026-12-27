@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import 'open_profile.dart';
 import '../share_sheet.dart';
 import '../glass_theme.dart';
 import '../ink_switch.dart';
@@ -593,12 +594,7 @@ class _GroupInfoV2State extends State<GroupInfoV2> {
                   : null,
               onTap: u['id'] == s.me?['id']
                   ? null
-                  : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => UserProfileScreen(userId: '${u['id']}'),
-                      ),
-                    ),
+                  : () => openUserProfile(context, u['id']),
             ),
           ),
           const Divider(height: 26),
