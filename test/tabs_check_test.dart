@@ -22,7 +22,7 @@ Map<String, dynamic> _place(String n, String city) => {
 
 class _FakeApi extends Api {
   @override
-  Future<Map<String, dynamic>> homeSummary() async => {
+  Future<Map<String, dynamic>> homeSummary({bool force = false}) async => {
         'study_today': 0,
         'now': {'studying': 0, 'playing': 0, 'people': const []},
       };

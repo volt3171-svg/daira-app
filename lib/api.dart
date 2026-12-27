@@ -466,7 +466,21 @@ class Api {
 
 
 
-  Future<Map<String, dynamic>> homeSummary() async => Map<String, dynamic>.from((await rpc('home_summary')) as Map);
+  /// كاش ٦٠ ثانية لملخص الرئيسية: الشاشة بتتفتح كتير، والاستعلام أغلى واحد.
+  Map<String, dynamic>? _homeCache;
+  DateTime? _homeCacheAt;
+
+  Future<Map<String, dynamic>> homeSummary({bool force = false}) async {
+    final now = DateTime.now();
+    final at = _homeCacheAt;
+    if (!force && _homeCache != null && at != null && now.difference(at) < const Duration(seconds: 60)) {
+      return _homeCache!;
+    }
+    final v = Map<String, dynamic>.from((await rpc('home_summary')) as Map);
+    _homeCache = v;
+    _homeCacheAt = now;
+    return v;
+  }
 
   Future<List<Map<String, dynamic>>> events({String type = '', String area = '', String q = '', bool includePast = false}) async {
     final r = await rpc('list_events', {'p_type': type.isEmpty ? null : type, 'p_area': area.isEmpty ? null : area, 'p_q': q, 'p_include_past': includePast}) as List;

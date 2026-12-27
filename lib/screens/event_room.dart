@@ -39,7 +39,7 @@ class _EventRoomScreenState extends State<EventRoomScreen>
     super.initState();
     _loadChat();
     if (widget.isTournament) _loadBracket();
-    _timer = Timer.periodic(const Duration(seconds: 6), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
       if (!mounted) return;
       _loadChat();
       if (widget.isTournament) _loadBracket();

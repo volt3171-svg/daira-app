@@ -69,7 +69,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       connecting = false;
       _events = r.createListener()..on<DataReceivedEvent>(_onData);
       _loadDetail(first: true);
-      _poll = Timer.periodic(const Duration(seconds: 6), (_) => _loadDetail());
+      _poll = Timer.periodic(const Duration(seconds: 15), (_) => _loadDetail());
     } else {
       _start();
     }
@@ -175,7 +175,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       RoomSession.keep(r, widget.roomId, widget.title);
       setState(() { room = r; connecting = false; });
       await _loadDetail(first: true);
-      _poll = Timer.periodic(const Duration(seconds: 6), (_) => _loadDetail());
+      _poll = Timer.periodic(const Duration(seconds: 15), (_) => _loadDetail());
     } catch (ex) {
       if (!mounted) return;
       setState(() { connecting = false; err = s.err(ex); });

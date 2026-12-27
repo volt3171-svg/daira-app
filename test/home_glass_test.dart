@@ -12,7 +12,7 @@ import '_harness.dart';
 
 class _FakeApi extends Api {
   @override
-  Future<Map<String, dynamic>> homeSummary() async => {
+  Future<Map<String, dynamic>> homeSummary({bool force = false}) async => {
         'study_today': 95,
         'now': {
           'studying': 12,
