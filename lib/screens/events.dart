@@ -4,7 +4,6 @@ import '../api.dart';
 import '../widgets.dart';
 import '../share_sheet.dart';
 import 'event_room.dart';
-import 'spots.dart';
 import '../strings.dart';
 
 String _dt(dynamic iso) {
@@ -47,7 +46,6 @@ class _EventsTabState extends State<EventsTab> {
       extendBody: true,
       bottomNavigationBar: floatingTabBar(context),
       appBar: AppBar(title: Text(s.t('events')), actions: [
-        IconButton(tooltip: s.t('study_spots'), icon: const Icon(Icons.menu_book_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudySpotsScreen()))),
         IconButton(tooltip: s.t('my_events'), icon: const Icon(Icons.event_available_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyEventsScreen()))),
       ]),
       body: Column(children: [

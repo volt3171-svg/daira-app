@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
 import '../strings.dart';
-import 'spots.dart';
 import 'study.dart';
 import 'challenges.dart';
 import 'ai.dart';
@@ -20,7 +19,6 @@ class StudyTab extends StatefulWidget {
 
 class _StudyTabState extends State<StudyTab> {
   Map<String, dynamic>? running;
-  List<Map<String, dynamic>>? spots;
   int today = 0, week = 0, sessions = 0;
   Map<String, dynamic>? rank;
   bool busy = false;
@@ -38,7 +36,6 @@ class _StudyTabState extends State<StudyTab> {
     try {
       final st = await s.api.studyStats();
       final r = st['running'] as Map?;
-      final sp = await s.api.spots();
       Map<String, dynamic>? rk;
       try { rk = await s.api.studyLeaderboard('all'); } catch (_) {}
       final now = DateTime.now();
@@ -54,12 +51,11 @@ class _StudyTabState extends State<StudyTab> {
         today = (st['today_minutes'] as num?)?.toInt() ?? 0;
         week = (st['week_minutes'] as num?)?.toInt() ?? 0;
         sessions = n;
-        spots = sp;
         rank = rk;
       });
       if (running != null) _startTick(); else tick?.cancel();
     } catch (_) {
-      if (mounted) setState(() => spots ??= []);
+      if (mounted) setState(() {});
     }
   }
 
@@ -97,16 +93,13 @@ class _StudyTabState extends State<StudyTab> {
     todayMinutes: today,
     weekMinutes: week,
     sessionsToday: sessions,
-    spots: spots,
     busy: busy,
     onToggle: _toggle,
     onRefresh: load,
     onHistory: () => _go(const StudyTimerScreen()),
     onChallenges: () => _go(const ChallengesScreen()),
-    onSpots: () => _go(const StudySpotsScreen()),
     onAssistant: () => _go(const AiScreen()),
     onRooms: () => _go(const StudyRoomsScreen()),
-    onOpenSpot: (p) => _go(SpotScreen(id: (p['id'] as num).toInt())),
     rank: rank,
   );
 }
@@ -118,21 +111,18 @@ class StudyView extends StatelessWidget {
   final int todayMinutes;
   final int weekMinutes;
   final int sessionsToday;
-  final List<Map<String, dynamic>>? spots;
   final bool busy;
   final VoidCallback onToggle;
   final VoidCallback onRefresh;
   final VoidCallback onHistory;
   final VoidCallback onChallenges;
-  final VoidCallback onSpots;
   final VoidCallback onAssistant;
   final VoidCallback onRooms;
-  final ValueChanged<Map<String, dynamic>> onOpenSpot;
   final Map<String, dynamic>? rank;
   const StudyView({super.key, required this.running, required this.elapsed, required this.todayMinutes,
-    required this.weekMinutes, required this.sessionsToday, required this.spots, required this.busy,
+    required this.weekMinutes, required this.sessionsToday, required this.busy,
     required this.onToggle, required this.onRefresh, required this.onHistory, required this.onChallenges,
-    required this.onSpots, required this.onAssistant, required this.onOpenSpot, required this.onRooms, this.rank});
+    required this.onAssistant, required this.onRooms, this.rank});
 
   String get _clock {
     final h = elapsed ~/ 3600, m = (elapsed % 3600) ~/ 60, sec = elapsed % 60;
@@ -155,11 +145,9 @@ class StudyView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
-    final list = spots;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(backgroundColor: Colors.transparent, title: Text(s.t('study')), actions: [
-        IconButton(tooltip: s.t('study_spots'), icon: const Icon(Icons.place_outlined), onPressed: onSpots),
         IconButton(tooltip: s.t('challenges'), icon: const Icon(Icons.emoji_events_outlined), onPressed: onChallenges),
       ]),
       body: RefreshIndicator(onRefresh: () async => onRefresh(), child: ListView(
@@ -182,20 +170,6 @@ class StudyView extends StatelessWidget {
             ])),
             Icon(Icons.chevron_left_rounded, color: accentOn(context)),
           ]))),
-        const SizedBox(height: 20),
-        Row(children: [
-          Text(s.t('study_spots'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-          const Spacer(),
-          InkWell(onTap: onSpots, child: Row(children: [
-            Text(s.t('all'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: accentOn(context))),
-            Icon(Icons.chevron_left_rounded, size: 18, color: accentOn(context)),
-          ])),
-        ]),
-        const SizedBox(height: 10),
-        if (list == null) const Padding(padding: EdgeInsets.symmetric(vertical: 26), child: Center(child: DairaLoader(size: 44)))
-        else if (list.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Center(child: Text(s.t('no_spots'), style: TextStyle(color: t.hintColor))))
-        else for (final p in list.take(6)) Padding(padding: const EdgeInsets.only(bottom: 10), child: _spotCard(context, s, p)),
       ])),
     );
   }
@@ -277,38 +251,6 @@ class StudyView extends StatelessWidget {
     ));
   }
 
-  Widget _spotCard(BuildContext context, AppState s, Map<String, dynamic> p) {
-    final t = Theme.of(context);
-    return Card(child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 10, 12), child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${p['name']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 2),
-        Text('${p['area'] ?? ''}${(p['city'] ?? '') != '' ? ' · ${p['city']}' : ''}',
-          style: TextStyle(fontSize: 12, color: t.hintColor), maxLines: 1, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 6),
-        Row(children: [
-          if (p['wifi'] == true) _tag(s.t('f_wifi'), Icons.wifi_rounded, accentNow),
-          if (p['power'] == true) _tag(s.t('f_power'), Icons.power_rounded, kPrimary),
-          if (p['noise'] == 'quiet') _tag(s.t('f_quiet'), Icons.volume_off_rounded, kPink),
-        ]),
-      ])),
-      const SizedBox(width: 8),
-      TextButton(onPressed: () => onOpenSpot(p),
-        style: TextButton.styleFrom(backgroundColor: accentOn(context).withValues(alpha: 0.16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
-        child: Text(s.t('study_open'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accentOn(context)))),
-    ])));
-  }
-
-  Widget _tag(String label, IconData icon, Color c) => Container(
-    margin: const EdgeInsets.only(left: 6),
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(color: c.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 11, color: c), const SizedBox(width: 3),
-      Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: c)),
-    ]));
 }
 
 /// دايرا التايمر: قوس نعناعي بيتحرك مع الوقت ونقطة في آخره.

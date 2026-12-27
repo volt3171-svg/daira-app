@@ -10,7 +10,6 @@ import '../widgets.dart';
 import 'chat.dart';
 import 'events.dart';
 import 'groups.dart';
-import 'spots.dart';
 
 /// بحث واحد في كل حاجة التطبيق بيدوّر عليها فعلاً:
 /// المحادثات (عندنا محليًا)، الناس، المجموعات، الفعاليات، وأماكن المذاكرة.
@@ -33,7 +32,6 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
   List<Map<String, dynamic>> people = [];
   List<Map<String, dynamic>> groups = [];
   List<Map<String, dynamic>> events = [];
-  List<Map<String, dynamic>> spots = [];
   List<dynamic> chats = [];
 
   @override
@@ -54,7 +52,7 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
     _t?.cancel();
     setState(() => _term = v.trim());
     if (v.trim().isEmpty) {
-      setState(() { people = []; groups = []; events = []; spots = []; chats = []; _busy = false; });
+      setState(() { people = []; groups = []; events = []; chats = []; _busy = false; });
       return;
     }
     _t = Timer(const Duration(milliseconds: 320), () => _run(v.trim()));
@@ -73,12 +71,10 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
     List<Map<String, dynamic>> p = [];
     List<Map<String, dynamic>> g = [];
     List<Map<String, dynamic>> e = [];
-    List<Map<String, dynamic>> sp = [];
     await Future.wait([
       s.api.searchPeople(q).then((r) => p = r).catchError((_) => p = []),
       s.api.listGroups(q: q).then((r) => g = r).catchError((_) => g = []),
       s.api.events(q: q).then((r) => e = r).catchError((_) => e = []),
-      s.api.spots(q: q).then((r) => sp = r).catchError((_) => sp = []),
     ]);
     if (!mounted || _term != q) return;
     setState(() {
@@ -86,7 +82,6 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
       people = p;
       groups = g;
       events = e;
-      spots = sp;
       _busy = false;
     });
   }
@@ -161,7 +156,7 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final s = context.watch<AppState>();
-    final none = !_busy && _term.isNotEmpty && chats.isEmpty && people.isEmpty && groups.isEmpty && events.isEmpty && spots.isEmpty;
+    final none = !_busy && _term.isNotEmpty && chats.isEmpty && people.isEmpty && groups.isEmpty && events.isEmpty;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -260,14 +255,6 @@ class _SearchAllScreenState extends State<SearchAllScreen> {
                           title: '${e['title'] ?? ''}',
                           sub: '${e['area'] ?? ''} ${e['starts_at'] == null ? '' : '· ${_date('${e['starts_at']}')}'}',
                           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventScreen(id: (e['id'] as num).toInt()))),
-                        ),
-                      if (spots.isNotEmpty) _head(s.t('study_spots')),
-                      for (final p in spots)
-                        _tile(
-                          leading: _bubbleIcon(Icons.menu_book_rounded),
-                          title: LField(p, 'name'),
-                          sub: '${p['area'] ?? ''}',
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SpotScreen(id: (p['id'] as num).toInt()))),
                         ),
                     ]),
             ),

@@ -496,10 +496,6 @@ class Api {
   Future<void> studyRoomLeave(int room) async => rpc('study_room_leave', {'p_room': room});
 
 
-  Future<List<Map<String, dynamic>>> spots({String q = '', String? area, bool? wifi, bool? power, String? noise, bool? free}) async {
-    final r = await rpc('list_study_spots', {'p_q': q, 'p_area': area, 'p_wifi': wifi, 'p_power': power, 'p_noise': noise, 'p_free': free}) as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
 
   Future<List<Map<String, dynamic>>> pitches({String q = '', String? city, String? type, int? maxPrice, String? date}) async {
     final r = await rpc('list_pitches', {'p_q': q, 'p_city': city, 'p_type': type, 'p_max_price': maxPrice, 'p_date': date}) as List;
@@ -711,24 +707,9 @@ class Api {
 
   Future<Map<String, dynamic>> challengeDetail(int id) async => Map<String, dynamic>.from((await rpc('study_challenge_detail', {'p_id': id})) as Map);
 
-  Future<List<Map<String, dynamic>>> myFavoriteSpots() async {
-    final r = await rpc('my_favorite_spots') as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
 
-  Future<dynamic> setSpotFavorite(int id, bool on) => rpc('set_spot_favorite', {'p_id': id, 'p_on': on});
 
-  Future<Map<String, dynamic>> spotDetail(int id) async => Map<String, dynamic>.from((await rpc('study_spot_detail', {'p_id': id})) as Map);
 
-  Future<dynamic> rateSpot(int id, int stars, [String comment = '']) => rpc('rate_spot', {'p_id': id, 'p_stars': stars, 'p_comment': comment});
-
-  /// التطبيق فيه منشآت وكافيهات بس: بنسيب النوعين دول ونشيل أي نوع تاني.
-  Future<List<Map<String, dynamic>>> estTypes() async {
-    final r = (await rpc('est_types') as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    final keep = r.where((e) => const {'club', 'cafe'}.contains('${e['key']}')).toList();
-    final out = keep.isNotEmpty ? keep : r.take(2).toList();
-    return out;
-  }
 
   Future<List<Map<String, dynamic>>> estUnits() async {
     final r = await rpc('est_units') as List;
