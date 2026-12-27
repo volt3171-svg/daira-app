@@ -1,4 +1,11 @@
 const _ar = {
+  'status_add': 'أضف حالة',
+  'status_new': 'حالة جديدة',
+  'status_hint': 'اكتب حالتك…',
+  'status_publish': 'انشر الحالة',
+  'status_viewers': 'المشاهدين',
+  'status_no_viewers': 'لسه محدش شاف حالتك',
+  'status_image_ready': 'الصورة جاهزة، دوس انشر',
   'try_again': 'جرب تاني',
   'open_bonus_toast': 'خدت {n} نقطة على أول فتحة النهاردة',
   'study_hour_toast': 'ساعة مذاكرة كاملة، خدت {n} نقطة',
@@ -1144,6 +1151,13 @@ const _ar = {
 };
 
 const _en = {
+  'status_add': 'Add status',
+  'status_new': 'New status',
+  'status_hint': 'Write your status…',
+  'status_publish': 'Publish',
+  'status_viewers': 'Viewers',
+  'status_no_viewers': 'No one has seen it yet',
+  'status_image_ready': 'Image ready — press publish',
   'try_again': 'Try again',
   'open_bonus_toast': 'You got {n} points for opening today',
   'study_hour_toast': 'A full study hour, you got {n} points',

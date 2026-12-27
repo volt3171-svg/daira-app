@@ -10,6 +10,7 @@ import '../widgets.dart';
 import '../mention.dart';
 import 'post_sheets.dart';
 import 'open_profile.dart';
+import 'status.dart';
 import 'post_action_menu.dart';
 import 'profile_home.dart' show kProfGold;
 
@@ -128,11 +129,14 @@ class _DairaTabState extends State<DairaTab> {
               )
             else if (list.isEmpty)
               _empty(s, t)
-            else
+            else ...[
+              const StatusStrip(),
+              const SizedBox(height: 12),
               for (final p in list) ...[
                 PostCard(post: p, onChanged: load),
                 const SizedBox(height: 12),
               ],
+            ],
             if (failed && list != null && list.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

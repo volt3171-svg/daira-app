@@ -470,6 +470,32 @@ class Api {
   Map<String, dynamic>? _homeCache;
   DateTime? _homeCacheAt;
 
+  // ---- الحالة اليومية (ستوري)
+  Future<List<Map<String, dynamic>>> statusFeed() async {
+    final r = await rpc('status_feed');
+    if (r is List) return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    return const [];
+  }
+
+  Future<int> statusCreate({required String body, String? image, int bg = 0}) async =>
+      ((await rpc('status_create', {'p_kind': image == null ? 'text' : 'image', 'p_body': body, 'p_image': image, 'p_bg': bg})) as num).toInt();
+
+  Future<void> statusSeen(int id) async { await rpc('status_seen', {'p_id': id}); }
+
+  Future<List<Map<String, dynamic>>> statusViewers(int id) async {
+    final r = await rpc('status_viewers', {'p_id': id});
+    if (r is List) return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    return const [];
+  }
+
+  Future<void> statusDelete(int id) async { await rpc('status_delete', {'p_id': id}); }
+
+  Future<String> uploadStatusImage(XFile f) async {
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final ext = f.path.split('.').last.toLowerCase();
+    return _upload('posts', '$uid/status_${stamp}_${f.name.hashCode.abs()}.$ext', f);
+  }
+
   Future<Map<String, dynamic>> homeSummary({bool force = false}) async {
     final now = DateTime.now();
     final at = _homeCacheAt;

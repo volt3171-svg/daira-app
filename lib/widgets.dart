@@ -1358,14 +1358,9 @@ class Avatar extends StatelessWidget {
 
   Widget _pic(BuildContext context) {
     final s = context.read<AppState>();
-    const colors = [
-      Color(0xFF3B82F6),
-      Color(0xFF8B5CF6),
-      Color(0xFFEC4899),
-      Color(0xFFF59E0B),
-      Color(0xFF0EA5E9),
-    ];
-    final c = colors[(name.isEmpty ? 0 : name.runes.first) % colors.length];
+    // مفيش صور: دايرة بهوية التطبيق (ذهبي على غامق) — مفيش ألوان بنفسجي/أزرق/أحمر.
+    const gold = Color(0xFFE0A63C);
+    const dark = Color(0xFF1B2130);
     final initial = name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
     final fallback = Container(
       width: size,
@@ -1374,17 +1369,20 @@ class Avatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [c, c.withOpacity(0.6)],
+          colors: [gold.withValues(alpha: .30), dark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
+        border: Border.all(color: gold.withValues(alpha: .55), width: 1),
       ),
       child: Text(
         initial,
         style: TextStyle(
-          color: Colors.white,
+          color: gold,
           fontSize: size * 0.42,
           fontWeight: FontWeight.w800,
+          fontFamily: kAppFont,
+          fontFamilyFallback: kAppFallback,
         ),
       ),
     );
