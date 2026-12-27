@@ -1698,16 +1698,37 @@ class AppState extends ChangeNotifier {
     final contact = (b['email'] ?? b['phone'] ?? '').toString().trim();
     if (contact.isEmpty) throw ApiError('phone_or_email');
     if (b['email'] == null && !RegExp(r'^01[0125][0-9]{8}$').hasMatch(contact)) throw ApiError('bad_phone');
+    // التسجيل بقى عبر دالة السيرفر: بتعمل المستخدم غير مؤكد، وتبعت إيميل
+    // تأكيد بلينك بيفتح التطبيق. مفيش جلسة قبل التأكيد.
     try {
-      final r = await api.sb.auth.signUp(email: _loginEmail(contact), password: b['password'], data: {'invite': invite, 'name': b['name'], 'rules': true});
-      if (r.session == null) {
-        await api.sb.auth.signInWithPassword(email: _loginEmail(contact), password: b['password']);
+      final res = await api.sb.functions.invoke('signup', body: {
+        'email': _loginEmail(contact),
+        'password': b['password'],
+        'name': b['name'],
+        'invite': invite,
+      });
+      final d = res.data;
+      final ok = d is Map && d['ok'] == true;
+      if (!ok) {
+        final code = d is Map ? '${d['error'] ?? 'error'}' : 'error';
+        if (code == 'already_confirmed') {
+          await api.sb.auth.signInWithPassword(email: _loginEmail(contact), password: b['password']);
+        } else {
+          throw ApiError(code);
+        }
+      } else {
+        // مستخدم جديد: بنرجع علامة إن التأكيد مطلوب بدل ما نكمل دخول.
+        pendingConfirmEmail = _loginEmail(contact);
+        return;
       }
     } catch (e) { throw _wrap(e); }
     final uid = api.uid;
     if (uid != null) await prefs.setBool('signup_suggestions_$uid', true);
     await _enter();
   }
+
+  /// الإيميل اللي مستني تأكيد (شاشة «بعتنالك لينك»).
+  String? pendingConfirmEmail;
 
   Future<void> logout({bool notify = true}) async {
     await _ch?.unsubscribe();
@@ -1717,6 +1738,29 @@ class AppState extends ChangeNotifier {
     me = null;
     convs = [];
     if (notify) notifyListeners();
+  }
+
+  /// إعادة إرسال إيميل التأكيد.
+  Future<bool> resendConfirm(String email) async {
+    try {
+      final res = await api.sb.functions.invoke('signup', body: {'email': email, 'resend': true});
+      return res.data is Map && (res.data as Map)['ok'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// تأكيد الإيميل بالتوكن اللي جاي من اللينك.
+  Future<bool> confirmEmail(String tokenHash) async {
+    try {
+      final r = await api.sb.auth.verifyOTP(type: OtpType.signup, tokenHash: tokenHash);
+      if (r.session != null) {
+        pendingConfirmEmail = null;
+        await _enter();
+        return true;
+      }
+    } catch (_) {}
+    return false;
   }
 
   Future<void> refreshMe() async { me = await api.me(); notifyListeners(); }

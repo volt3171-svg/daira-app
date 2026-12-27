@@ -37,6 +37,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       invite = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
   String? error;
   bool agreed = false;
+  String? sentTo;
 
   /// إظهار كلمة السر في شاشة الدخول (العين اللي في أول الخانة).
   bool showPw = false;
@@ -62,10 +63,30 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         final ph = phone.text.trim();
         await s.register({'invite': invite.text.trim(), 'name': name.text.trim(), 'password': pw.text,
           'email': em, if (ph.isNotEmpty) 'phone': ph});
+        if (!mounted) return;
+        // تسجيل جديد: الإيميل محتاج تأكيد قبل الدخول.
+        if (s.pendingConfirmEmail != null) {
+          setState(() {
+            busy = false;
+            sentTo = s.pendingConfirmEmail;
+          });
+          return;
+        }
       }
     } catch (e) {
       if (!mounted) return;
       final code = e is ApiError ? e.code : '';
+      final low = code.toLowerCase();
+      // حساب موجود بس الإيميل مش متأكد: نوديه على شاشة «ابعت اللينك تاني».
+      if (low.contains('not_confirmed') || low.contains('not confirmed') || low.contains('email_not_confirmed')) {
+        if (mounted) {
+          setState(() {
+            busy = false;
+            sentTo = id.text.trim();
+          });
+        }
+        return;
+      }
       setState(() => error = code == 'invalid_invite' ? s.t('invite_bad')
           : code == 'email_required' ? T('email_needed')
           : s.err(e));
@@ -117,6 +138,64 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   /// شاشة الدخول بشكل التصميم اللي اختاره: اللوجو صغير، اسم دايرا، ترحيب،
   /// الإيميل وكلمة السر، لينك النسيان تحت كلمة السر، زرار أبيض، «أو»،
   /// زرار جوجل، وفي الآخر إنشاء حساب وكود الدعوة.
+  /// «بعتنالك لينك تأكيد» + زرار «ابعت تاني» وزرار «سجل دخول».
+  Widget _sentScreen(AppState s, ThemeData t, String email) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 26),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const DairaMark(size: 74),
+                const SizedBox(height: 22),
+                Text('بعتنالك لينك تأكيد على إيميلك',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: t.colorScheme.onSurface)),
+                const SizedBox(height: 10),
+                Text(email,
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: t.hintColor)),
+                const SizedBox(height: 8),
+                Text('افتح اللينك عشان تفعّل حسابك، وبعدها سجّل دخول.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, height: 1.6, color: t.hintColor)),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            setState(() => busy = true);
+                            final ok = await s.resendConfirm(email);
+                            if (!mounted) return;
+                            setState(() => busy = false);
+                            toast(context, ok ? 'بعتناه تاني، بص على الإنبوكس (والسبام)' : 'مقدرتش أبعت، جرب تاني',
+                                kind: ok ? ToastKind.done : ToastKind.error);
+                          },
+                    child: busy ? const BlockWait(size: 20) : const Text('ابعت اللينك تاني'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () => setState(() {
+                    sentTo = null;
+                    register = false;
+                  }),
+                  child: const Text('تم التأكيد؟ سجّل دخول'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _loginScreen(AppState s, ThemeData t) {
     final dark = t.brightness == Brightness.dark;
     final ink = dark ? kCream : const Color(0xFF14171F);
@@ -397,6 +476,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: accentOn(context).withValues(alpha: .6), width: 1.4)),
     );
+
+    // شاشة «بعتنالك لينك التأكيد» بعد التسجيل.
+    if (sentTo != null) return _sentScreen(s, t, sentTo!);
 
     final pending = s.googlePending;
     if (pending) {
