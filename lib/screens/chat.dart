@@ -1407,124 +1407,101 @@ class ChatComposer extends StatelessWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: fieldBg,
-                      shape: BoxShape.circle,
+              // بار واحد: المشبك + الإيموجي + الحقل + المايك/الإرسال جوه كبسولة واحدة.
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                decoration: BoxDecoration(
+                  color: fieldBg,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: line),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _barIcon(
+                      context,
+                      Icons.attach_file_rounded,
+                      sending ? null : onPick,
                     ),
-                    child: IconButton(
-                      onPressed: sending ? null : onPick,
-                      padding: EdgeInsets.zero,
-                      icon: Icon(
-                        Icons.attach_file_rounded,
-                        size: 21,
-                        color: Theme.of(context).hintColor,
+                    if (onStickers != null)
+                      _barIcon(
+                        context,
+                        Icons.emoji_emotions_outlined,
+                        sending ? null : onStickers,
                       ),
-                    ),
-                  ),
-                  if (onStickers != null) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: fieldBg,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        onPressed: sending ? null : onStickers,
-                        padding: EdgeInsets.zero,
-                        icon: Icon(
-                          Icons.emoji_emotions_outlined,
-                          size: 21,
-                          color: Theme.of(context).hintColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: fieldBg,
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: TextField(
-                        controller: controller,
-                        focusNode: focus,
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 2000,
-                        textInputAction: TextInputAction.newline,
-                        style: const TextStyle(fontSize: 15, height: 1.4),
-                        decoration: InputDecoration(
-                          hintText: hint,
-                          counterText: '',
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller,
-                    builder: (_, v, __) {
-                      final has = v.text.trim().isNotEmpty;
-                      if (!has && startVoice != null)
-                        return GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onLongPressStart: sending
-                              ? null
-                              : (_) => startVoice!(),
-                          onLongPressMoveUpdate: (d) => voiceCapture?.armCancel(
-                            d.offsetFromOrigin.distance > 55,
-                          ),
-                          onLongPressEnd: (_) => endVoice?.call(),
-                          onLongPressCancel: cancelVoice,
-                          // من غير Tooltip: هو بيحطّ مستشعر ضغط مطوّل جواه وبيكسب الإيماءة
-                          // فالمايك ما بيسجّلش خالص. الاسم للقارئ الشاشي في Semantics.
-                          child: Semantics(
-                            label: T('voice_note_hold'),
-                            button: true,
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: gGlass.value ? Colors.white : kSlateText,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.mic_rounded,
-                                color: gGlass.value ? kFabInk : Colors.white,
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: Center(
+                          child: TextField(
+                            controller: controller,
+                            focusNode: focus,
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: 2000,
+                            textInputAction: TextInputAction.newline,
+                            style: const TextStyle(fontSize: 15, height: 1.4),
+                            decoration: InputDecoration(
+                              hintText: hint,
+                              counterText: '',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 11,
                               ),
                             ),
                           ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: controller,
+                      builder: (_, v, __) {
+                        final has = v.text.trim().isNotEmpty;
+                        if (!has && startVoice != null)
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onLongPressStart: sending
+                                ? null
+                                : (_) => startVoice!(),
+                            onLongPressMoveUpdate: (d) => voiceCapture?.armCancel(
+                              d.offsetFromOrigin.distance > 55,
+                            ),
+                            onLongPressEnd: (_) => endVoice?.call(),
+                            onLongPressCancel: cancelVoice,
+                            child: Semantics(
+                              label: T('voice_note_hold'),
+                              button: true,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: kPrimary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.mic_rounded,
+                                  color: kInk,
+                                ),
+                              ),
+                            ),
+                          );
+                        return PlaneSendButton(
+                          size: 44,
+                          iconSize: 20,
+                          active: has,
+                          inactiveColor: fieldBg,
+                          onSend: (sending || !has) ? null : onSend,
                         );
-                      return PlaneSendButton(
-                        size: 44,
-                        iconSize: 20,
-                        active: has,
-                        inactiveColor: fieldBg,
-                        onSend: (sending || !has) ? null : onSend,
-                      );
-                    },
-                  ),
-                ],
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1532,6 +1509,18 @@ class ChatComposer extends StatelessWidget {
       ),
     );
   }
+
+  /// أيقونة جوه البار نفسه — من غير دايرة منفصلة.
+  Widget _barIcon(BuildContext context, IconData icon, VoidCallback? onTap) =>
+      SizedBox(
+        width: 40,
+        height: 44,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Icon(icon, size: 21, color: Theme.of(context).hintColor),
+        ),
+      );
 }
 
 /// الرسالة المقتبسة فوق مربع الكتابة.
