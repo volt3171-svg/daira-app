@@ -113,7 +113,23 @@ class Api {
     } catch (_) { return null; }
   }
 
-  Future<String> _upload(String bucket, String path, XFile f) async {
+  /// رفع بسيط مع إعادة محاولة (٣ مرات) — الشبكة بتقطع كتير على الموبايل.
+  Future<T> _withRetry<T>(Future<T> Function() job, {int tries = 3}) async {
+    Object? last;
+    for (var i = 0; i < tries; i++) {
+      try {
+        return await job();
+      } catch (e) {
+        last = e;
+        if (i < tries - 1) {
+          await Future<void>.delayed(Duration(milliseconds: 400 * (i + 1)));
+        }
+      }
+    }
+    throw last!;
+  }
+
+  Future<String> _upload(String bucket, String path, XFile f, {void Function(double)? onProgress}) async {
     var bytes = await f.readAsBytes();
     final n = f.name.toLowerCase();
     var type = n.endsWith('.png') ? 'image/png' : n.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
@@ -128,7 +144,32 @@ class Api {
         }
       } catch (_) {}
     }
-    await _run(() => sb.storage.from(bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type, upsert: true)));
+    onProgress?.call(0);
+    final total = bytes.length;
+    // رفع متدفق: بنبعت الملف على قطع ونحدّث النسبة، بدل ما المستخدم يقعد
+    // قدام spinner من غير ما يعرف وصل فين.
+    await _withRetry(() async {
+      final req = http.StreamedRequest('POST', Uri.parse('$kSupabaseUrl/storage/v1/object/$bucket/$path'));
+      final token = sb.auth.currentSession?.accessToken;
+      req.headers['apikey'] = kSupabaseKey;
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      req.headers['Content-Type'] = type;
+      req.headers['x-upsert'] = 'true';
+      req.contentLength = total;
+      const chunk = 32 * 1024;
+      var sent = 0;
+      for (var i = 0; i < total; i += chunk) {
+        final end = (i + chunk).clamp(0, total);
+        req.sink.add(bytes.sublist(i, end));
+        sent = end;
+        onProgress?.call(sent / total);
+        await Future<void>.delayed(Duration.zero);
+      }
+      final res = await req.send();
+      await res.stream.drain<void>();
+      if (res.statusCode >= 300) throw ApiError('upload_${res.statusCode}');
+      onProgress?.call(1);
+    });
     return path;
   }
 
@@ -1042,11 +1083,11 @@ class Api {
     return map[ext] ?? 'application/octet-stream';
   }
 
-  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, XFile? file, int? replyTo, Map<String, dynamic>? payload}) async {
+  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, XFile? file, int? replyTo, Map<String, dynamic>? payload, void Function(double)? onProgress}) async {
     String? path;
     if (image != null) {
       final ext = image.path.split('.').last;
-      path = await _upload('chat', '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext', image);
+      path = await _upload('chat', '$convId/${uid}_${DateTime.now().millisecondsSinceEpoch}.$ext', image, onProgress: onProgress);
     }
     // ملف: بيتخزن بمفتاح خاص بيه، والاسم الأصلي والحجم بيتحفظوا على الرسالة نفسها.
     String? fpath, fname;
@@ -1060,7 +1101,7 @@ class Api {
       await _run(() => sb.storage.from('chat').uploadBinary(fpath!, bytes,
           fileOptions: FileOptions(contentType: mimeFor(fname!), upsert: true)));
     }
-    final row = await sb.from('messages').insert({
+    final row = await _withRetry(() => sb.from('messages').insert({
       'conv_id': convId,
       'sender_id': uid,
       'text': text,
@@ -1070,7 +1111,7 @@ class Api {
       if (fsize != null) 'file_size': fsize,
       if (replyTo != null) 'reply_to': replyTo,
       if (payload != null) 'payload': payload,
-    }).select().single();
+    }).select().single());
     return Map<String, dynamic>.from(row);
   }
 

@@ -140,6 +140,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _drafts = <VoiceDraft>[];
   final _uploading = <String>{};
   Directory? _voiceDir;
+  double uploadProgress = 0;
   bool _voiceReady = false;
   bool _holdingVoice = false;
 
@@ -586,7 +587,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final s = context.read<AppState>();
     final text = input.text.trim();
     if (_readOnly || (text.isEmpty && image == null && file == null)) return;
-    setState(() => sending = true);
+    setState(() {
+      sending = true;
+      uploadProgress = 0;
+    });
     try {
       if (isGroup) await s.api.checkGroupSend(cid);
       final m = await s.api.sendMessage(
@@ -595,6 +599,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         image: image,
         file: file,
         replyTo: (replyTo?['id'] as num?)?.toInt(),
+        onProgress: image == null ? null : (v) {
+          if (mounted) setState(() => uploadProgress = v);
+        },
       );
       input.clear();
       replyTo = null;
@@ -1074,6 +1081,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   controller: input,
                   focus: inputFocus,
                   sending: sending,
+                  progress: uploadProgress,
                   hint: s.t('type_msg'),
                   onPick: pick,
                   onSend: () => send(),
@@ -1323,6 +1331,7 @@ Future<void> stickerSheet(
 class ChatComposer extends StatelessWidget {
   final TextEditingController controller;
   final bool sending;
+  final double progress;
   final String hint;
   final VoidCallback onPick;
   final VoidCallback onSend;
@@ -1336,6 +1345,7 @@ class ChatComposer extends StatelessWidget {
     super.key,
     required this.controller,
     required this.sending,
+    this.progress = 0,
     required this.hint,
     required this.onPick,
     required this.onSend,
@@ -1363,6 +1373,19 @@ class ChatComposer extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (replyTo != null) _ReplyBar(m: replyTo!, onCancel: onCancelReply),
+          // شريط تقدم الرفع: بيبان بس وإحنا بنرفع صورة، عشان المستخدم يعرف وصل فين.
+          if (sending && progress > 0 && progress < 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  minHeight: 3,
+                  backgroundColor: Theme.of(context).dividerColor.withValues(alpha: .3),
+                ),
+              ),
+            ),
           if (voiceCapture?.recording == true)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),

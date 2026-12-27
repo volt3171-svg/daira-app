@@ -792,7 +792,7 @@ class _PostCardState extends State<PostCard> {
           onTap: () => openPostImages(context, paths, paths.indexOf(path)),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: SignedImage(bucket: 'posts', path: path, width: double.infinity, height: h, fit: BoxFit.cover),
+            child: SignedImage(bucket: 'posts', path: path, width: double.infinity, height: h, cacheWidth: 900, fit: BoxFit.cover),
           ),
         );
     if (paths.length == 1) {

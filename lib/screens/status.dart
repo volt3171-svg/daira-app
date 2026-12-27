@@ -427,7 +427,7 @@ class _StatusViewerState extends State<StatusViewer> with SingleTickerProviderSt
                         ),
                       ),
                     )
-                  : SignedImage(bucket: 'posts', path: image, fit: BoxFit.cover, width: double.infinity, height: double.infinity),
+                  : SignedImage(bucket: 'posts', path: image, fit: BoxFit.cover, width: double.infinity, height: double.infinity, cacheWidth: 1080),
             ),
             SafeArea(
               child: Column(

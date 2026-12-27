@@ -160,6 +160,7 @@ class _PostShareCardState extends State<PostShareCard> {
                   path: imgs.first,
                   width: 216,
                   height: 120,
+                  cacheWidth: 440,
                   fit: BoxFit.cover,
                 ),
               ),
