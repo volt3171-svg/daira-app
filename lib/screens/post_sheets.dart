@@ -755,7 +755,8 @@ class _SharePostSheetState extends State<_SharePostSheet> {
     );
     if (cid == null || !mounted) return;
     try {
-      await s.api.sendMessage(cid, msg);
+      // كارت مشاركة جوه الرسالة: الرسالة نفسها فاضية والكارت بيتعرض من post_id.
+      await s.api.sendMessage(cid, '', payload: {'share': 'post', 'id': widget.postId});
       await s.api.sharePost(widget.postId, convId: cid);
       if (mounted) Navigator.pop(context, true);
     } catch (_) {

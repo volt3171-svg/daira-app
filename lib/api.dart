@@ -1042,7 +1042,7 @@ class Api {
     return map[ext] ?? 'application/octet-stream';
   }
 
-  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, XFile? file, int? replyTo}) async {
+  Future<Map<String, dynamic>> sendMessage(int convId, String text, {XFile? image, XFile? file, int? replyTo, Map<String, dynamic>? payload}) async {
     String? path;
     if (image != null) {
       final ext = image.path.split('.').last;
@@ -1069,6 +1069,7 @@ class Api {
       if (fname != null) 'file_name': fname,
       if (fsize != null) 'file_size': fsize,
       if (replyTo != null) 'reply_to': replyTo,
+      if (payload != null) 'payload': payload,
     }).select().single();
     return Map<String, dynamic>.from(row);
   }
@@ -1249,6 +1250,14 @@ class Api {
   }
 
   // ---- دايرتي: الفيد والبوستات. الشغل كله على RPCs، فالـRLS والقواعد في السيرفر.
+  /// بوست واحد بكارت جاهز (للمشاركة في الشات ولشاشة البوست).
+  Future<Map<String, dynamic>> postCard(int id) async {
+    final r = await rpc('post_card', {'p_id': id});
+    if (r is Map) return Map<String, dynamic>.from(r);
+    if (r is List && r.isNotEmpty && r.first is Map) return Map<String, dynamic>.from(r.first as Map);
+    return const {};
+  }
+
   Future<List<Map<String, dynamic>>> feed({int limit = 50}) async {
     final r = await rpc('feed_posts', {'p_limit': limit}) as List;
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();

@@ -29,6 +29,7 @@ import 'people.dart';
 import 'group_info_v2.dart';
 import 'groups.dart' show GroupAvatar;
 import 'open_profile.dart';
+import 'post_screen.dart';
 import 'profile.dart';
 import '../strings.dart';
 
@@ -1746,6 +1747,11 @@ class Bubble extends StatelessWidget {
     final screenW = MediaQuery.of(context).size.width;
     final thumbW = (screenW * 0.55).clamp(140.0, 240.0);
     final hasImage = m['deleted'] != true && m['image'] != null;
+    // كارت مشاركة بوست جوه الرسالة بدل اللينك الخام.
+    final payload = m['payload'];
+    final sharePostId = (payload is Map && payload['share'] == 'post')
+        ? (payload['id'] as num?)?.toInt()
+        : null;
     final pad = (hasImage || sticker.isNotEmpty)
         ? EdgeInsets.zero
         : const EdgeInsets.fromLTRB(10, 6, 10, 5);
@@ -1825,6 +1831,11 @@ class Bubble extends StatelessWidget {
                       ),
                     // الصورة جوه الفقاعة زي واتساب: هامش صغير حوالينها، الكابشن تحتها،
                     // والوقت في الركن تحت جوه نفس الفقاعة. مفيش خط إطار.
+                    if (sharePostId != null)
+                      Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: PostShareCard(postId: sharePostId, mine: mine),
+                      ),
                     if (sticker.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.all(6),
