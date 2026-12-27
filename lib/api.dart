@@ -60,6 +60,7 @@ ApiError _wrap(Object e) {
   }
   if (e is AuthException) {
     final m = e.message.toLowerCase();
+    if (m.contains('not confirmed') || m.contains('email_not_confirmed')) return ApiError('email_not_confirmed');
     if (m.contains('invalid login') || m.contains('invalid_credentials')) return ApiError('bad_credentials');
     if (m.contains('banned') || m.contains('ban')) return ApiError('banned');
     if (m.contains('already registered') || m.contains('already been registered')) return ApiError('already_registered');
