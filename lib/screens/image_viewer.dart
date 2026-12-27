@@ -205,12 +205,20 @@ class _PostImagesViewerState extends State<PostImagesViewer> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: .45),
+                      color: Colors.white.withValues(alpha: .14),
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withValues(alpha: .18)),
                     ),
                     child: Text(
                       '${qty(i + 1)} / ${qty(widget.paths.length)}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontFamily: kAppFont),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        decoration: TextDecoration.none,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
