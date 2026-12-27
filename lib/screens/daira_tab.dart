@@ -9,6 +9,7 @@ import '../strings.dart';
 import '../widgets.dart';
 import '../mention.dart';
 import 'post_sheets.dart';
+import 'image_viewer.dart';
 import 'open_profile.dart';
 import 'status.dart';
 import 'post_action_menu.dart';
@@ -786,9 +787,13 @@ class _PostCardState extends State<PostCard> {
   }
 
   Widget _images(List<String> paths) {
-    Widget img(String path, {double? h}) => ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SignedImage(bucket: 'posts', path: path, width: double.infinity, height: h, fit: BoxFit.cover),
+    // الضغط على أي صورة بيفتحها كاملة، وبتتنقل بين صور نفس البوست بالسحب.
+    Widget img(String path, {double? h}) => GestureDetector(
+          onTap: () => openPostImages(context, paths, paths.indexOf(path)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SignedImage(bucket: 'posts', path: path, width: double.infinity, height: h, fit: BoxFit.cover),
+          ),
         );
     if (paths.length == 1) {
       return AspectRatio(aspectRatio: 16 / 10, child: img(paths.first));

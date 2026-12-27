@@ -138,3 +138,86 @@ class _CircleBtn extends StatelessWidget {
     );
   }
 }
+
+/// عارض صور البوست: يتنقل بينهم بالسحب، والقفل بضغطة على الخلفية (مفيش X).
+void openPostImages(BuildContext context, List<String> paths, int index, {String bucket = 'posts'}) {
+  if (paths.isEmpty) return;
+  Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
+    opaque: false,
+    barrierColor: Colors.black,
+    pageBuilder: (_, __, ___) => PostImagesViewer(paths: paths, index: index, bucket: bucket),
+    transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+  ));
+}
+
+class PostImagesViewer extends StatefulWidget {
+  const PostImagesViewer({super.key, required this.paths, required this.index, this.bucket = 'posts'});
+  final List<String> paths;
+  final int index;
+  final String bucket;
+
+  @override
+  State<PostImagesViewer> createState() => _PostImagesViewerState();
+}
+
+class _PostImagesViewerState extends State<PostImagesViewer> {
+  late final PageController _pc = PageController(initialPage: widget.index);
+  late int i = widget.index;
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).maybePop(),
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _pc,
+            itemCount: widget.paths.length,
+            onPageChanged: (v) => setState(() => i = v),
+            itemBuilder: (_, k) => InteractiveViewer(
+              minScale: 1,
+              maxScale: 4,
+              child: Center(
+                child: SignedImage(
+                  bucket: widget.bucket,
+                  path: widget.paths[k],
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+              ),
+            ),
+          ),
+          if (widget.paths.length > 1)
+            Positioned(
+              top: 46,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .45),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${qty(i + 1)} / ${qty(widget.paths.length)}',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontFamily: kAppFont),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

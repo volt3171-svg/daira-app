@@ -439,8 +439,17 @@ class _AiScreenState extends State<AiScreen> {
       _down();
       return;
     }
-    if (r['ok'] == true)
+    if (r['ok'] == true) {
       convId = (r['conversation_id'] as num?)?.toInt() ?? convId;
+      // السيرفر مش بيرجّع رقم المحادثة دايمًا في الستريم: بناخد أحدث محادثة
+      // عشان الرسالة الجاية تكمّل في نفس الشات مش تفتح شات جديد.
+      if (convId == null) {
+        try {
+          final list = await s.api.aiConversations();
+          if (list.isNotEmpty) convId = (list.first['id'] as num?)?.toInt();
+        } catch (_) {}
+      }
+    }
     setState(() {
       busy = false;
       if (r['ok'] != true) {
