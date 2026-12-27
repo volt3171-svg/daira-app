@@ -53,11 +53,20 @@ Deno.serve(async (req) => {
   }
 
   // 2) توكن التأكيد + لينك التطبيق.
-  const { data: link, error: lerr } = await admin.auth.admin.generateLink({ type: 'signup', email, password: password || undefined });
+  const { data: link, error: lerr } = await admin.auth.admin.generateLink({
+    type: 'signup',
+    email,
+    password: password || undefined,
+    options: { redirectTo: APP_LINK },
+  });
   if (lerr) return json({ ok: false, error: lerr.message }, 400);
-  const tokenHash = (link as any)?.properties?.hashed_token ?? '';
+  const props = (link as any)?.properties ?? {};
+  const tokenHash = props.hashed_token ?? '';
   if (!tokenHash) return json({ ok: false, error: 'no_token' }, 500);
-  const deep = `${APP_LINK}?token_hash=${encodeURIComponent(tokenHash)}&type=signup`;
+  // اللينك اللي بيتبعت لازم يبقى https: جيميل مش بيفعّل روابط السكيم (com.daira.app://).
+  // سوبابيز بتتحقق من التوكن وترجّع 303 على com.daira.app://confirm#access_token=...
+  // والتطبيق بيقرا التوكن من الـfragment ويدخّل المستخدم.
+  const deep = props.action_link || `${APP_LINK}?token_hash=${encodeURIComponent(tokenHash)}&type=signup`;
 
   // 3) الإيميل على نفس Gmail اللي بيبعت منه استعادة كلمة السر.
   const user = Deno.env.get('GMAIL_USER')!;

@@ -1764,6 +1764,19 @@ class AppState extends ChangeNotifier {
     return false;
   }
 
+  /// تأكيد الإيميل بالجلسة اللي راجعة في الـfragment (لينك https من سوبابيز).
+  Future<bool> confirmSession(Uri uri) async {
+    try {
+      final r = await api.sb.auth.getSessionFromUrl(uri);
+      if (r.session.accessToken.isNotEmpty) {
+        pendingConfirmEmail = null;
+        await _enter();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   Future<void> refreshMe() async { me = await api.me(); notifyListeners(); }
 
   Future<void> loadEntitlements() async {

@@ -182,6 +182,16 @@ void main() {
   void handleLink(Uri? uri) {
     if (uri == null) return;
     if (uri.host == 'confirm' && (uri.scheme == 'com.daira.app' || uri.scheme == 'dayra')) {
+      // لينك التأكيد https بيرجع على التطبيق بالجلسة في الـfragment.
+      if (uri.fragment.contains('access_token')) {
+        st.confirmSession(uri).then((ok) {
+          final ctx = navKey.currentState?.context;
+          if (ctx == null) return;
+          toast(ctx, ok ? 'تم تأكيد إيميلك، أهلًا بيك في دايرة' : 'اللينك مش صالح أو انتهى. اطلب لينك جديد.',
+              kind: ok ? ToastKind.done : ToastKind.error);
+        });
+        return;
+      }
       // لينك تأكيد الإيميل الجديد: token_hash + type=signup
       final th = (uri.queryParameters['token_hash'] ?? '').trim();
       if (th.isNotEmpty) {
