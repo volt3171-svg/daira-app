@@ -835,6 +835,7 @@ class PlaneSendButton extends StatefulWidget {
   final VoidCallback? onSend;
   final bool active;
   final Color? inactiveColor;
+  final Color? activeColor;
   final double size;
   final double iconSize;
   const PlaneSendButton({
@@ -842,6 +843,7 @@ class PlaneSendButton extends StatefulWidget {
     required this.onSend,
     this.active = true,
     this.inactiveColor,
+    this.activeColor,
     this.size = 44,
     this.iconSize = 20,
   });
@@ -900,7 +902,9 @@ class _PlaneSendButtonState extends State<PlaneSendButton>
         final on = widget.active || _flying;
         final dim =
             widget.inactiveColor ?? Colors.white.withValues(alpha: 0.08);
-        final ink = on ? (glass ? kFabInk : kInk) : Theme.of(context).hintColor;
+        final ink = on
+            ? (widget.activeColor != null ? kFabInk : (glass ? kFabInk : kInk))
+            : Theme.of(context).hintColor;
         const shape = CircleBorder();
         // الطيارة لازم تطلع بره دايرا الزرار، فالقص على الخلفية بس.
         return SizedBox(
@@ -911,7 +915,7 @@ class _PlaneSendButtonState extends State<PlaneSendButton>
             children: [
               Positioned.fill(
                 child: Material(
-                  color: on ? kPrimary : dim,
+                  color: on ? (widget.activeColor ?? kPrimary) : dim,
                   shape: shape,
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(

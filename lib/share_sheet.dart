@@ -112,7 +112,7 @@ class _AppShareSheet extends StatelessWidget {
               height: 46,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: kPrimary,
+                  backgroundColor: kCream,
                   foregroundColor: kInk,
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.all(Radius.circular(14)),

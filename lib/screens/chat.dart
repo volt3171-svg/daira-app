@@ -1480,13 +1480,13 @@ class ChatComposer extends StatelessWidget {
                               child: Container(
                                 width: 44,
                                 height: 44,
-                                decoration: BoxDecoration(
-                                  color: kPrimary,
+                                decoration: const BoxDecoration(
+                                  color: kCream,
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(
                                   Icons.mic_rounded,
-                                  color: kInk,
+                                  color: kFabInk,
                                 ),
                               ),
                             ),
@@ -1495,6 +1495,7 @@ class ChatComposer extends StatelessWidget {
                           size: 44,
                           iconSize: 20,
                           active: has,
+                          activeColor: kCream,
                           inactiveColor: fieldBg,
                           onSend: (sending || !has) ? null : onSend,
                         );
