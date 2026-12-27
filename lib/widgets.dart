@@ -2311,6 +2311,10 @@ class _DairaNavBarState extends State<DairaNavBar>
   }
 }
 
+/// كاش لينكات الصور الموقّعة: بيمنع إن كل صورة تتطلب لينك جديد كل مرة
+/// (وده اللي كان بيخلي العارض يفضى ويبان كأنه بيعيد التحميل).
+final Map<String, String> _signedUrlCache = {};
+
 class SignedImage extends StatefulWidget {
   final String bucket, path;
   final double? width, height;
@@ -2320,6 +2324,20 @@ class SignedImage extends StatefulWidget {
 
   /// للاختبارات والصور التوضيحية بس: لو اتحط، بيترسم من غير شبكة.
   static Widget Function(String path, BoxFit fit)? debugBuilder;
+
+  /// تسخين مسبق: بيجيب لينك الصور الجاية ويفكّها في الكاش قبل ما المستخدم
+  /// يسحب عليها، فالسحب بين الصور يبقى فوري من غير شاشة فاضية.
+  static Future<void> warm(BuildContext context, String bucket, Iterable<String> paths) async {
+    final api = context.read<AppState>().api;
+    for (final p in paths) {
+      final k = '$bucket/$p';
+      if (_signedUrlCache.containsKey(k)) continue;
+      try {
+        final u = await api.signedUrl(bucket, p);
+        if (u != null) _signedUrlCache[k] = u;
+      } catch (_) {}
+    }
+  }
   const SignedImage({
     super.key,
     required this.bucket,
@@ -2336,17 +2354,27 @@ class SignedImage extends StatefulWidget {
 
 class _SignedImageState extends State<SignedImage> {
   Future<String?>? f;
+
+  String get _key => '${widget.bucket}/${widget.path}';
+
+  Future<String?> _resolve() async {
+    final c = _signedUrlCache[_key];
+    if (c != null) return c;
+    final u = await context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
+    if (u != null) _signedUrlCache[_key] = u;
+    return u;
+  }
+
   @override
   void initState() {
     super.initState();
-    f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
+    f = _resolve();
   }
 
   @override
   void didUpdateWidget(SignedImage o) {
     super.didUpdateWidget(o);
-    if (o.path != widget.path)
-      f = context.read<AppState>().api.signedUrl(widget.bucket, widget.path);
+    if (o.path != widget.path) f = _resolve();
   }
 
   @override

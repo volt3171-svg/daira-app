@@ -12,7 +12,10 @@ import '../strings.dart';
 void openImageViewer(BuildContext context, String path, {String bucket = 'chat'}) {
   Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
     opaque: false,
-    barrierColor: Colors.black,
+    // مش أسود مصمت: الشاشة اللي تحته تفضل باينة، فمفيش إطار أسود في النص.
+    barrierColor: const Color(0xB3000000),
+    transitionDuration: const Duration(milliseconds: 180),
+    reverseTransitionDuration: const Duration(milliseconds: 140),
     pageBuilder: (_, __, ___) => ImageViewer(path: path, bucket: bucket),
     transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
   ));
@@ -79,7 +82,8 @@ class _ImageViewerState extends State<ImageViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      // شفاف عشان السكریم الشفاف يبان من تحته بدل ما الشاشة تبقى سودة.
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Stack(children: [
           // الضغط على الخلفية بيقفل الصورة — مفيش X.
@@ -144,7 +148,9 @@ void openPostImages(BuildContext context, List<String> paths, int index, {String
   if (paths.isEmpty) return;
   Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
     opaque: false,
-    barrierColor: Colors.black,
+    barrierColor: const Color(0xB3000000),
+    transitionDuration: const Duration(milliseconds: 180),
+    reverseTransitionDuration: const Duration(milliseconds: 140),
     pageBuilder: (_, __, ___) => PostImagesViewer(paths: paths, index: index, bucket: bucket),
     transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
   ));
@@ -171,16 +177,39 @@ class _PostImagesViewerState extends State<PostImagesViewer> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _warm(i);
+  }
+
+  /// بيسخّن الصورة الحالية واللي قبلها واللي بعدها، فالسحب يبقى ناعم.
+  void _warm(int at) {
+    final near = <String>[
+      if (at - 1 >= 0) widget.paths[at - 1],
+      widget.paths[at],
+      if (at + 1 < widget.paths.length) widget.paths[at + 1],
+    ];
+    SignedImage.warm(context, widget.bucket, near);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => Navigator.of(context).maybePop(),
-      child: Stack(
+      child: ColoredBox(
+        // نفس لون البار لكن مش مصمت: البروفايل يفضل ملموس تحته.
+        color: const Color(0xE60A0D14),
+        child: Stack(
         children: [
           PageView.builder(
             controller: _pc,
+            allowImplicitScrolling: true,
             itemCount: widget.paths.length,
-            onPageChanged: (v) => setState(() => i = v),
+            onPageChanged: (v) {
+              setState(() => i = v);
+              _warm(v);
+            },
             itemBuilder: (_, k) => InteractiveViewer(
               minScale: 1,
               maxScale: 4,
@@ -225,6 +254,7 @@ class _PostImagesViewerState extends State<PostImagesViewer> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
