@@ -64,8 +64,10 @@ Deno.serve(async (req) => {
   const pass = Deno.env.get('GMAIL_APP_PASSWORD')!;
   const from = Deno.env.get('MAIL_FROM') ?? user;
   const tx = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
+  // في «ابعت تاني» الاسم مش بييجي في الطلب، فبناخده من بيانات المستخدم.
+  const displayName = name || String((existing?.user_metadata as any)?.name ?? '').trim() || 'بيك';
   const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9">
-  <p>أهلًا ${name || 'بيك'}،</p>
+  <p>أهلًا ${displayName}،</p>
   <p>اضغط على الزرار ده عشان تأكّد إيميلك وتفعّل حسابك على دايرة:</p>
   <p><a href="${deep}" style="display:inline-block;background:#E0A63C;color:#14171F;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold">تأكيد الإيميل</a></p>
   <p style="color:#666;font-size:13px">لو الزرار مش شغال، انسخ اللينك ده في المتصفح:<br>${deep}</p>
