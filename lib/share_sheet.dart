@@ -252,32 +252,38 @@ Future<void> showShareSheet(
     link: link,
     message: msg,
     extra: Container(
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: glassCardDecoration(context, 22),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          QrImageView(
-            data: link,
-            version: QrVersions.auto,
-            size: 108,
-            backgroundColor: Colors.white,
+          // الكود محتاج خلفية بيضا عشان يتقرأ، فبنحطه في مربع أبيض جوه الكارت الزجاجي.
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: QrImageView(
+              data: link,
+              version: QrVersions.auto,
+              size: 124,
+              backgroundColor: Colors.white,
+            ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              s.t('share_qr_hint'),
-              style: const TextStyle(
-                fontFamily: kAppFont,
-                fontFamilyFallback: kAppFallback,
-                fontSize: 12,
-                height: 1.5,
-                color: kInk,
-                fontWeight: FontWeight.w700,
-              ),
+          const SizedBox(height: 12),
+          Text(
+            s.t('share_qr_hint'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: kAppFont,
+              fontFamilyFallback: kAppFallback,
+              fontSize: 12.5,
+              height: 1.6,
+              color: kInk,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

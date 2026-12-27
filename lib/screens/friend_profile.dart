@@ -323,7 +323,15 @@ class FriendProfileView extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(i, size: 15, color: accentNow),
           const SizedBox(width: 5),
-          Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          // اسم مدرسة طويل كان بيطلع برّه الشيبس، فبنقصّه بنقط.
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+          ),
         ]),
       );
 
