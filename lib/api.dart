@@ -1443,7 +1443,7 @@ extension GroupApi on Api {
 class AppState extends ChangeNotifier {
   void sendTyping(int cid) => api.sendTyping(cid);
 
-  final api = Api();
+  Api api = Api();
   Future<void> Function()? beforeLogout;
   late SharedPreferences prefs;
   Map<String, dynamic>? me;

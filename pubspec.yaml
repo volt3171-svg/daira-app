@@ -50,6 +50,7 @@ flutter:
   assets:
     - assets/
     - assets/stickers/
+    - assets/reactions/
   shaders:
     - shaders/glass_rim.frag
   fonts:

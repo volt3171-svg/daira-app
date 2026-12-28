@@ -15,11 +15,23 @@ import 'post_action_menu.dart';
 import 'profile_home.dart' show kProfGold;
 
 /// ريأكشنز البوست: زي فيسبوك، بتيجي من ضغط مطوّل على «عجبني».
+/// الريأكشنز المدعومة في السيرفر دلوقتي (post_likes_kind_check).
+/// «غاضب» متجهّز في الأصول بس لسه محتاج migration قبل ما يظهر.
 const List<String> kReactionOrder = ['like', 'love', 'haha', 'wow', 'sad'];
 
 /// إيموجي القائمة (ستايل ١ و٢) والأيقونات الأحادية (ستايل ٣).
-const List<String> kReactionEmoji = ['👍', '❤️', '😂', '😮', '😢'];
+const List<String> kReactionEmoji = ['👍', '❤️', '😂', '😮', '😢', '😡'];
 
+
+/// إيموجي الريأكشنز بشكل 3D ملوّن (PNG جوّه التطبيق، مش إيموجي النظام).
+const Map<String, String> kReactionAsset = {
+  'like': 'assets/reactions/like.png',
+  'love': 'assets/reactions/love.png',
+  'haha': 'assets/reactions/haha.png',
+  'wow': 'assets/reactions/wow.png',
+  'sad': 'assets/reactions/sad.png',
+  'angry': 'assets/reactions/angry.png',
+};
 
 const Map<String, IconData> kReactionIcons = {
   'like': Icons.thumb_up_alt_rounded,
@@ -27,6 +39,7 @@ const Map<String, IconData> kReactionIcons = {
   'haha': Icons.sentiment_very_satisfied_rounded,
   'wow': Icons.sentiment_very_satisfied_outlined,
   'sad': Icons.sentiment_dissatisfied_rounded,
+  'angry': Icons.sentiment_very_dissatisfied_rounded,
 };
 
 const Map<String, Color> kReactionColors = {
@@ -35,6 +48,7 @@ const Map<String, Color> kReactionColors = {
   'haha': Color(0xFFE0A63C),
   'wow': Color(0xFFE0A63C),
   'sad': Color(0xFF6B8AFD),
+  'angry': Color(0xFFDD5A3C),
 };
 
 /// تبويب «دايرتي»: فيد بوستاتك وبوستات الناس اللي في دايرتك — نشر، لايك،
@@ -303,7 +317,9 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
 
   void _playBurst(String kind) {
     setState(() => burstKind = kind);
-    _burst.forward(from: 0);
+    _burst.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => burstKind = null);
+    });
   }
 
   Future<void> _setReaction(String kind) async {
@@ -341,57 +357,16 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
     }
   }
 
-  /// قائمة الريأكشنز: كبسولة زجاجية واحدة فوق زرار «عجبني».
+  /// قائمة الريأكشنز: كبسولة زجاجية فوق زرار «عجبني»، والإيموجيز
+  /// بتطلع واحدة ورا التانية بحركة spring زي فيسبوك.
   Widget _reactionBar(BuildContext ctx, OverlayEntry entry) {
     final dark = Theme.of(ctx).brightness == Brightness.dark;
-    void pick(String k) {
-      entry.remove();
-      _setReaction(k);
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: dark
-            ? Colors.white.withValues(alpha: .10)
-            : Colors.white.withValues(alpha: .62),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: dark
-              ? Colors.white.withValues(alpha: .16)
-              : Colors.black.withValues(alpha: .06),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x26000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < kReactionEmoji.length; i++)
-            GestureDetector(
-              onTap: () => pick(kReactionOrder[i]),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                child: Text(
-                  kReactionEmoji[i],
-                  style: TextStyle(
-                    fontSize: i == 2 ? 34 : 28,
-                    fontFamilyFallback: const [
-                      'NotoColorEmoji',
-                      'Noto Color Emoji',
-                      'Apple Color Emoji',
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return _ReactionPicker(
+      dark: dark,
+      onPick: (k) {
+        entry.remove();
+        _setReaction(k);
+      },
     );
   }
 
@@ -417,7 +392,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
             ),
           ),
           Positioned(
-            bottom: (screen.height - origin.dy).clamp(0.0, screen.height) + 4,
+            bottom: (screen.height - origin.dy).clamp(0.0, screen.height) + 8,
             left: origin.dx.clamp(10.0, screen.width - 290),
             child: Material(
               color: Colors.transparent,
@@ -673,106 +648,121 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
   }
 
   /// زرار «عجبني» ومعاه أنيميشن الإيموجي: بيطلع كبير فوق الزرار
-  /// وينزل يستقر عليه (زي فيسبوك).
+  /// وينزل يستقر عليه (زي فيسبوك). الزرار نفسه بيفضى وقت الطلوع
+  /// عشان مفيش حاجة تتراكب على التانية.
   Widget _likeAction(AppState s, ThemeData t) {
     final on = reaction.isNotEmpty;
     final icon = on ? kReactionIcons[reaction]! : Icons.thumb_up_alt_outlined;
     final c = on ? kReactionColors[reaction]! : t.hintColor;
-    final idx = kReactionOrder.indexOf(reaction);
-    final emoji = (on && idx >= 0) ? kReactionEmoji[idx] : '👍';
+    final label = on && reaction != 'like'
+        ? s.t('react_$reaction')
+        : s.t('like_word');
     return Expanded(
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          InkWell(
-            key: _likeKey,
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _setReaction('like'),
-            onLongPress: _openReactionPicker,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: c),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      s.t('like_word'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: kAppFont,
-                        fontFamilyFallback: kAppFallback,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: c,
+      child: AnimatedBuilder(
+        animation: _burst,
+        builder: (_, __) {
+          final v = _burst.value.clamp(0.0, 1.0);
+          final bursting = burstKind != null && _burst.isAnimating;
+          // الزرار بيرجع يبان في آخر الأنيميشن بس.
+          final showButton = !bursting || v >= 0.86;
+          final btnOp = !bursting ? 1.0 : ((v - 0.86) / 0.14).clamp(0.0, 1.0);
+
+          double dy = 0, scale = 1, emojiOp = 0;
+          if (bursting) {
+            if (v < 0.30) {
+              final k = Curves.easeOutBack.transform((v / 0.30).clamp(0.0, 1.0));
+              scale = 0.60 + 1.00 * k;
+              dy = -18.0 * Curves.easeOutCubic.transform((v / 0.30).clamp(0.0, 1.0));
+              emojiOp = (v / 0.12).clamp(0.0, 1.0);
+            } else if (v < 0.55) {
+              final k = ((v - 0.30) / 0.25).clamp(0.0, 1.0);
+              scale = 1.60 - 0.25 * k;
+              dy = -18.0 - 16.0 * Curves.easeOutCubic.transform(k);
+              emojiOp = 1;
+            } else if (v < 0.90) {
+              final k = ((v - 0.55) / 0.35).clamp(0.0, 1.0);
+              scale = 1.35 - 0.75 * Curves.easeInCubic.transform(k);
+              dy = -34.0 * (1 - Curves.easeInCubic.transform(k));
+              emojiOp = 1;
+            } else {
+              emojiOp = (1 - (v - 0.90) / 0.10).clamp(0.0, 1.0);
+              scale = 0.60;
+            }
+          }
+
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: btnOp,
+                child: IgnorePointer(
+                  ignoring: !showButton,
+                  child: InkWell(
+                    key: _likeKey,
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _setReaction('like'),
+                    onLongPress: _openReactionPicker,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 9, horizontal: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (on)
+                            Image.asset(kReactionAsset[reaction]!,
+                                width: 20, height: 20)
+                          else
+                            Icon(icon, size: 18, color: c),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: kAppFont,
+                                fontFamilyFallback: kAppFallback,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: c,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          if (burstKind != null)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _burst,
-                  builder: (_, __) {
-                    final v = _burst.value.clamp(0.0, 1.0);
-                    final rise = Curves.easeOutCubic.transform(
-                      (v / 0.55).clamp(0.0, 1.0),
-                    );
-                    final settle = Curves.easeOutBack.transform(
-                      ((v - 0.35) / 0.65).clamp(0.0, 1.0),
-                    );
-                    final scale = v < 0.55
-                        ? 0.5 + 0.9 * rise
-                        : 1.4 - 0.4 * settle;
-                    final dy = v < 0.55 ? -14.0 * rise : -14.0 * (1 - settle);
-                    final op = v < 0.8 ? 1.0 : (1 - (v - 0.8) / 0.2);
-                    return Transform.translate(
+              if (burstKind != null && emojiOp > 0)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Transform.translate(
                       offset: Offset(0, dy),
                       child: Opacity(
-                        opacity: op.clamp(0.0, 1.0),
+                        opacity: emojiOp,
                         child: Transform.scale(
                           scale: scale,
                           child: Center(
-                            child: Text(
-                              emoji,
-                              style: const TextStyle(fontSize: 22),
+                            child: Image.asset(
+                              kReactionAsset[burstKind] ??
+                                  kReactionAsset['like']!,
+                              width: 34,
+                              height: 34,
                             ),
                           ),
                         ),
                       ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
-
-  /// دايرة ريأكشن صغيرة (لايك/قلب) زي شريط فيسبوك.
-  Widget _reactionCircle(IconData icon, Color color) => Container(
-        width: 20,
-        height: 20,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF14171F)
-                : Colors.white,
-            width: 1.2,
-          ),
-        ),
-        child: Icon(icon, size: 11, color: const Color(0xFF14171F)),
-      );
 
   /// زرار أكشن واحد في صف «عجبني / تعليق / مشاركة».
   Widget _action(
@@ -1042,6 +1032,89 @@ class PostDeleteDialog extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// كبسولة الريأكشنز: كل إيموجي بيكبر بحركة spring ورا اللي قبله (زي فيسبوك).
+class _ReactionPicker extends StatefulWidget {
+  const _ReactionPicker({required this.dark, required this.onPick});
+  final bool dark;
+  final ValueChanged<String> onPick;
+
+  @override
+  State<_ReactionPicker> createState() => _ReactionPickerState();
+}
+
+class _ReactionPickerState extends State<_ReactionPicker>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  )..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: widget.dark
+            ? Colors.white.withValues(alpha: .10)
+            : Colors.white.withValues(alpha: .62),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: widget.dark
+              ? Colors.white.withValues(alpha: .16)
+              : Colors.black.withValues(alpha: .06),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x26000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < kReactionOrder.length; i++)
+            AnimatedBuilder(
+              animation: _c,
+              builder: (_, __) {
+                final t = ((_c.value - i * 0.08) / 0.55).clamp(0.0, 1.0);
+                final s = Curves.easeOutBack.transform(t);
+                return Opacity(
+                  opacity: t,
+                  child: Transform.scale(
+                    scale: 0.45 + 0.55 * s,
+                    child: Transform.translate(
+                      offset: Offset(0, 10 * (1 - s)),
+                      child: GestureDetector(
+                        key: ValueKey('rx-${kReactionOrder[i]}'),
+                        onTap: () => widget.onPick(kReactionOrder[i]),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Image.asset(
+                            kReactionAsset[kReactionOrder[i]]!,
+                            width: 36,
+                            height: 36,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );

@@ -11,8 +11,15 @@ import 'package:app/widgets.dart';
 import 'package:app/screens/daira_tab.dart';
 import '_harness.dart';
 
+class _FakeApi extends Api {
+  @override
+  Future<Map<String, dynamic>> setReaction(int id, String kind) async =>
+      {'kind': kind, 'liked': true, 'likes': 25};
+}
+
 AppState fakeState() {
   final s = AppState();
+  s.api = _FakeApi();
   s.me = {
     'id': 1,
     'name': 'عبدالرحمن',
@@ -83,17 +90,29 @@ Future<void> shot(WidgetTester t, String path) async {
   File(path).writeAsBytesSync(bytes!);
 }
 
+Future<void> preloadReactions(WidgetTester t) async {
+  final ctx = t.element(find.byType(PostCard));
+  await t.runAsync(() async {
+    for (final k in kReactionOrder) {
+      await precacheImage(AssetImage(kReactionAsset[k]!), ctx);
+    }
+  });
+  await t.pump();
+}
+
 void main() {
   testWidgets('أنيميشن الريأكشن', (t) async {
     await boot(t);
+    await preloadReactions(t);
     await t.longPress(find.text('عجبني'));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.text('❤️').first);
+    await t.pump(const Duration(milliseconds: 450));
+    await shot(t, '/downloads/v275-reaction-picker.png');
+    await t.tap(find.byKey(const ValueKey('rx-love')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 160));
-    await shot(t, '/downloads/v274-reaction-burst.png');
+    await shot(t, '/downloads/v275-reaction-burst.png');
     await t.pump(const Duration(milliseconds: 700));
-    await shot(t, '/downloads/v274-reaction-settled.png');
-  }, timeout: const Timeout(Duration(seconds: 60)));
+    await shot(t, '/downloads/v275-reaction-settled.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
 }
