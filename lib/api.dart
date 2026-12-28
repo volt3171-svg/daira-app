@@ -1679,14 +1679,26 @@ class AppState extends ChangeNotifier {
         _gsi('تهيئة: موجودة من قبل');
       }
       _gsi('بفتح نافذة اختيار الحساب…');
-      final GoogleSignInAccount acc;
+      GoogleSignInAccount? got;
       try {
-        acc = await g.authenticate().timeout(const Duration(seconds: 90));
+        // محاولة صامتة الأول: لو الجهاز فاكر الحساب بيدخل من غير نافذة.
+        try {
+          got = await g.attemptLightweightAuthentication();
+          _gsi('محاولة صامتة: ${got == null ? 'مفيش حساب محفوظ' : 'دخلت بحساب محفوظ'}');
+        } catch (e) {
+          _gsi('محاولة صامتة فشلت: $e');
+        }
+        got ??= await g.authenticate().timeout(const Duration(seconds: 90));
       } on GoogleSignInException catch (e) {
         _gsi('authenticate فشل: ${e.code.name} — ${e.description ?? 'بدون وصف'}');
         switch (e.code) {
           case GoogleSignInExceptionCode.canceled:
-            throw ApiError('google_canceled');
+            // نافذة Credential Manager بتفشل على أجهزة معينة (رجرشن معروف
+            // في google_sign_in). بنرجع للطريقة القديمة بدل ما الدخول يقف.
+            _gsi('نافذة الحساب اتلغت — برجع للطريقة القديمة (متصفح)');
+            await api.sb.auth.signInWithOAuth(OAuthProvider.google,
+                redirectTo: kGoogleRedirect);
+            return false;
           case GoogleSignInExceptionCode.clientConfigurationError:
           case GoogleSignInExceptionCode.providerConfigurationError:
             throw ApiError('google_config',
@@ -1702,6 +1714,7 @@ class AppState extends ChangeNotifier {
         _gsi('authenticate استثناء خام: $e');
         throw ApiError('google_failed', 'الدخول بجوجل ماحصلش ($e)');
       }
+      final acc = got;
       _gsi('الحساب رجع: ${acc.email}');
       final idToken = acc.authentication.idToken;
       _gsi('idToken: ${idToken == null ? 'مفيش' : 'طوله ${idToken.length}'}');
