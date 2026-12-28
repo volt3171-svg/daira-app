@@ -263,7 +263,7 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> {
+class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin {
   late bool liked;
   late int likes, comments, shares;
 
@@ -276,7 +276,20 @@ class _PostCardState extends State<PostCard> {
   /// التعليقات بتفتح جوه الكارت نفسه، مش في شيت.
   bool commentsOpen = false;
 
+  /// أنيميشن الإيموجي: بيطلع فوق زرار «عجبني» وينزل يستقر عليه.
+  late final AnimationController _burst = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 640),
+  );
+  String? burstKind;
+
   Map<String, dynamic> get p => widget.post;
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -286,6 +299,11 @@ class _PostCardState extends State<PostCard> {
     likes = (p['likes'] as num?)?.toInt() ?? 0;
     comments = (p['comments'] as num?)?.toInt() ?? 0;
     shares = (p['shares'] as num?)?.toInt() ?? 0;
+  }
+
+  void _playBurst(String kind) {
+    setState(() => burstKind = kind);
+    _burst.forward(from: 0);
   }
 
   Future<void> _setReaction(String kind) async {
@@ -300,6 +318,7 @@ class _PostCardState extends State<PostCard> {
         likes = (likes - 1).clamp(0, 1 << 30);
       } else {
         reaction = kind;
+        _playBurst(kind);
         if (!prevLiked) likes += 1;
         liked = true;
       }
@@ -619,18 +638,7 @@ class _PostCardState extends State<PostCard> {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             child: Row(
               children: [
-                _action(
-                  s,
-                  t,
-                  reaction.isEmpty
-                      ? Icons.thumb_up_alt_outlined
-                      : kReactionIcons[reaction]!,
-                  s.t('like_word'),
-                  () => _setReaction('like'),
-                  color: reaction.isEmpty ? null : kReactionColors[reaction],
-                  key: _likeKey,
-                  onLongPress: _openReactionPicker,
-                ),
+                _likeAction(s, t),
                 _action(s, t, Icons.chat_bubble_outline_rounded, s.t('comment_word'),
                     _openComments),
                 _action(s, t, Icons.share_outlined, s.t('share_word'), _share),
@@ -659,6 +667,91 @@ class _PostCardState extends State<PostCard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// زرار «عجبني» ومعاه أنيميشن الإيموجي: بيطلع كبير فوق الزرار
+  /// وينزل يستقر عليه (زي فيسبوك).
+  Widget _likeAction(AppState s, ThemeData t) {
+    final on = reaction.isNotEmpty;
+    final icon = on ? kReactionIcons[reaction]! : Icons.thumb_up_alt_outlined;
+    final c = on ? kReactionColors[reaction]! : t.hintColor;
+    final idx = kReactionOrder.indexOf(reaction);
+    final emoji = (on && idx >= 0) ? kReactionEmoji[idx] : '👍';
+    return Expanded(
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          InkWell(
+            key: _likeKey,
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _setReaction('like'),
+            onLongPress: _openReactionPicker,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: c),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      s.t('like_word'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: kAppFont,
+                        fontFamilyFallback: kAppFallback,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: c,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (burstKind != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _burst,
+                  builder: (_, __) {
+                    final v = _burst.value.clamp(0.0, 1.0);
+                    final rise = Curves.easeOutCubic.transform(
+                      (v / 0.55).clamp(0.0, 1.0),
+                    );
+                    final settle = Curves.easeOutBack.transform(
+                      ((v - 0.35) / 0.65).clamp(0.0, 1.0),
+                    );
+                    final scale = v < 0.55
+                        ? 0.5 + 0.9 * rise
+                        : 1.4 - 0.4 * settle;
+                    final dy = v < 0.55 ? -22.0 * rise : -22.0 * (1 - settle);
+                    final op = v < 0.8 ? 1.0 : (1 - (v - 0.8) / 0.2);
+                    return Transform.translate(
+                      offset: Offset(0, dy),
+                      child: Opacity(
+                        opacity: op.clamp(0.0, 1.0),
+                        child: Transform.scale(
+                          scale: scale,
+                          child: Center(
+                            child: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 24),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
         ],
       ),
     );
