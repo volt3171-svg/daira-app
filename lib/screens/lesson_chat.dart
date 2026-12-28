@@ -42,12 +42,26 @@ class _Msg {
   bool locked = false;
 }
 
+/// خطوة في الشات: يا رسالة من المساعد، يا سؤال مستني إجابة.
+class _Step {
+  _Step.msg(this.text, {this.title}) : q = null;
+  _Step.q(this.q) : text = null, title = null;
+  final String? text;
+  final String? title;
+  final Map<String, dynamic>? q;
+}
+
 class _LessonChatScreenState extends State<LessonChatScreen> {
   late Map<String, dynamic> lesson = widget.lesson;
   final msgs = <_Msg>[];
   final answers = <int, String>{};
   final ctrl = TextEditingController();
   final scroll = ScrollController();
+  final inputFocus = FocusNode();
+  final steps = <_Step>[];
+  Map<String, dynamic>? activeQData;
+  int asked = 0;
+  int totalQ = 0;
   int qIndex = 0;
   bool busy = false;
   bool graded = false;
@@ -60,63 +74,104 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
   @override
   void initState() {
     super.initState();
-    msgs.add(
-      _Msg.assistant(
-        '${lesson['explanation'] ?? ''}',
-        title: T('lesson_tab_explain'),
-      ),
-    );
-    if (ideas.isNotEmpty) {
-      msgs.add(
-        _Msg.assistant(
-          [
-            for (var i = 0; i < ideas.length; i++) '${qty(i + 1)}. ${ideas[i]}',
-          ].join('\n'),
+    final sections = (lesson['sections'] as List?) ?? const [];
+    if (sections.isEmpty) {
+      steps.add(_Step.msg('${lesson['explanation'] ?? ''}', title: T('lesson_tab_explain')));
+      if (ideas.isNotEmpty) {
+        steps.add(_Step.msg(
+          [for (var i = 0; i < ideas.length; i++) '${qty(i + 1)}. ${ideas[i]}'].join('\n'),
           title: T('lesson_tab_ideas'),
-        ),
-      );
+        ));
+      }
+    } else {
+      // الشرح التفصيلي: كل قسم رسالة، وأسئلته بعدها على طول.
+      for (final raw in sections) {
+        final sec = Map<String, dynamic>.from(raw as Map);
+        steps.add(_Step.msg(_sectionText(sec)));
+        for (final q in ((sec['questions'] as List?) ?? const [])) {
+          steps.add(_Step.q(Map<String, dynamic>.from(q as Map)));
+        }
+      }
+      if (questions.isNotEmpty) {
+        steps.add(_Step.msg(T('lesson_final_qs'), title: T('lesson_tab_questions')));
+      }
     }
-    _askNext();
+    for (final q in questions) {
+      steps.add(_Step.q(Map<String, dynamic>.from(q as Map)));
+    }
+    totalQ = steps.where((s) => s.q != null).length;
+    _pump();
+  }
+
+  /// نص القسم: العنوان، الشرح، مثال، اللي لازم يحفظه، والأخطاء الشائعة.
+  String _sectionText(Map<String, dynamic> sec) {
+    final b = StringBuffer();
+    final head = '${sec['heading'] ?? ''}'.trim();
+    final body = '${sec['body'] ?? ''}'.trim();
+    if (head.isNotEmpty) b.writeln(head);
+    if (body.isNotEmpty) b.write(body);
+    final ex = '${sec['example'] ?? ''}'.trim();
+    if (ex.isNotEmpty) b.write('\n\nمثال: $ex');
+    final keep = ((sec['must_keep'] as List?) ?? const []).map((e) => '$e').where((e) => e.trim().isNotEmpty);
+    if (keep.isNotEmpty) b.write('\n\n${T('lesson_must_keep')}\n${keep.map((e) => '• $e').join('\n')}');
+    final mis = ((sec['mistakes'] as List?) ?? const []).map((e) => '$e').where((e) => e.trim().isNotEmpty);
+    if (mis.isNotEmpty) b.write('\n\n${T('lesson_mistakes')}\n${mis.map((e) => '• $e').join('\n')}');
+    return b.toString().trim();
+  }
+
+  /// بيطلّع الرسائل الجاية لحد ما يوصل لسؤال، فوقف يستنى الإجابة.
+  void _pump() {
+    while (steps.isNotEmpty) {
+      final st = steps.removeAt(0);
+      if (st.q == null) {
+        msgs.add(_Msg.assistant(st.text ?? '', title: st.title));
+        continue;
+      }
+      final q = st.q!;
+      final opts = (q['options'] as List?)?.map((e) => '$e').toList();
+      final correct = '${q['answer'] ?? ''}'.trim();
+      int? ci;
+      if (opts != null && opts.isNotEmpty) {
+        for (var i = 0; i < opts.length; i++) {
+          if (_same(opts[i], correct)) {
+            ci = i;
+            break;
+          }
+        }
+      }
+      final m = _Msg.assistant(
+        '${q['q'] ?? ''}',
+        title: '${T('lesson_q')} ${qty(asked + 1)} / ${qty(totalQ)}',
+        options: (opts == null || opts.isEmpty) ? null : opts,
+        correctIdx: ci,
+      );
+      msgs.add(m);
+      activeQ = m;
+      activeQData = q;
+      asked++;
+      return;
+    }
+    activeQ = null;
+    activeQData = null;
   }
 
   @override
   void dispose() {
     ctrl.dispose();
     scroll.dispose();
+    inputFocus.dispose();
     super.dispose();
-  }
-
-  void _askNext() {
-    if (qIndex >= questions.length) return;
-    final q = questions[qIndex];
-    final opts = (q['options'] as List?)?.map((e) => '$e').toList();
-    final correct = '${q['answer'] ?? ''}'.trim();
-    int? ci;
-    if (opts != null && opts.isNotEmpty) {
-      for (var i = 0; i < opts.length; i++) {
-        if (_same(opts[i], correct)) {
-          ci = i;
-          break;
-        }
-      }
-    }
-    final m = _Msg.assistant(
-      '${q['q'] ?? ''}',
-      title: '${T('lesson_q')} ${qty(qIndex + 1)} / ${qty(questions.length)}',
-      options: (opts == null || opts.isEmpty) ? null : opts,
-      correctIdx: ci,
-    );
-    msgs.add(m);
-    activeQ = m;
   }
 
   /// إجابة سؤال: بتتضاف كرسالة، وبعدها رد المساعد، وبعدها السؤال اللي بعده.
   Future<void> _answer(String value, {int? picked}) async {
     if (busy || graded) return;
-    final q = questions[qIndex];
+    final q = activeQData;
+    if (q == null) return;
     final id = (q['id'] as num?)?.toInt() ?? 0;
     final correct = '${q['answer'] ?? ''}'.trim();
-    answers[id] = value;
+    // بنصحح آخر أسئلة الدرس بس (اللي جاية من السيرفر)، وأسئلة الأجزاء تدريب.
+    if (steps.where((s) => s.q != null).isEmpty) answers[id] = value;
     setState(() {
       activeQ?.locked = true;
       activeQ?.picked = picked;
@@ -138,10 +193,12 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
       ctrl.clear();
     });
     _toEnd();
-    if (qIndex >= questions.length) {
+    final more = steps.where((s) => s.q != null).isNotEmpty;
+    if (!more) {
+      setState(_pump);
       await _finish();
     } else {
-      setState(_askNext);
+      setState(_pump);
       _toEnd();
     }
   }
@@ -320,7 +377,8 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
     );
   }
 
-  /// الكومبوزر: كبسولة داكنة، زرار إرسال ذهبي دايرة على اليمين.
+  /// الكومبوزر: كبسولة، والنص على طول جواها من غير مربع ولا إطار داخلي،
+  /// وزرار إرسال أبيض/كريمي (مفيش ذهبي هنا).
   Widget _composer(ThemeData t, bool dark, {required bool open}) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
@@ -336,7 +394,7 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
             width: 36,
             height: 36,
             child: Material(
-              color: open ? _gold : _gold.withValues(alpha: .30),
+              color: dark ? _cream : const Color(0xFFF3ECDD),
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
@@ -357,24 +415,35 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
           const SizedBox(width: 6),
           Expanded(
             child: open
-                ? TextField(
-                    controller: ctrl,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (v) {
-                      if (v.trim().isNotEmpty) _answer(v.trim());
-                    },
-                    style: const TextStyle(fontSize: 13.5, height: 1.5),
-                    decoration: InputDecoration(
-                      hintText: T('lesson_open_hint'),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 9,
+                ? GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => inputFocus.requestFocus(),
+                    child: TextField(
+                      controller: ctrl,
+                      focusNode: inputFocus,
+                      minLines: 1,
+                      maxLines: 4,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      cursorColor: dark ? _cream : _ink,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.5,
+                        color: dark ? _cream : const Color(0xFF1A1D26),
+                      ),
+                      decoration: InputDecoration(
+                        hintText: T('lesson_open_hint'),
+                        hintStyle: TextStyle(fontSize: 12.5, color: t.hintColor),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 9,
+                        ),
                       ),
                     ),
                   )

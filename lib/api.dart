@@ -1293,7 +1293,7 @@ class Api {
   }
 
   Future<Map<String, dynamic>> lessonExplain({
-    required String path, required String kind, required String title,
+    required String path, required String kind, required String title, int pageFrom = 1,
   }) async {
     var persona = '';
     try { persona = '${(await myPersona())['label'] ?? ''}'.trim(); } catch (_) {}
@@ -1301,6 +1301,7 @@ class Api {
     try {
       final res = await sb.functions.invoke('lesson', body: {
         'action': 'explain', 'bucket': 'lessons', 'path': path, 'title': title, 'persona': persona,
+        'page_from': pageFrom, 'max_pages': 8,
       });
       body = res.data;
     } on FunctionException catch (e) {
