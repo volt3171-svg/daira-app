@@ -187,7 +187,7 @@ void main() {
         st.confirmSession(uri).then((ok) {
           final ctx = navKey.currentState?.context;
           if (ctx == null) return;
-          toast(ctx, ok ? 'تم تأكيد إيميلك، أهلًا بيك في دايرة' : 'اللينك مش صالح أو انتهى. اطلب لينك جديد.',
+          toast(ctx, ok ? 'تم تأكيد إيميلك، أهلًا بيك في دايرا' : 'اللينك مش صالح أو انتهى. اطلب لينك جديد.',
               kind: ok ? ToastKind.done : ToastKind.error);
         });
         return;
@@ -198,7 +198,7 @@ void main() {
         st.confirmEmail(th).then((ok) {
           final ctx = navKey.currentState?.context;
           if (ctx == null) return;
-          toast(ctx, ok ? 'تم تأكيد إيميلك، أهلًا بيك في دايرة' : 'اللينك مش صالح أو انتهى. اطلب لينك جديد.',
+          toast(ctx, ok ? 'تم تأكيد إيميلك، أهلًا بيك في دايرا' : 'اللينك مش صالح أو انتهى. اطلب لينك جديد.',
               kind: ok ? ToastKind.done : ToastKind.error);
         });
         return;
