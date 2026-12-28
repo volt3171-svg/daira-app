@@ -437,6 +437,41 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
               ),
             ),
 
+            if (s.googleDebug.isNotEmpty) Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .35),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white.withValues(alpha: .12)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Expanded(
+                        child: Text('GSI DEBUG',
+                            style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: Color(0xFFE0A63C), fontWeight: FontWeight.w800)),
+                      ),
+                      GestureDetector(
+                        onTap: () => setState(() => s.googleDebug.clear()),
+                        child: const Text('✕', style: TextStyle(fontSize: 12, color: Colors.white54)),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    for (final l in s.googleDebug)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: SelectableText(l,
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(fontSize: 10, height: 1.35, color: Color(0xFFEDE7DA))),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
             const Spacer(flex: 1),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(T('no_account_q'), style: TextStyle(fontSize: 12.5, color: dim)),

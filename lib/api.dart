@@ -1614,6 +1614,14 @@ class AppState extends ChangeNotifier {
 
   /// google_sign_in.initialize بتشتغل مرة واحدة في عمر التطبيق.
   bool _googleReady = false;
+
+  /// سجل تشخيص الدخول بجوجل — بيظهر على الشاشة لحد ما المشكلة تتحل.
+  final List<String> googleDebug = [];
+  void _gsi(String line) {
+    googleDebug.add(line);
+    debugPrint('[gsi] $line');
+    notifyListeners();
+  }
   String? _googleNonce;
 
   /// nonce عشوائي (٣٢ بايت) للدخول بجوجل.
@@ -1643,52 +1651,64 @@ class AppState extends ChangeNotifier {
       await prefs.setString('google_invite', googleInvite);
       await prefs.setString('google_name', googleName);
     } catch (_) {}
+    googleDebug.clear();
+    _gsi('بدء محاولة الدخول بجوجل');
     if (kGoogleServerClientId.isNotEmpty) {
+      _gsi('serverClientId = ${kGoogleServerClientId.substring(0, 22)}…');
       final g = GoogleSignIn.instance;
-      // initialize بتشتغل مرة واحدة بس في عمر التطبيق.
-      // بنولّد nonce ونبعت هاشه لجوجل، والـnonce الخام لـSupabase —
-      // من غيره Supabase بيرفض الـidToken (nonce mismatch).
       if (!_googleReady) {
         _googleNonce = _newNonce();
         final hashed = sha256.convert(utf8.encode(_googleNonce!)).toString();
+        _gsi('nonce: ${_googleNonce!.length} حرف، الهاش ${hashed.substring(0, 12)}…');
+        _gsi('تهيئة GoogleSignIn…');
         try {
           await g.initialize(
             serverClientId: kGoogleServerClientId,
             nonce: hashed,
           );
           _googleReady = true;
+          _gsi('تهيئة OK');
         } on StateError {
           _googleReady = true;
+          _gsi('تهيئة: كانت متظبطة قبل كده');
         } catch (e) {
+          _gsi('تهيئة فشلت: $e');
           throw ApiError('google_config', 'إعداد جوجل مش مظبوط ($e)');
         }
+      } else {
+        _gsi('تهيئة: موجودة من قبل');
       }
+      _gsi('بفتح نافذة اختيار الحساب…');
       final GoogleSignInAccount acc;
       try {
-        acc = await g.authenticate();
+        acc = await g.authenticate().timeout(const Duration(seconds: 90));
       } on GoogleSignInException catch (e) {
+        _gsi('authenticate فشل: ${e.code.name} — ${e.description ?? 'بدون وصف'}');
         switch (e.code) {
           case GoogleSignInExceptionCode.canceled:
             throw ApiError('google_canceled');
           case GoogleSignInExceptionCode.clientConfigurationError:
           case GoogleSignInExceptionCode.providerConfigurationError:
             throw ApiError('google_config',
-                'إعداد جوجل مش مظبوط (${e.code.name}: ${e.description ?? ''})');
+                'إعداد جوجل مش مظبوط (${e.code.name})');
           case GoogleSignInExceptionCode.uiUnavailable:
             throw ApiError('google_ui',
                 'خدمة جوجل مش متاحة على الجهاز (${e.code.name})');
           default:
             throw ApiError('google_failed',
-                'الدخول بجوجل ماحصلش (${e.code.name}: ${e.description ?? ''})');
+                'الدخول بجوجل ماحصلش (${e.code.name})');
         }
       } catch (e) {
+        _gsi('authenticate استثناء خام: $e');
         throw ApiError('google_failed', 'الدخول بجوجل ماحصلش ($e)');
       }
+      _gsi('الحساب رجع: ${acc.email}');
       final idToken = acc.authentication.idToken;
+      _gsi('idToken: ${idToken == null ? 'مفيش' : 'طوله ${idToken.length}'}');
       if (idToken == null || idToken.isEmpty) {
-        throw ApiError('google_noid', 'جوجل مبعتش توكن الدخول (idToken فاضي)');
+        throw ApiError('google_noid', 'جوجل مبعتش توكن الدخول');
       }
-      debugPrint('[gsi] idToken ok len=${idToken.length}');
+      _gsi('ببعت التوكن لـSupabase…');
       try {
         await api.sb.auth.signInWithIdToken(
           provider: OAuthProvider.google,
@@ -1696,13 +1716,14 @@ class AppState extends ChangeNotifier {
           nonce: _googleNonce,
         );
       } catch (e) {
-        debugPrint('[gsi] signInWithIdToken FAILED: $e');
+        _gsi('Supabase رفض: $e');
         throw _wrap(e);
       }
-      debugPrint('[gsi] signInWithIdToken ok uid=${api.sb.auth.currentUser?.id} '
+      _gsi('Supabase OK: uid=${api.sb.auth.currentUser?.id} '
           'session=${api.sb.auth.currentSession != null}');
       return true;
     }
+    _gsi('client ID فاضي — رجوع للطريقة القديمة');
     await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
     return false;
   }
@@ -1720,17 +1741,17 @@ class AppState extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 250));
       waited++;
     }
-    debugPrint('[gsi] finishGoogle: session=${api.sb.auth.currentSession != null} '
-        'waited=${waited * 250}ms');
+    _gsi('finishGoogle: session=${api.sb.auth.currentSession != null} '
+        'بعد ${waited * 250}ms');
     if (api.sb.auth.currentSession == null) return 'google_failed';
     final uid = api.sb.auth.currentUser?.id;
     if (uid == null) return 'google_failed';
-    debugPrint('[gsi] finishGoogle uid=$uid');
+    _gsi('finishGoogle uid=$uid');
     bool exists;
     try {
       exists = await api.sb.from('profiles').select('id').eq('id', uid).maybeSingle() != null;
     } catch (_) { return 'network'; }
-    debugPrint('[gsi] profile exists=$exists');
+    _gsi('الملف موجود؟ $exists');
     if (exists) {
       await _afterGoogle();
       return null;
