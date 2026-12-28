@@ -5,8 +5,17 @@ import '../api.dart';
 import '../strings.dart';
 import '../widgets.dart';
 
-/// فلو الدرس على شكل شات مع مساعد دايرا: شرح، أفكار، سؤال في المرة،
-/// رد صح/غلط، وفي الآخر رسالة نتيجة + حفظ في مكتبتي.
+/// ألوان الشات: ذهبي/كريمي على داكن، وبتتأقلم في الوضع الفاتح.
+const _gold = Color(0xFFE0A63C);
+const _goldSoft = Color(0xFFE2A53F);
+const _goldDeep = Color(0xFFB8862A);
+const _ink = Color(0xFF131722);
+const _cream = Color(0xFFF5EFE2);
+const _theirsDark = Color(0xFF1F2330);
+const _capsuleDark = Color(0xFF1A1E29);
+
+/// فلو الدرس على شكل شات مع مساعد دايرا: شرح، أفكار، سؤال في المرة كارت
+/// تفاعلي جوه الشات، رد صح/غلط، وفي الآخر رسالة نتيجة + حفظ في مكتبتي.
 class LessonChatScreen extends StatefulWidget {
   const LessonChatScreen({super.key, required this.lesson});
   final Map<String, dynamic> lesson;
@@ -15,12 +24,25 @@ class LessonChatScreen extends StatefulWidget {
 }
 
 class _Msg {
-  _Msg.assistant(this.text, {this.title, this.options}) : mine = false;
-  _Msg.user(this.text) : title = null, options = null, mine = true;
+  _Msg.assistant(this.text, {this.title, this.options, this.correctIdx})
+    : mine = false,
+      at = DateTime.now();
+  _Msg.user(this.text)
+    : title = null,
+      options = null,
+      correctIdx = null,
+      mine = true,
+      at = DateTime.now();
   final String text;
   final String? title;
   final List<String>? options;
+  final int? correctIdx;
   final bool mine;
+  final DateTime at;
+
+  /// حالة كارت السؤال: الاختيار اللي اتداس، وهل اتقفل بعد الإجابة.
+  int? picked;
+  bool locked = false;
 }
 
 class _LessonChatScreenState extends State<LessonChatScreen> {
@@ -28,10 +50,12 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
   final msgs = <_Msg>[];
   final answers = <int, String>{};
   final ctrl = TextEditingController();
+  final scroll = ScrollController();
   int qIndex = 0;
   bool busy = false;
   bool graded = false;
   bool saved = false;
+  _Msg? activeQ;
 
   List get ideas => (lesson['ideas'] as List?) ?? const [];
   List get questions => (lesson['questions'] as List?) ?? const [];
@@ -39,56 +63,101 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
   @override
   void initState() {
     super.initState();
-    msgs.add(_Msg.assistant('${lesson['explanation'] ?? ''}', title: T('lesson_assistant')));
+    msgs.add(
+      _Msg.assistant(
+        '${lesson['explanation'] ?? ''}',
+        title: T('lesson_tab_explain'),
+      ),
+    );
     if (ideas.isNotEmpty) {
-      msgs.add(_Msg.assistant(
-        [for (var i = 0; i < ideas.length; i++) '${qty(i + 1)}. ${ideas[i]}'].join('\n'),
-        title: T('lesson_tab_ideas'),
-      ));
+      msgs.add(
+        _Msg.assistant(
+          [
+            for (var i = 0; i < ideas.length; i++) '${qty(i + 1)}. ${ideas[i]}',
+          ].join('\n'),
+          title: T('lesson_tab_ideas'),
+        ),
+      );
     }
     _askNext();
   }
 
   @override
-  void dispose() { ctrl.dispose(); super.dispose(); }
+  void dispose() {
+    ctrl.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
 
   void _askNext() {
     if (qIndex >= questions.length) return;
     final q = questions[qIndex];
     final opts = (q['options'] as List?)?.map((e) => '$e').toList();
-    msgs.add(_Msg.assistant(
+    final correct = '${q['answer'] ?? ''}'.trim();
+    int? ci;
+    if (opts != null && opts.isNotEmpty) {
+      for (var i = 0; i < opts.length; i++) {
+        if (_same(opts[i], correct)) {
+          ci = i;
+          break;
+        }
+      }
+    }
+    final m = _Msg.assistant(
       '${q['q'] ?? ''}',
       title: '${T('lesson_q')} ${qty(qIndex + 1)} / ${qty(questions.length)}',
       options: (opts == null || opts.isEmpty) ? null : opts,
-    ));
+      correctIdx: ci,
+    );
+    msgs.add(m);
+    activeQ = m;
   }
 
   /// إجابة سؤال: بتتضاف كرسالة، وبعدها رد المساعد، وبعدها السؤال اللي بعده.
-  Future<void> _answer(String value) async {
+  Future<void> _answer(String value, {int? picked}) async {
     if (busy || graded) return;
     final q = questions[qIndex];
     final id = (q['id'] as num?)?.toInt() ?? 0;
     final correct = '${q['answer'] ?? ''}'.trim();
     answers[id] = value;
     setState(() {
+      activeQ?.locked = true;
+      activeQ?.picked = picked;
       msgs.add(_Msg.user(value));
       final isOpen = (q['options'] as List?)?.isEmpty ?? true;
       if (isOpen) {
         msgs.add(_Msg.assistant(T('lesson_open_saved')));
       } else {
         final ok = _same(value, correct);
-        msgs.add(_Msg.assistant(
-          ok ? '${T('lesson_correct')} ✔' : '${T('lesson_wrong')} — ${T('lesson_answer_is')} $correct',
-        ));
+        msgs.add(
+          _Msg.assistant(
+            ok
+                ? '${T('lesson_correct')} ✔'
+                : '${T('lesson_wrong')} — ${T('lesson_answer_is')} $correct',
+          ),
+        );
       }
       qIndex++;
       ctrl.clear();
     });
+    _toEnd();
     if (qIndex >= questions.length) {
       await _finish();
     } else {
       setState(_askNext);
+      _toEnd();
     }
+  }
+
+  void _toEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scroll.hasClients) return;
+      scroll.animateTo(
+        scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   bool _same(String a, String b) {
@@ -102,32 +171,45 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
         .trim()
         .toLowerCase();
     final x = n(a), y = n(b);
-    return x == y || (x.isNotEmpty && y.isNotEmpty && (x.contains(y) || y.contains(x)));
+    return x == y ||
+        (x.isNotEmpty && y.isNotEmpty && (x.contains(y) || y.contains(x)));
   }
 
   Future<void> _finish() async {
     final s = context.read<AppState>();
     setState(() => busy = true);
     try {
-      final list = questions.map((q) => {
-        'id': (q['id'] as num?)?.toInt() ?? 0,
-        'answer': answers[(q['id'] as num?)?.toInt() ?? 0] ?? '',
-      }).toList();
-      final r = await s.api.lessonGrade((lesson['id'] as num).toInt(), List<Map<String, dynamic>>.from(list));
+      final list = questions
+          .map(
+            (q) => {
+              'id': (q['id'] as num?)?.toInt() ?? 0,
+              'answer': answers[(q['id'] as num?)?.toInt() ?? 0] ?? '',
+            },
+          )
+          .toList();
+      final r = await s.api.lessonGrade(
+        (lesson['id'] as num).toInt(),
+        List<Map<String, dynamic>>.from(list),
+      );
       if (!mounted) return;
       setState(() {
         graded = true;
         final weak = (r['weak'] as List?) ?? const [];
         final next = (r['next'] as List?) ?? const [];
-        msgs.add(_Msg.assistant(
-          [
-            '${T('lesson_score')}: ${qty((r['score'] as num?)?.toInt() ?? 0)} / ${qty((r['total'] as num?)?.toInt() ?? 0)}',
-            if (weak.isNotEmpty) '\n${T('lesson_weak_title')}\n${weak.map((e) => '• $e').join('\n')}',
-            if (next.isNotEmpty) '\n${T('lesson_next_title')}\n${next.map((e) => '• $e').join('\n')}',
-          ].join('\n'),
-          title: T('lesson_result'),
-        ));
+        msgs.add(
+          _Msg.assistant(
+            [
+              '${T('lesson_score')}: ${qty((r['score'] as num?)?.toInt() ?? 0)} / ${qty((r['total'] as num?)?.toInt() ?? 0)}',
+              if (weak.isNotEmpty)
+                '\n${T('lesson_weak_title')}\n${weak.map((e) => '• $e').join('\n')}',
+              if (next.isNotEmpty)
+                '\n${T('lesson_next_title')}\n${next.map((e) => '• $e').join('\n')}',
+            ].join('\n'),
+            title: T('lesson_result'),
+          ),
+        );
       });
+      _toEnd();
     } catch (e) {
       if (mounted) toast(context, s.err(e), kind: ToastKind.error);
     } finally {
@@ -149,144 +231,348 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final dark = t.brightness == Brightness.dark;
     final q = (graded || qIndex >= questions.length) ? null : questions[qIndex];
-    final opts = (q?['options'] as List?)?.map((e) => '$e').toList() ?? const <String>[];
+    final opts =
+        (q?['options'] as List?)?.map((e) => '$e').toList() ??
+        const <String>[];
+    final open = q != null && opts.isEmpty;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Row(children: [
-          Container(
-            width: 32, height: 32,
-            decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .16), borderRadius: BorderRadius.circular(10)),
-            child: Icon(Icons.auto_awesome_rounded, size: 17, color: accentOn(context)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(T('lesson_assistant'), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
-            Text('${lesson['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10.5, color: t.hintColor)),
-          ])),
-        ]),
+        // زي شات المساعد: هيدر معتم عشان الرسايل متعديش وراه.
+        backgroundColor: t.colorScheme.surface,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _gold.withValues(alpha: .16),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                size: 18,
+                color: _goldSoft,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    T('lesson_assistant'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${T('lesson_assistant_sub')} ${lesson['title'] ?? ''}'
+                        .trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: t.hintColor),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         itemCount: msgs.length + (busy ? 1 : 0),
         itemBuilder: (_, i) {
-          if (i >= msgs.length) return const _Typing();
-          return _bubble(t, msgs[i]);
+          if (i >= msgs.length) return _Typing(dark: dark);
+          return _bubble(t, dark, msgs[i]);
         },
       ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (opts.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (final o in opts)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: busy ? null : () => _answer(o),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardTheme.color,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: accentOn(context).withValues(alpha: .35)),
-                        ),
-                        child: Text(o, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                      ),
-                    ),
-                ]),
-              ),
-            Row(children: [
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               if (graded)
-                Expanded(
-                  child: SizedBox(height: 48, child: FilledButton(
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
                     onPressed: saved ? null : _save,
-                    child: Text(saved ? T('lesson_saved') : T('lesson_save'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  )),
-                )
-              else if (q != null && opts.isEmpty)
-                Expanded(
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardTheme.color,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: TextField(
-                      controller: ctrl,
-                      minLines: 1, maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (v) { if (v.trim().isNotEmpty) _answer(v.trim()); },
-                      decoration: InputDecoration(
-                        hintText: T('lesson_open_hint'),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
+                    child: Text(
+                      saved ? T('lesson_saved') : T('lesson_save'),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
                 )
               else
-                Expanded(
-                  child: Center(
-                    child: Text(T('lesson_pick_answer'), style: TextStyle(fontSize: 12, color: t.hintColor)),
-                  ),
-                ),
-            ]),
-          ]),
+                _composer(t, dark, open: open),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _bubble(ThemeData t, _Msg m) {
+  /// الكومبوزر: كبسولة داكنة، زرار إرسال ذهبي دايرة على اليمين.
+  Widget _composer(ThemeData t, bool dark, {required bool open}) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      decoration: BoxDecoration(
+        color: dark ? _capsuleDark : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: dark ? null : Border.all(color: const Color(0xFFE3DED1)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: Material(
+              color: open ? _gold : _gold.withValues(alpha: .30),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: open
+                    ? () {
+                        final v = ctrl.text.trim();
+                        if (v.isNotEmpty) _answer(v);
+                      }
+                    : null,
+                child: const Icon(
+                  Icons.arrow_upward_rounded,
+                  size: 19,
+                  color: _ink,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: open
+                ? TextField(
+                    controller: ctrl,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (v) {
+                      if (v.trim().isNotEmpty) _answer(v.trim());
+                    },
+                    style: const TextStyle(fontSize: 13.5, height: 1.5),
+                    decoration: InputDecoration(
+                      hintText: T('lesson_open_hint'),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 9,
+                      ),
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 9,
+                    ),
+                    child: Text(
+                      T('lesson_pick_in_card'),
+                      style: TextStyle(fontSize: 12.5, color: t.hintColor),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(ThemeData t, bool dark, _Msg m) {
     final mine = m.mine;
+    final bg = mine ? _gold : (dark ? _theirsDark : Colors.white);
+    final fg = mine ? _ink : (dark ? _cream : const Color(0xFF1A1D26));
+    final label = mine
+        ? _ink.withValues(alpha: .70)
+        : (dark ? _goldSoft : _goldDeep);
     return Align(
-      alignment: AlignmentDirectional.centerEnd,
+      alignment: mine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 300),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-        decoration: BoxDecoration(
-          color: mine ? accentOn(context).withValues(alpha: .18) : const Color(0xFF1F2330),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 5),
-            bottomRight: Radius.circular(mine ? 5 : 16),
-          ),
-          border: mine ? Border.all(color: accentOn(context).withValues(alpha: .35)) : null,
+        padding: EdgeInsets.fromLTRB(
+          12,
+          9,
+          12,
+          m.options != null ? 11 : 8,
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (m.title != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(m.title!, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: accentOn(context))),
+        decoration: BoxDecoration(
+          color: bg,
+          border: (!mine && !dark)
+              ? Border.all(color: const Color(0xFFE6E1D4))
+              : null,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 6),
+            bottomRight: Radius.circular(mine ? 6 : 18),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (m.title != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  m.title!,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: label,
+                  ),
+                ),
+              ),
+            Text(
+              m.text,
+              style: TextStyle(fontSize: 13.5, height: 1.75, color: fg),
             ),
-          Text(m.text, style: const TextStyle(fontSize: 12.5, height: 1.85)),
-        ]),
+            if (m.options != null) ...[
+              const SizedBox(height: 8),
+              for (var i = 0; i < m.options!.length; i++)
+                _optionRow(dark, m, i, fg),
+            ],
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    hm12(m.at.hour, m.at.minute, arabicDigits: true),
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: fg.withValues(alpha: .55),
+                    ),
+                  ),
+                  if (mine) ...[
+                    const SizedBox(width: 3),
+                    Icon(
+                      Icons.done_all_rounded,
+                      size: 12,
+                      color: _ink.withValues(alpha: .55),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// سطر اختيار جوه كارت السؤال: بيتلوّن ذهبي لو صح، ورصاصي لو غلط بعد الإجابة.
+  Widget _optionRow(bool dark, _Msg m, int i, Color fg) {
+    final answered = m.locked;
+    final isCorrect = m.correctIdx == i;
+    final isPicked = m.picked == i;
+    final showRight = answered && isCorrect;
+    final showWrong = answered && isPicked && !isCorrect;
+    final base = dark ? Colors.white.withValues(alpha: .055) : const Color(0xFFF4F1E8);
+    final bg = showRight
+        ? _gold.withValues(alpha: dark ? .20 : .18)
+        : base;
+    final border = showRight
+        ? _gold.withValues(alpha: .75)
+        : (dark
+              ? Colors.white.withValues(alpha: .08)
+              : const Color(0xFFE2DCCB));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Opacity(
+        opacity: answered && !showRight && !showWrong ? .45 : 1,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: answered || busy
+              ? null
+              : () => _answer(m.options![i], picked: i),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: border),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    m.options![i],
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: showRight ? (dark ? _cream : _ink) : fg,
+                    ),
+                  ),
+                ),
+                if (showRight)
+                  const Icon(Icons.check_rounded, size: 16, color: _goldSoft)
+                else if (showWrong)
+                  Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: fg.withValues(alpha: .55),
+                  )
+                else
+                  Icon(
+                    Icons.circle_outlined,
+                    size: 14,
+                    color: fg.withValues(alpha: .28),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
 class _Typing extends StatelessWidget {
-  const _Typing();
+  const _Typing({required this.dark});
+  final bool dark;
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: const BoxDecoration(color: Color(0xFF1F2330), borderRadius: BorderRadius.all(Radius.circular(16))),
-      child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2)),
+      decoration: BoxDecoration(
+        color: dark ? _theirsDark : Colors.white,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(18),
+          topRight: Radius.circular(18),
+          bottomLeft: Radius.circular(6),
+          bottomRight: Radius.circular(18),
+        ),
+      ),
+      child: const SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2.2),
+      ),
     ),
   );
 }
