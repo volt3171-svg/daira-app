@@ -28,6 +28,41 @@ class LessonScreen extends StatefulWidget {
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
+/// إطار متقطّع (dashed) زي كارت الرفع في الرندر.
+class _DashedBorder extends CustomPainter {
+  _DashedBorder({required this.color, this.radius = 22, this.dash = 7, this.gap = 5, this.stroke = 1.4});
+  final Color color;
+  final double radius;
+  final double dash;
+  final double gap;
+  final double stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(radius),
+      ));
+    for (final m in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < m.length) {
+        final next = d + dash > m.length ? m.length : d + dash;
+        canvas.drawPath(m.extractPath(d, next), paint);
+        d = next + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder old) =>
+      old.color != color || old.radius != radius || old.dash != dash;
+}
+
 class _LessonScreenState extends State<LessonScreen> {
   final title = TextEditingController();
   String? path;          // مسار الملف بعد الرفع
@@ -152,33 +187,34 @@ class _LessonScreenState extends State<LessonScreen> {
           InkWell(
             borderRadius: BorderRadius.circular(22),
             onTap: busy ? null : () => _showPick(context),
-            child: Container(
+            child: CustomPaint(
+              foregroundPainter: path == null
+                  ? _DashedBorder(color: _gold.withValues(alpha: .75))
+                  : null,
+              child: Container(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
               decoration: BoxDecoration(
                 color: cardBg,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: path == null
-                      ? _gold.withValues(alpha: .55)
-                      : _gold.withValues(alpha: .30),
-                  width: 1.4,
-                ),
+                border: path == null
+                    ? null
+                    : Border.all(color: _gold.withValues(alpha: .35), width: 1.4),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: .18),
+                    width: 46,
+                    height: 46,
+                    decoration: const BoxDecoration(
+                      color: _gold,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       path == null
                           ? Icons.arrow_upward_rounded
                           : Icons.check_rounded,
-                      color: _gold,
-                      size: 21,
+                      color: _ink,
+                      size: 22,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -208,6 +244,7 @@ class _LessonScreenState extends State<LessonScreen> {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),

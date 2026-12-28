@@ -110,4 +110,5 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await shot(t, '/downloads/v272-lesson-chat.png');
   }, timeout: const Timeout(Duration(seconds: 60)));
+
 }
