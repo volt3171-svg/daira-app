@@ -33,7 +33,10 @@ String _vkind(dynamic p) {
 
 class ApiError implements Exception {
   final String code;
-  ApiError(this.code);
+
+  /// رسالة جاهزة للعرض (بترجع زي ما هي، مش بتترجم من الخريطة).
+  final String? msg;
+  ApiError(this.code, [this.msg]);
   @override
   String toString() => code;
 }
@@ -1265,28 +1268,64 @@ class Api {
     return path;
   }
 
+  /// سبب مقروء لفشل الدرس: رسالة السيرفر الأول، وبعدها كود الخطأ.
+  static String lessonFailText(Object? body) {
+    final m = body is Map ? body : const {};
+    final srv = '${m['message_ar'] ?? ''}'.trim();
+    if (srv.isNotEmpty) return srv;
+    switch ('${m['error'] ?? ''}') {
+      case 'pdf_empty':
+        return 'الملف صور مش نص ومقدرتش أطلع منه صفحة واضحة، جرّب تصوّر الدرس وتبعته صورة.';
+      case 'pdf_read':
+        return 'مقدرتش أفتح الـPDF، جرّب ملف تاني.';
+      case 'too_large':
+        return 'الملف كبير، ارفع جزء أصغر.';
+      case 'download':
+        return 'الملف مرفعش صح، جرّب ترفعه تاني.';
+      case 'limit':
+        return 'وصلت لحد رسايل النهاردة، الحد بيتجدد بكرة.';
+      case 'model':
+        return 'مقدرتش أشرح الدرس دلوقتي، جرّب تاني.';
+      case 'no_provider':
+        return 'المساعد مش متاح دلوقتي.';
+    }
+    return '';
+  }
+
   Future<Map<String, dynamic>> lessonExplain({
     required String path, required String kind, required String title,
   }) async {
     var persona = '';
     try { persona = '${(await myPersona())['label'] ?? ''}'.trim(); } catch (_) {}
-    final res = await sb.functions.invoke('lesson', body: {
-      'action': 'explain', 'bucket': 'lessons', 'path': path, 'title': title, 'persona': persona,
-    });
-    final d = res.data;
+    Object? body;
+    try {
+      final res = await sb.functions.invoke('lesson', body: {
+        'action': 'explain', 'bucket': 'lessons', 'path': path, 'title': title, 'persona': persona,
+      });
+      body = res.data;
+    } on FunctionException catch (e) {
+      body = e.details;
+    }
+    final d = body;
     if (d is Map && d['ok'] == true && d['lesson'] is Map) {
       return Map<String, dynamic>.from(d['lesson'] as Map);
     }
-    throw ApiError('${(d is Map ? d['message_ar'] : null) ?? 'lesson_failed'}');
+    throw ApiError('lesson_failed', lessonFailText(d));
   }
 
   Future<Map<String, dynamic>> lessonGrade(int lessonId, List<Map<String, dynamic>> answers) async {
-    final res = await sb.functions.invoke('lesson', body: {
-      'action': 'grade', 'lesson_id': lessonId, 'answers': answers,
-    });
-    final d = res.data;
+    Object? body;
+    try {
+      final res = await sb.functions.invoke('lesson', body: {
+        'action': 'grade', 'lesson_id': lessonId, 'answers': answers,
+      });
+      body = res.data;
+    } on FunctionException catch (e) {
+      body = e.details;
+    }
+    final d = body;
     if (d is Map && d['ok'] == true) return Map<String, dynamic>.from(d);
-    throw ApiError('${(d is Map ? d['message_ar'] : null) ?? 'lesson_failed'}');
+    throw ApiError('lesson_failed', lessonFailText(d));
   }
 
   Future<void> lessonSave(int id) async {
@@ -1549,6 +1588,7 @@ class AppState extends ChangeNotifier {
   void setGlass(bool v) { glass = v; gGlass.value = v; prefs.setBool('glass_${_accountKey()}', v); notifyListeners(); }
   String t(String k) => tr(lang, k);
   String err(Object e) {
+    if (e is ApiError && (e.msg?.trim().isNotEmpty ?? false)) return e.msg!.trim();
     final code = e is ApiError ? e.code : 'error';
     final txt = t(code);
     return txt == code ? t('error_generic') : txt;

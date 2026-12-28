@@ -12,6 +12,15 @@ import '../strings.dart';
 import '../widgets.dart';
 import 'lesson_chat.dart';
 
+/// اسم الملف الخام (underscores وشرطات وامتداد) بيتحوّل لعنوان مقروء.
+String prettyLessonName(String raw) {
+  var n = raw.replaceAll(RegExp(r'\.(pdf|jpe?g|png|webp)$', caseSensitive: false), '');
+  n = n.replaceAll(RegExp(r'[_\-\u2013\u2014]+'), ' ');
+  n = n.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (n.length > 60) n = '${n.substring(0, 60).trim()}…';
+  return n.isEmpty ? raw : n;
+}
+
 /// درس جديد: المستخدم يرفع PDF أو صورة الدرس، والمساعد يشرحه ويختبره.
 class LessonScreen extends StatefulWidget {
   const LessonScreen({super.key});
@@ -65,10 +74,8 @@ class _LessonScreenState extends State<LessonScreen> {
       setState(() {
         path = p;
         kind = isPdf ? 'pdf' : 'image';
-        fileName = name;
-        if (title.text.trim().isEmpty) {
-          title.text = name.replaceAll(RegExp(r'\.(pdf|jpe?g|png|webp)$', caseSensitive: false), '');
-        }
+        fileName = prettyLessonName(name);
+        if (title.text.trim().isEmpty) title.text = prettyLessonName(name);
       });
     } catch (e) {
       if (mounted) setState(() => error = s.err(e));

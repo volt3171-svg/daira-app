@@ -51,6 +51,39 @@ async function callProvider(p: Provider, key: string, messages: any[], maxTokens
   }
 }
 
+
+/// base64 على دفعات — String.fromCharCode(...) على ملف كبير بيرمي الستاك.
+function b64(bytes: Uint8Array): string {
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    s += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(s);
+}
+
+/// PDF ممسوح (زي CamScanner) مفيهوش نص، بس فيه صور JPEG لكل صفحة.
+/// بنطلّع أكبر الصور من البايتات عشان نبعتها لموديل بيشوف.
+function extractJpegs(bytes: Uint8Array, max = 2, minLen = 30_000, maxLen = 4_000_000): Uint8Array[] {
+  const found: Uint8Array[] = [];
+  let i = 0;
+  while (i < bytes.length - 3) {
+    if (bytes[i] === 0xFF && bytes[i + 1] === 0xD8 && bytes[i + 2] === 0xFF) {
+      let j = i + 2;
+      while (j < bytes.length - 1 && !(bytes[j] === 0xFF && bytes[j + 1] === 0xD9)) j++;
+      if (j < bytes.length - 1) {
+        const len = j + 2 - i;
+        if (len >= minLen && len <= maxLen) found.push(bytes.subarray(i, j + 2));
+        i = j + 2;
+        continue;
+      }
+    }
+    i++;
+  }
+  found.sort((a, b) => b.length - a.length);
+  return found.slice(0, max);
+}
+
 function parseJson(raw: string): any | null {
   const t = raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
   try { return JSON.parse(t); } catch { /* try the outermost object */ }
@@ -89,6 +122,7 @@ Deno.serve(async (req) => {
 
     const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: 'text' });
     if (!res || res.ok !== true) return json({ ok: false, error: res?.error ?? 'limit', message_ar: 'وصلت لحد رسايل النهاردة، الحد بيتجدد بكرة.' }, 429);
+    const gUsage = Number(res.usage_id ?? 0) || null;
 
     const qs = lesson.questions ?? [];
     const prompt = [
@@ -103,7 +137,11 @@ Deno.serve(async (req) => {
     for (const p of list) {
       const key = await providerKey(db, p);
       if (!key) continue;
-      const r = await callProvider(p, key, prompt, 1200, 30000);
+      let r = await callProvider(p, key, prompt, 1200, 30000);
+      if (!r.ok && (r.status === 503 || r.status === 429)) {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        r = await callProvider(p, key, prompt, 1200, 30000);
+      }
       if (!r.ok) continue;
       const data = parseJson(r.content);
       if (!data || !Array.isArray(data.results)) continue;
@@ -114,6 +152,7 @@ Deno.serve(async (req) => {
         results: data.results, score, total,
         weak: data.weak ?? [], next_steps: data.next ?? [],
       });
+      if (gUsage) await db.rpc('ai_finish', { p_usage: gUsage, p_provider: p.name, p_status: 'ok', p_attempts: 1 });
       return json({ ok: true, score, total, results: data.results, weak: data.weak ?? [], next: data.next ?? [] });
     }
     return json({ ok: false, error: 'model', message_ar: 'مقدرتش أصحح دلوقتي، جرّب تاني.' }, 502);
@@ -143,12 +182,19 @@ Deno.serve(async (req) => {
     } catch (e) {
       return json({ ok: false, error: 'pdf_read', detail: String(e).slice(0, 200) }, 422);
     }
-    if (text.length < 40) return json({ ok: false, error: 'pdf_empty', message_ar: 'الملف مش فيه نص مقروء، جرّب صورة للدرس.' }, 422);
   }
 
-  const kind = isPdf ? 'pdf' : 'image';
+  // PDF ممسوح: مفيش نص، فبنبعت صور الصفحات للموديل اللي بيشوف.
+  let shots: Uint8Array[] = [];
+  if (isPdf && text.length < 40) shots = extractJpegs(bytes, 1);
+  if (isPdf && text.length < 40 && shots.length === 0) {
+    return json({ ok: false, error: 'pdf_empty', message_ar: 'الملف صور مش نص ومقدرتش أطلع منه صفحة واضحة، جرّب تصوّر الدرس وتبعته صورة.' }, 422);
+  }
+
+  const kind = (isPdf && shots.length === 0) ? 'pdf' : 'image';
   const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: kind });
   if (!res || res.ok !== true) return json({ ok: false, error: res?.error ?? 'limit', message_ar: 'وصلت لحد رسايل النهاردة، الحد بيتجدد بكرة.' }, 429);
+  const usageId = Number(res.usage_id ?? 0) || null;
 
   const instruction = `الدرس (${title})${persona ? ` — اشرحه بأسلوب: ${persona}` : ''}.`;
   const schema = `ردّك JSON فقط بالشكل:
@@ -159,24 +205,36 @@ Deno.serve(async (req) => {
 خمسة أسئلة بالظبط: ٤ اختيار من متعدد + ١ مفتوح. عربي فصيح بسيط، أرقام عربية في النص.`;
 
   const messages: any[] = [{ role: 'system', content: 'أنت مساعد دراسي عربي. ردّك JSON فقط بدون أي كلام حواليه.' }];
-  if (isPdf) {
+  if (shots.length > 0) {
+    messages.push({
+      role: 'user',
+      content: [
+        { type: 'text', text: `${instruction}\n\nدي صور صفحات الدرس من كتاب ممسوح (PDF صور). اقراها واشرحها.\n\n${schema}` },
+        ...shots.map((img) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${b64(img)}` } })),
+      ],
+    });
+  } else if (isPdf) {
     messages.push({ role: 'user', content: `${instruction}\n\nنص الدرس:\n${text.slice(0, 24000)}\n\n${schema}` });
   } else {
-    const b64 = btoa(String.fromCharCode(...bytes.subarray(0, Math.min(bytes.length, 6 * 1024 * 1024))));
     messages.push({
       role: 'user',
       content: [
         { type: 'text', text: `${instruction}\n\nاقرا الصورة (درس/صفحة كتاب) واشرحها.\n\n${schema}` },
-        { type: 'image_url', image_url: { url: `data:${blob.type || 'image/jpeg'};base64,${b64}` } },
+        { type: 'image_url', image_url: { url: `data:${blob.type || 'image/jpeg'};base64,${b64(bytes.subarray(0, Math.min(bytes.length, 6 * 1024 * 1024)))}` } },
       ],
     });
   }
 
   for (const p of list) {
-    if (!isPdf && !p.supports_images) continue;
+    if (messages.length && (shots.length > 0 || !isPdf) && !p.supports_images) continue;
     const key = await providerKey(db, p);
     if (!key) continue;
-    const r = await callProvider(p, key, messages, 2600, 60000);
+    let r = await callProvider(p, key, messages, 2200, 90000);
+    // 503/429 من المزود = ازدحام مؤقت: محاولة تانية سريعة قبل ما ننقل للي بعده.
+    if (!r.ok && (r.status === 503 || r.status === 429)) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      r = await callProvider(p, key, messages, 2200, 90000);
+    }
     if (!r.ok) { continue; }
     const data = parseJson(r.content);
     if (!data || !data.explanation || !Array.isArray(data.questions)) continue;
@@ -188,6 +246,7 @@ Deno.serve(async (req) => {
       questions: data.questions,
     }).select().single();
     if (insErr) return json({ ok: false, error: 'save', detail: insErr.message }, 500);
+    if (usageId) await db.rpc('ai_finish', { p_usage: usageId, p_provider: p.name, p_status: 'ok', p_attempts: 1 });
     return json({ ok: true, lesson: row });
   }
   return json({ ok: false, error: 'model', message_ar: 'مقدرتش أشرح الدرس دلوقتي، جرّب تاني.' }, 502);
