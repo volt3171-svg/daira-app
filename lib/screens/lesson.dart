@@ -10,6 +10,7 @@ import '../api.dart';
 import '../glass_theme.dart';
 import '../strings.dart';
 import '../widgets.dart';
+import 'lesson_chat.dart';
 
 /// درس جديد: المستخدم يرفع PDF أو صورة الدرس، والمساعد يشرحه ويختبره.
 class LessonScreen extends StatefulWidget {
@@ -85,7 +86,7 @@ class _LessonScreenState extends State<LessonScreen> {
       final lesson = await s.api.lessonExplain(path: p, kind: kind ?? 'pdf', title: title.text.trim());
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => LessonResultScreen(lesson: lesson)),
+        MaterialPageRoute(builder: (_) => LessonChatScreen(lesson: lesson)),
       );
     } catch (e) {
       if (mounted) setState(() => error = s.err(e));
@@ -203,7 +204,7 @@ class _LessonScreenState extends State<LessonScreen> {
               subtitle: Text('${it['source_kind'] == 'pdf' ? 'PDF' : T('lesson_image')} · ${qty((it['pages'] as num?)?.toInt() ?? 0)}'),
               onTap: () {
                 Navigator.pop(c);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => LessonResultScreen(lesson: it)));
+                Navigator.push(context, MaterialPageRoute(builder: (_) => LessonChatScreen(lesson: it)));
               },
             ),
         ]),
@@ -226,188 +227,5 @@ class _LessonScreenState extends State<LessonScreen> {
     );
     if (pdf == null || !mounted) return;
     await _pick(pdf: pdf);
-  }
-}
-
-/// نتيجة الدرس: شرح + أفكار + أسئلة + نقاط ضعف، وحفظ في مكتبتي.
-class LessonResultScreen extends StatefulWidget {
-  const LessonResultScreen({super.key, required this.lesson});
-  final Map<String, dynamic> lesson;
-  @override
-  State<LessonResultScreen> createState() => _LessonResultScreenState();
-}
-
-class _LessonResultScreenState extends State<LessonResultScreen> with SingleTickerProviderStateMixin {
-  late final TabController tabs = TabController(length: 4, vsync: this);
-  late Map<String, dynamic> lesson = widget.lesson;
-  final answers = <int, String>{};
-  Map<String, dynamic>? graded;
-  bool busy = false;
-
-  List get ideas => (lesson['ideas'] as List?) ?? const [];
-  List get questions => (lesson['questions'] as List?) ?? const [];
-
-  @override
-  void dispose() { tabs.dispose(); super.dispose(); }
-
-  Future<void> _grade() async {
-    final s = context.read<AppState>();
-    setState(() => busy = true);
-    try {
-      final list = questions.map((q) {
-        final id = (q['id'] as num?)?.toInt() ?? 0;
-        return {'id': id, 'answer': answers[id] ?? ''};
-      }).toList();
-      final r = await s.api.lessonGrade((lesson['id'] as num).toInt(), list);
-      if (!mounted) return;
-      setState(() => graded = r);
-      tabs.animateTo(3);
-    } catch (e) {
-      if (mounted) toast(context, s.err(e), kind: ToastKind.error);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text('${lesson['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      body: Column(children: [
-        TabBar(
-          controller: tabs,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          labelColor: accentOn(context),
-          unselectedLabelColor: t.hintColor,
-          indicatorColor: accentOn(context),
-          tabs: [
-            Tab(text: T('lesson_tab_explain')),
-            Tab(text: T('lesson_tab_ideas')),
-            Tab(text: T('lesson_tab_questions')),
-            Tab(text: T('lesson_tab_weak')),
-          ],
-        ),
-        Expanded(child: TabBarView(controller: tabs, children: [
-          _pad(Text('${lesson['explanation'] ?? ''}', style: const TextStyle(fontSize: 13.5, height: 1.9))),
-          _pad(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var i = 0; i < ideas.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${qty(i + 1)}. ', style: TextStyle(fontWeight: FontWeight.w800, color: accentOn(context))),
-                  Expanded(child: Text('${ideas[i]}', style: const TextStyle(fontSize: 13.5, height: 1.8))),
-                ]),
-              ),
-          ])),
-          _pad(_questions(t)),
-          _pad(_weak(t)),
-        ])),
-      ]),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-          child: Row(children: [
-            Expanded(
-              child: SizedBox(height: 48, child: OutlinedButton(
-                onPressed: () async {
-                  final s = context.read<AppState>();
-                  await s.api.lessonSave((lesson['id'] as num).toInt());
-                  if (context.mounted) toast(context, T('lesson_saved'), kind: ToastKind.done);
-                },
-                child: Text(T('lesson_save')),
-              )),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: SizedBox(height: 48, child: FilledButton(
-                onPressed: busy ? null : _grade,
-                child: Text(T('lesson_grade'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _pad(Widget child) => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20), children: [child]);
-
-  Widget _questions(ThemeData t) {
-    final res = (graded?['results'] as List?) ?? const [];
-    bool? okFor(int id) {
-      for (final r in res) {
-        if ((r['id'] as num?)?.toInt() == id) return r['correct'] == true;
-      }
-      return null;
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (var i = 0; i < questions.length; i++) ...[
-        Row(children: [
-          Text('${T('lesson_q')} ${qty(i + 1)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: t.hintColor)),
-          const Spacer(),
-          if (okFor((questions[i]['id'] as num).toInt()) == true) const Icon(Icons.check_circle_rounded, size: 18, color: kSealGold),
-          if (okFor((questions[i]['id'] as num).toInt()) == false) const Icon(Icons.cancel_rounded, size: 18, color: kPink),
-        ]),
-        const SizedBox(height: 4),
-        Text('${questions[i]['q'] ?? ''}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.6)),
-        const SizedBox(height: 8),
-        if ((questions[i]['options'] as List?)?.isNotEmpty == true)
-          for (final o in (questions[i]['options'] as List))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => setState(() => answers[(questions[i]['id'] as num).toInt()] = '$o'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: answers[(questions[i]['id'] as num).toInt()] == '$o'
-                        ? accentOn(context).withValues(alpha: .14)
-                        : Theme.of(context).cardTheme.color,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: answers[(questions[i]['id'] as num).toInt()] == '$o'
-                        ? accentOn(context).withValues(alpha: .5)
-                        : Colors.transparent),
-                  ),
-                  child: Text('$o', style: const TextStyle(fontSize: 13)),
-                ),
-              ),
-            )
-        else
-          TextField(
-            onChanged: (v) => answers[(questions[i]['id'] as num).toInt()] = v,
-            decoration: InputDecoration(hintText: T('lesson_open_hint'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-          ),
-        const SizedBox(height: 16),
-      ],
-    ]);
-  }
-
-  Widget _weak(ThemeData t) {
-    final g = graded;
-    if (g == null) {
-      return Text(T('lesson_weak_empty'), style: TextStyle(fontSize: 12.5, height: 1.8, color: t.hintColor));
-    }
-    final weak = (g['weak'] as List?) ?? const [];
-    final next = (g['next'] as List?) ?? const [];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('${qty((g['score'] as num?)?.toInt() ?? 0)} / ${qty((g['total'] as num?)?.toInt() ?? 0)}',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 12),
-      Text(T('lesson_weak_title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6),
-      for (final w in weak) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $w', style: const TextStyle(fontSize: 13, height: 1.7))),
-      const SizedBox(height: 12),
-      Text(T('lesson_next_title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 6),
-      for (final n in next) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $n', style: const TextStyle(fontSize: 13, height: 1.7))),
-    ]);
   }
 }
