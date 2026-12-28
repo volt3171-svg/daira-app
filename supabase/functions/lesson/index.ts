@@ -62,9 +62,10 @@ function b64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-/// PDF ممسوح (زي CamScanner) مفيهوش نص، بس فيه صور JPEG لكل صفحة.
-/// بنطلّع أكبر الصور من البايتات عشان نبعتها لموديل بيشوف.
-function extractJpegs(bytes: Uint8Array, max = 2, minLen = 30_000, maxLen = 4_000_000): Uint8Array[] {
+/// PDF ممسوح (زي CamScanner) مفيهوش نص، بس فيه صورة JPEG لكل صفحة.
+/// بنطلّعهم بترتيبهم في الملف (اللي غالبًا = ترتيب الصفحات) عشان نقدر نقرا
+/// أكتر من صفحة ونتخطى الفهرس، مش أكبر صورة واحدة بس.
+function extractJpegs(bytes: Uint8Array, max = 10, minLen = 40_000, maxLen = 6_000_000): Uint8Array[] {
   const found: Uint8Array[] = [];
   let i = 0;
   while (i < bytes.length - 3) {
@@ -80,7 +81,6 @@ function extractJpegs(bytes: Uint8Array, max = 2, minLen = 30_000, maxLen = 4_00
     }
     i++;
   }
-  found.sort((a, b) => b.length - a.length);
   return found.slice(0, max);
 }
 
@@ -184,32 +184,58 @@ Deno.serve(async (req) => {
     }
   }
 
-  // PDF ممسوح: مفيش نص، فبنبعت صور الصفحات للموديل اللي بيشوف.
+  // الملف الممسوح: مفيش نص، فبنبعت صور صفحاته (بترتيبها) للموديل اللي بيشوف.
+  const maxPages = Math.max(1, Math.min(10, Number(body.max_pages ?? 8) || 8));
+  const fromPage = Math.max(1, Number(body.page_from ?? 1) || 1);
+  const toPage = Math.max(fromPage, Number(body.page_to ?? (fromPage + maxPages - 1)) || (fromPage + maxPages - 1));
   let shots: Uint8Array[] = [];
-  if (isPdf && text.length < 40) shots = extractJpegs(bytes, 1);
+  if (isPdf && text.length < 40) {
+    const all = extractJpegs(bytes, Math.max(toPage, maxPages));
+    shots = all.slice(fromPage - 1, Math.min(all.length, toPage));
+    if (shots.length === 0 && all.length > 0) shots = all.slice(0, maxPages);
+  }
   if (isPdf && text.length < 40 && shots.length === 0) {
     return json({ ok: false, error: 'pdf_empty', message_ar: 'الملف صور مش نص ومقدرتش أطلع منه صفحة واضحة، جرّب تصوّر الدرس وتبعته صورة.' }, 422);
   }
 
   const kind = (isPdf && shots.length === 0) ? 'pdf' : 'image';
   const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: kind });
-  if (!res || res.ok !== true) return json({ ok: false, error: res?.error ?? 'limit', message_ar: 'وصلت لحد رسايل النهاردة، الحد بيتجدد بكرة.' }, 429);
+  if (!res || res.ok !== true) return json({ ok: false, error: res?.error ?? 'limit', message_ar: 'وصلت لحد رسائلك النهاردة، الحد بيتجدد بكرة.' }, 429);
   const usageId = Number(res.usage_id ?? 0) || null;
 
   const instruction = `الدرس (${title})${persona ? ` — اشرحه بأسلوب: ${persona}` : ''}.`;
-  const schema = `ردّك JSON فقط بالشكل:
-{"explanation":"شرح مبسط بالعربي في ٤-٦ سطور",
- "ideas":["فكرة ١","فكرة ٢","فكرة ٣","فكرة ٤","فكرة ٥"],
- "questions":[{"id":1,"type":"mcq","q":"السؤال","options":["أ","ب","ج","د"],"answer":"أ","why":"ليه ده الصح"},
+  const schema = `رجّع JSON فقط بالشكل ده:
+{"is_lesson":true,"why_not":"",
+ "title":"اسم الدرس من الكتاب",
+ "main_idea":"الفكرة الأساسية للدرس في سطرين",
+ "sections":[
+   {"heading":"عنوان الجزء",
+    "body":"شرح مفصّل بالمصري، ٦-١٢ سطر، نقطة نقطة وكل نقطة مشروحة مش مسمّاة بس",
+    "example":"مثال من الحياة أو من نص الدرس",
+    "must_keep":["حاجة لازم يحفظها","حاجة تانية"],
+    "mistakes":["غلط شائع والصح إيه"],
+    "questions":[{"type":"mcq","q":"سؤال على الجزء ده","options":["أ","ب","ج","د"],"answer":"أ","why":"ليه"},
+                 {"type":"open","q":"سؤال مفتوح على الجزء ده","answer":"الإجابة النموذجية"}]}
+ ],
+ "questions":[{"id":1,"type":"mcq","q":"سؤال على الدرس كله","options":["أ","ب","ج","د"],"answer":"أ","why":"ليه"},
               {"id":5,"type":"open","q":"سؤال مفتوح","answer":"الإجابة النموذجية"}]}
-خمسة أسئلة بالظبط: ٤ اختيار من متعدد + ١ مفتوح. عربي فصيح بسيط، أرقام عربية في النص.`;
 
-  const messages: any[] = [{ role: 'system', content: 'أنت مساعد دراسي عربي. ردّك JSON فقط بدون أي كلام حواليه.' }];
+قواعد لازم تلتزم بيها:
+١) لو الصفحات مش درس حقيقي (غلاف/فهرس/مقدمة/إعلان/صور بس) رجّع {"is_lesson":false,"why_not":"السبب في سطر"} وبس، وما تخترعش شرح.
+٢) اتجاهل صفحات الغلاف والفهرس والمقدمة وأي إعلان. اشرح صفحات الدرس الفعلية بس.
+٣) ممنوع كلام عام عن الكتاب أو المنهج زي «ينقسم الكتاب إلى ثلاث وحدات» — ده ملخص فهرس مش شرح. اشرح المضمون نفسه.
+٤) الشرح بالمصري البسيط زي مدرس بيفهم الطالب، والمصطلحات بعربيها الفصيح.
+٥) من ٣ لـ٥ أقسام على حسب الدرس، وكل قسم مفصّل مش سطرين.
+٦) أسئلة كل قسم ٢-٣ أسئلة على الجزء ده بس.
+٧) في الآخر ٥ أسئلة على الدرس كله: ٤ اختيار من متعدد + ١ مفتوح.
+٨) الأرقام عربية (١٢٣) في النصوص. راجع لغتك قبل ما ترد.`;
+
+  const messages: any[] = [{ role: 'system', content: 'أنت مدرّس عربي مصري بتشرح منهج البكالوريا. ردّك JSON فقط بدون أي كلام حواليه.' }];
   if (shots.length > 0) {
     messages.push({
       role: 'user',
       content: [
-        { type: 'text', text: `${instruction}\n\nدي صور صفحات الدرس من كتاب ممسوح (PDF صور). اقراها واشرحها.\n\n${schema}` },
+        { type: 'text', text: `${instruction}\n\nدي ${shots.length} صفحات من كتاب ممسوح (PDF صور) — اقراها كلها كويس.\n\n${schema}` },
         ...shots.map((img) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${b64(img)}` } })),
       ],
     });
@@ -229,21 +255,47 @@ Deno.serve(async (req) => {
     if (messages.length && (shots.length > 0 || !isPdf) && !p.supports_images) continue;
     const key = await providerKey(db, p);
     if (!key) continue;
-    let r = await callProvider(p, key, messages, 2200, 90000);
-    // 503/429 من المزود = ازدحام مؤقت: محاولة تانية سريعة قبل ما ننقل للي بعده.
-    if (!r.ok && (r.status === 503 || r.status === 429)) {
-      await new Promise((ok) => setTimeout(ok, 2000));
-      r = await callProvider(p, key, messages, 2200, 90000);
+    let data: any = null;
+    for (let attempt = 0; attempt < 2 && !data; attempt++) {
+      let r = await callProvider(p, key, messages, 6000, 120000);
+      // 503/429 من المزود = ازدحام مؤقت: محاولة تانية سريعة.
+      if (!r.ok && (r.status === 503 || r.status === 429)) {
+        await new Promise((ok) => setTimeout(ok, 2000));
+        r = await callProvider(p, key, messages, 6000, 120000);
+      }
+      if (!r.ok) break;
+      const parsed = parseJson(r.content);
+      // رد مش JSON سليم: محاولة تانية قبل ما ننقل لمزود تاني.
+      if (parsed && (parsed.is_lesson === false || parsed.main_idea || parsed.explanation)) data = parsed;
     }
-    if (!r.ok) { continue; }
-    const data = parseJson(r.content);
-    if (!data || !data.explanation || !Array.isArray(data.questions)) continue;
+    if (!data) continue;
+    if (data.is_lesson === false) {
+      if (usageId) await db.rpc('ai_finish', { p_usage: usageId, p_provider: p.name, p_status: 'skip', p_attempts: 1 });
+      return json({ ok: false, error: 'not_lesson', message_ar: `الصفحات دي مش درس — ${String(data.why_not ?? '').trim() || 'غلاف أو فهرس'}. ارفع صفحات الدرس نفسه.` }, 422);
+    }
+    const sections = Array.isArray(data.sections) ? data.sections : [];
+    // لو الموديل ساب الفكرة الأساسية فاضية، ناخدها من أول قسم بدل ما تطلع فاضية في الشات.
+    const mainIdea = String(data.main_idea ?? '').trim() ||
+      String(sections[0]?.body ?? '').split(/[.؟!\n]/).map((x: string) => x.trim()).filter(Boolean)[0]?.slice(0, 180) || '';
+    const full = [
+      mainIdea,
+      ...sections.map((s: any) => `\n\n**${String(s.heading ?? '').trim()}**\n${String(s.body ?? '').trim()}` +
+        (s.example ? `\nمثال: ${String(s.example).trim()}` : '') +
+        (Array.isArray(s.must_keep) && s.must_keep.length ? `\nلازم تحفظ: ${s.must_keep.join(' · ')}` : '') +
+        (Array.isArray(s.mistakes) && s.mistakes.length ? `\nأخطاء شائعة: ${s.mistakes.join(' · ')}` : '')),
+    ].join('').trim();
+    const explanation = String(data.explanation ?? '').trim() || full;
+    const ideas = Array.isArray(data.ideas) && data.ideas.length
+      ? data.ideas
+      : sections.flatMap((s: any) => (Array.isArray(s.must_keep) ? s.must_keep : [])).slice(0, 5);
     const { data: row, error: insErr } = await db.from('lessons').insert({
       user_id: uid, title, bucket, path, source_kind: kind, pages,
       content: text.slice(0, 200000),
-      explanation: String(data.explanation),
-      ideas: data.ideas ?? [],
-      questions: data.questions,
+      explanation,
+      ideas,
+      questions: Array.isArray(data.questions) ? data.questions : [],
+      sections,
+      is_lesson: true,
     }).select().single();
     if (insErr) return json({ ok: false, error: 'save', detail: insErr.message }, 500);
     if (usageId) await db.rpc('ai_finish', { p_usage: usageId, p_provider: p.name, p_status: 'ok', p_attempts: 1 });
