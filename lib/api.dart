@@ -1670,14 +1670,18 @@ class AppState extends ChangeNotifier {
       if (idToken == null || idToken.isEmpty) {
         throw ApiError('google_noid', 'جوجل مبعتش توكن الدخول (idToken فاضي)');
       }
+      debugPrint('[gsi] idToken ok len=${idToken.length}');
       try {
         await api.sb.auth.signInWithIdToken(
           provider: OAuthProvider.google,
           idToken: idToken,
         );
       } catch (e) {
+        debugPrint('[gsi] signInWithIdToken FAILED: $e');
         throw _wrap(e);
       }
+      debugPrint('[gsi] signInWithIdToken ok uid=${api.sb.auth.currentUser?.id} '
+          'session=${api.sb.auth.currentSession != null}');
       return true;
     }
     await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
@@ -1697,13 +1701,17 @@ class AppState extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 250));
       waited++;
     }
+    debugPrint('[gsi] finishGoogle: session=${api.sb.auth.currentSession != null} '
+        'waited=${waited * 250}ms');
     if (api.sb.auth.currentSession == null) return 'google_failed';
     final uid = api.sb.auth.currentUser?.id;
     if (uid == null) return 'google_failed';
+    debugPrint('[gsi] finishGoogle uid=$uid');
     bool exists;
     try {
       exists = await api.sb.from('profiles').select('id').eq('id', uid).maybeSingle() != null;
     } catch (_) { return 'network'; }
+    debugPrint('[gsi] profile exists=$exists');
     if (exists) {
       await _afterGoogle();
       return null;

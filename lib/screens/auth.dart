@@ -117,7 +117,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         // دخل من جوه التطبيق: نكمّل الملف (كود الدعوة والاسم) على طول.
         final err = await s.finishGoogle(null);
         if (err != null && mounted && !s.googlePending) {
-          setState(() => error = s.err(ApiError(err)));
+          setState(() => error = s.err(ApiError(err == 'google_failed'
+              ? 'google_session'
+              : err)));
         }
       }
     } on ApiError catch (e) {
