@@ -450,17 +450,6 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ink)),
               ),
             ]),
-            Center(
-              child: TextButton(
-                style: linkStyle,
-                onPressed: () => setState(() {
-                  register = true;
-                  error = null;
-                }),
-                child: Text(T('have_invite_code'),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: accentOn(context))),
-              ),
-            ),
 
             if (!kConfigured)
               Padding(
@@ -621,9 +610,6 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
 
           if (!register)
             Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              TextButton(onPressed: () => setState(() { register = true; error = null; }),
-                  child: Text(T('have_invite_code'), style: TextStyle(fontSize: 12.5, color: accentOn(context), fontWeight: FontWeight.w700))),
-              Text('·', style: TextStyle(color: t.hintColor)),
               TextButton(onPressed: () => _forgot(s),
                   child: Text(T('forgot_pw_q'), style: TextStyle(fontSize: 12.5, color: accentOn(context), fontWeight: FontWeight.w700))),
             ])

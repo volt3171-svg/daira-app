@@ -11,6 +11,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'google_button.dart';
 import 'voice_notes.dart';
@@ -1612,6 +1614,15 @@ class AppState extends ChangeNotifier {
 
   /// google_sign_in.initialize بتشتغل مرة واحدة في عمر التطبيق.
   bool _googleReady = false;
+  String? _googleNonce;
+
+  /// nonce عشوائي (٣٢ بايت) للدخول بجوجل.
+  static String _newNonce() {
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
+    final r = Random.secure();
+    return List.generate(32, (_) => chars[r.nextInt(chars.length)]).join();
+  }
 
   /// حساب جوجل اتأكد بس ملفه لسه مش موجود (كود أو اسم ناقص، أو كود غلط).
   bool googlePending = false;
@@ -1635,9 +1646,16 @@ class AppState extends ChangeNotifier {
     if (kGoogleServerClientId.isNotEmpty) {
       final g = GoogleSignIn.instance;
       // initialize بتشتغل مرة واحدة بس في عمر التطبيق.
+      // بنولّد nonce ونبعت هاشه لجوجل، والـnonce الخام لـSupabase —
+      // من غيره Supabase بيرفض الـidToken (nonce mismatch).
       if (!_googleReady) {
+        _googleNonce = _newNonce();
+        final hashed = sha256.convert(utf8.encode(_googleNonce!)).toString();
         try {
-          await g.initialize(serverClientId: kGoogleServerClientId);
+          await g.initialize(
+            serverClientId: kGoogleServerClientId,
+            nonce: hashed,
+          );
           _googleReady = true;
         } on StateError {
           _googleReady = true;
@@ -1675,6 +1693,7 @@ class AppState extends ChangeNotifier {
         await api.sb.auth.signInWithIdToken(
           provider: OAuthProvider.google,
           idToken: idToken,
+          nonce: _googleNonce,
         );
       } catch (e) {
         debugPrint('[gsi] signInWithIdToken FAILED: $e');
