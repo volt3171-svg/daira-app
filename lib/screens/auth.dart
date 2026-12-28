@@ -104,16 +104,32 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
       ]);
 
-  /// التسجيل بحساب جوجل. بيطلع للمتصفح ويرجع على kGoogleRedirect.
+  /// التسجيل بحساب جوجل — جوه التطبيق نفسه (مفيش متصفح).
   Future<void> _google() async {
     final s = context.read<AppState>();
-    setState(() => error = null);
+    setState(() { error = null; busy = true; });
     try {
-      await s.googleSignIn(invite: invite.text.trim(), name: name.text.trim());
+      final native = await s.googleSignIn(
+        invite: invite.text.trim(),
+        name: name.text.trim(),
+      );
+      if (native) {
+        // دخل من جوه التطبيق: نكمّل الملف (كود الدعوة والاسم) على طول.
+        final err = await s.finishGoogle(null);
+        if (err != null && mounted && !s.googlePending) {
+          setState(() => error = s.err(ApiError(err)));
+        }
+      }
+    } on ApiError catch (e) {
+      // إلغاء من المستخدم مش خطأ نعرضه.
+      if (mounted && e.code != 'google_canceled') {
+        setState(() => error = s.err(e));
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => error = s.err(e));
     }
+    if (mounted) setState(() => busy = false);
   }
 
   /// كمّل حساب جوجل بالكود والاسم اللي في الخانات.

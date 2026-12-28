@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'strings.dart';
 
-/// اللينك اللي جوجل بيرجع عليه جوه التطبيق.
+/// اللينك اللي جوجل بيرجع عليه جوه التطبيق (الطريقة القديمة بالمتصفح).
 const kGoogleRedirect = 'com.daira.app://login-callback';
+
+/// Web client ID بتاع مشروع جوجل (daira-138bf) — نفس الـclient اللي
+/// إعداد جوجل في Supabase بيستخدمه. لما يتكتب هنا، تسجيل الدخول بيبقى
+/// جوه التطبيق (google_sign_in → idToken) ومش بيفتح متصفح.
+const kGoogleServerClientId =
+    '234938698286-pfemoprm6ifdiovtvi5suarei49f16s5.apps.googleusercontent.com';
 
 /// زرار «التسجيل بحساب جوجل».
 ///

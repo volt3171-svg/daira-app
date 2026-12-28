@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'google_button.dart';
 import 'voice_notes.dart';
 import 'glass_theme.dart';
@@ -1613,17 +1614,51 @@ class AppState extends ChangeNotifier {
   bool googlePending = false;
   String? googleError;
 
-  /// التسجيل بحساب جوجل: بيطلع للمتصفح ويرجع على kGoogleRedirect.
-  Future<void> googleSignIn({String invite = '', String name = ''}) async {
+  /// التسجيل بحساب جوجل.
+  ///
+  /// الأساس: جوه التطبيق نفسه — google_sign_in بيجيب الـidToken وبنسجّل بيه
+  /// على Supabase، فمفيش متصفح ولا خروج من التطبيق. بيرجع true لو دخل من
+  /// جوه التطبيق (ساعتها اللي caller بيكمّل بـfinishGoogle(null)).
+  /// لو الـclient ID لسه مش متظبّط، بيرجع للطريقة القديمة (متصفح) ويرجع false.
+  Future<bool> googleSignIn({String invite = '', String name = ''}) async {
     if (!kConfigured) throw ApiError('network');
     googleInvite = invite.trim();
     googleName = name.trim();
-    // بنحفظهم، لأن أندرويد ممكن يقفل التطبيق والمتصفح مفتوح.
+    // بنحفظهم، لأن أندرويد ممكن يقفل التطبيق في النص.
     try {
       await prefs.setString('google_invite', googleInvite);
       await prefs.setString('google_name', googleName);
     } catch (_) {}
+    if (kGoogleServerClientId.isNotEmpty) {
+      final g = GoogleSignIn.instance;
+      try {
+        await g.initialize(serverClientId: kGoogleServerClientId);
+      } catch (_) {
+        // initialize بتشتغل مرة واحدة في عمر التطبيق.
+      }
+      final GoogleSignInAccount acc;
+      try {
+        acc = await g.authenticate();
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled) {
+          throw ApiError('google_canceled');
+        }
+        throw ApiError('google_failed');
+      }
+      final idToken = acc.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) throw ApiError('google_failed');
+      try {
+        await api.sb.auth.signInWithIdToken(
+          provider: OAuthProvider.google,
+          idToken: idToken,
+        );
+      } catch (e) {
+        throw _wrap(e);
+      }
+      return true;
+    }
     await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
+    return false;
   }
 
   /// الرجوع من جوجل: بناخد اللينك بنفسنا، وبنكمّل الملف بكود الدعوة والاسم.
