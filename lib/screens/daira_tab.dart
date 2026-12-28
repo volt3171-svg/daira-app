@@ -731,7 +731,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
                     final scale = v < 0.55
                         ? 0.5 + 0.9 * rise
                         : 1.4 - 0.4 * settle;
-                    final dy = v < 0.55 ? -22.0 * rise : -22.0 * (1 - settle);
+                    final dy = v < 0.55 ? -14.0 * rise : -14.0 * (1 - settle);
                     final op = v < 0.8 ? 1.0 : (1 - (v - 0.8) / 0.2);
                     return Transform.translate(
                       offset: Offset(0, dy),
@@ -742,7 +742,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
                           child: Center(
                             child: Text(
                               emoji,
-                              style: const TextStyle(fontSize: 24),
+                              style: const TextStyle(fontSize: 22),
                             ),
                           ),
                         ),
