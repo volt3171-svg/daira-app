@@ -627,9 +627,10 @@ class _AiScreenState extends State<AiScreen> {
     final left = (status?['remaining'] as num?)?.toInt();
     final limit = (status?['limit'] as num?)?.toInt();
     // النسبة المتبقية من كوتا رسايل النهاردة (مش عدد رسايل).
-    final pct = (left != null && limit != null && limit > 0)
-        ? ((left / limit) * 100).round()
-        : null;
+    final pct = (status?['percent'] as num?)?.toInt() ??
+        ((left != null && limit != null && limit > 0)
+            ? ((left / limit) * 100).round()
+            : null);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.surface,

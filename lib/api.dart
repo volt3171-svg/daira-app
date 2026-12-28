@@ -634,19 +634,6 @@ class Api {
   Future<void> plusSubmit(String kind, String method, String ref, [String? proof]) =>
       rpc('plus_submit', {'p_kind': kind, 'p_method': method, 'p_ref': ref, 'p_proof': proof});
 
-  Future<List<Map<String, dynamic>>> mentors({String q = ''}) async {
-    final r = await rpc('list_mentors', {'p_q': q}) as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  Future<Map<String, dynamic>> mentorDetail(int id) async => Map<String, dynamic>.from((await rpc('mentor_detail', {'p_id': id})) as Map);
-
-  Future<int> requestMentor(int id, String message) async => ((await rpc('request_mentor', {'p_mentor': id, 'p_message': message})) as num).toInt();
-
-  Future<dynamic> myMentorRequests() => rpc('my_mentor_requests');
-
-  Future<void> respondMentorRequest(int id, bool accept) => rpc('respond_mentor_request', {'p_id': id, 'p_accept': accept});
-
   Future<List<Map<String, dynamic>>> searchPeople(String q) async {
     final r = await rpc('search_users', {'p_q': q}) as List;
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -956,14 +943,6 @@ class Api {
         'p_kind': 'interest',
         'p_public': isPublic,
       })) as num).toInt();
-
-  Future<int> applyMentor({required String headline, required String bio, List<String> expertise = const [], String? area, String? city, String? grade}) async =>
-      ((await rpc('apply_mentor', {'p': {'headline': headline, 'bio': bio, 'expertise': expertise, 'area': area, 'city': city, 'grade': grade}})) as num).toInt();
-
-  Future<void> mentorUpdate({required String headline, required String bio, List<String> expertise = const [], String? area, String? city, String? grade}) =>
-      rpc('mentor_update', {'p': {'headline': headline, 'bio': bio, 'expertise': expertise, 'area': area, 'city': city, 'grade': grade}});
-
-  Future<void> mentorDelete() => rpc('mentor_delete');
 
   Future<int> adminPendingMentors() async => (((await rpc('admin_pending_mentors')) as Map)['pending'] as num).toInt();
 

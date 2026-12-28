@@ -632,7 +632,7 @@ function gradeLabel(g: number): string {
     : [...fastList, ...strongList, ...restList];
 
   const kind = imageData ? "image" : pdfDatas.length ? "pdf" : "text";
-  const { data: res } = await db.rpc("ai_reserve", { p_user: uid, p_kind: kind });
+  const { data: res } = await db.rpc("ai_reserve", { p_user: uid, p_kind: kind, p_cost: 1 });
   if (!res || res.ok !== true) {
     const err = res?.error ?? "limit";
     const msgs: Record<string, { ar: string; en: string }> = {

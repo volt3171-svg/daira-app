@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     const { data: lesson } = await db.from('lessons').select('*').eq('id', lessonId).eq('user_id', uid).maybeSingle();
     if (!lesson) return json({ ok: false, error: 'not_found' }, 404);
 
-    const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: 'text' });
+    const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: 'grade', p_cost: 2 });
     if (!res || res.ok !== true) return json({ ok: false, error: res?.error ?? 'limit', message_ar: 'وصلت لحد رسايل النهاردة، الحد بيتجدد بكرة.' }, 429);
     const gUsage = Number(res.usage_id ?? 0) || null;
 
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
   }
 
   const kind = (isPdf && shots.length === 0) ? 'pdf' : 'image';
-  const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: kind });
+  const { data: res } = await db.rpc('ai_reserve', { p_user: uid, p_kind: kind, p_cost: kind === 'pdf' ? 12 : 6 });
   if (!res || res.ok !== true) return json({ ok: false, error: res?.error ?? 'limit', message_ar: 'وصلت لحد رسائلك النهاردة، الحد بيتجدد بكرة.' }, 429);
   const usageId = Number(res.usage_id ?? 0) || null;
 

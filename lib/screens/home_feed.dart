@@ -183,16 +183,6 @@ class _HomeTabState extends State<HomeTab> {
         const HomeSearchBar(),
         const SizedBox(height: 14),
 
-        // خمس دواير: كل واحدة بتفتح نفس الشاشة اللي كان بيفتحها المربع القديم
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _HomeCircle(Icons.event_rounded, T('events_word'), () => _go(const EventsTab())),
-          _HomeCircle(Icons.storefront_rounded, T('store_word'), () => _go(const StoreScreen())),
-          _HomeCircle(Icons.people_alt_rounded, T('my_friends'), () => _go(const PeopleScreen())),
-          _HomeCircle(Icons.leaderboard_rounded, T('rank_word'), () => _go(const StudyRankScreen())),
-          _HomeCircle(Icons.stars_rounded, T('your_points'), () => _go(const PointsLogScreen())),
-        ]),
-        const SizedBox(height: 14),
-
         // دايرتك دلوقتي: أرقام حقيقية من السيرفر + صور اللي شغالين
         DairaNowCard(now: sum?['now'] as Map?),
         const SizedBox(height: 14),
@@ -369,32 +359,6 @@ class HomeSearchBar extends StatelessWidget {
 }
 
 /// دايرا من الخمس اللي تحت البحث: أيقونة في دايرا والاسم تحتها.
-class _HomeCircle extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _HomeCircle(this.icon, this.label, this.onTap);
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Column(children: [
-          Container(width: 54, height: 54,
-              decoration: BoxDecoration(color: cardColorOf(context), shape: BoxShape.circle),
-              child: Icon(icon, color: accentOn(context), size: 23)),
-          const SizedBox(height: 6),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-        ]),
-      ),
-    );
-  }
-}
-
-/// كارت عريض نص العرض: أيقونة واسم.
 class _HomeWideCard extends StatelessWidget {
   final IconData icon;
   final String label;
