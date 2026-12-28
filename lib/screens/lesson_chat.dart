@@ -25,20 +25,17 @@ class LessonChatScreen extends StatefulWidget {
 
 class _Msg {
   _Msg.assistant(this.text, {this.title, this.options, this.correctIdx})
-    : mine = false,
-      at = DateTime.now();
+    : mine = false;
   _Msg.user(this.text)
     : title = null,
       options = null,
       correctIdx = null,
-      mine = true,
-      at = DateTime.now();
+      mine = true;
   final String text;
   final String? title;
   final List<String>? options;
   final int? correctIdx;
   final bool mine;
-  final DateTime at;
 
   /// حالة كارت السؤال: الاختيار اللي اتداس، وهل اتقفل بعد الإجابة.
   int? picked;
@@ -454,29 +451,6 @@ class _LessonChatScreenState extends State<LessonChatScreen> {
               for (var i = 0; i < m.options!.length; i++)
                 _optionRow(dark, m, i, fg),
             ],
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    hm12(m.at.hour, m.at.minute, arabicDigits: true),
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: fg.withValues(alpha: .55),
-                    ),
-                  ),
-                  if (mine) ...[
-                    const SizedBox(width: 3),
-                    Icon(
-                      Icons.done_all_rounded,
-                      size: 12,
-                      color: _ink.withValues(alpha: .55),
-                    ),
-                  ],
-                ],
-              ),
-            ),
           ],
         ),
       ),
