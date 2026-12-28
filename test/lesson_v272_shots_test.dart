@@ -99,7 +99,7 @@ void main() {
 
   testWidgets('مكتبتي', (t) async {
     await boot(t, const LessonScreen());
-    await t.tap(find.byIcon(Icons.menu_book_rounded));
+    await t.tap(find.text('مكتبتي'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     await shot(t, '/downloads/v272-library.png');

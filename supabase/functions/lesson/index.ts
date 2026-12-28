@@ -317,6 +317,8 @@ Deno.serve(async (req) => {
       is_lesson: true,
     }).select().single();
     if (insErr) return json({ ok: false, error: 'save', detail: insErr.message }, 500);
+    // الملف اتخزن شرحه في الداتا، فمش محتاجينه في الستوريدج تاني (توفير مساحة، ومنع أورفانز).
+    try { await db.storage.from(bucket).remove([path]); } catch { /* مش مشكلة لو فشل */ }
     if (usageId) await db.rpc('ai_finish', { p_usage: usageId, p_provider: p.name, p_status: 'ok', p_attempts: 1 });
     return json({ ok: true, lesson: row });
   }
