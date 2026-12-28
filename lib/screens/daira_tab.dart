@@ -398,8 +398,7 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
           Positioned(
-            // فوق الزرار بمسافة ثابتة، ومحصور جوه الشاشة — مش فوق نص الكارت.
-            top: (origin.dy - 66).clamp(8.0, screen.height - 74),
+            bottom: (screen.height - origin.dy).clamp(0.0, screen.height) + 4,
             left: origin.dx.clamp(10.0, screen.width - 290),
             child: Material(
               color: Colors.transparent,
