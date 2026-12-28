@@ -1610,6 +1610,9 @@ class AppState extends ChangeNotifier {
   String googleInvite = '';
   String googleName = '';
 
+  /// google_sign_in.initialize بتشتغل مرة واحدة في عمر التطبيق.
+  bool _googleReady = false;
+
   /// حساب جوجل اتأكد بس ملفه لسه مش موجود (كود أو اسم ناقص، أو كود غلط).
   bool googlePending = false;
   String? googleError;
@@ -1631,22 +1634,42 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
     if (kGoogleServerClientId.isNotEmpty) {
       final g = GoogleSignIn.instance;
-      try {
-        await g.initialize(serverClientId: kGoogleServerClientId);
-      } catch (_) {
-        // initialize بتشتغل مرة واحدة في عمر التطبيق.
+      // initialize بتشتغل مرة واحدة بس في عمر التطبيق.
+      if (!_googleReady) {
+        try {
+          await g.initialize(serverClientId: kGoogleServerClientId);
+          _googleReady = true;
+        } on StateError {
+          _googleReady = true;
+        } catch (e) {
+          throw ApiError('google_config', 'إعداد جوجل مش مظبوط ($e)');
+        }
       }
       final GoogleSignInAccount acc;
       try {
         acc = await g.authenticate();
       } on GoogleSignInException catch (e) {
-        if (e.code == GoogleSignInExceptionCode.canceled) {
-          throw ApiError('google_canceled');
+        switch (e.code) {
+          case GoogleSignInExceptionCode.canceled:
+            throw ApiError('google_canceled');
+          case GoogleSignInExceptionCode.clientConfigurationError:
+          case GoogleSignInExceptionCode.providerConfigurationError:
+            throw ApiError('google_config',
+                'إعداد جوجل مش مظبوط (${e.code.name}: ${e.description ?? ''})');
+          case GoogleSignInExceptionCode.uiUnavailable:
+            throw ApiError('google_ui',
+                'خدمة جوجل مش متاحة على الجهاز (${e.code.name})');
+          default:
+            throw ApiError('google_failed',
+                'الدخول بجوجل ماحصلش (${e.code.name}: ${e.description ?? ''})');
         }
-        throw ApiError('google_failed');
+      } catch (e) {
+        throw ApiError('google_failed', 'الدخول بجوجل ماحصلش ($e)');
       }
       final idToken = acc.authentication.idToken;
-      if (idToken == null || idToken.isEmpty) throw ApiError('google_failed');
+      if (idToken == null || idToken.isEmpty) {
+        throw ApiError('google_noid', 'جوجل مبعتش توكن الدخول (idToken فاضي)');
+      }
       try {
         await api.sb.auth.signInWithIdToken(
           provider: OAuthProvider.google,
