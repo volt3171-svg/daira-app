@@ -273,6 +273,25 @@ Deno.serve(async (req) => {
       if (usageId) await db.rpc('ai_finish', { p_usage: usageId, p_provider: p.name, p_status: 'skip', p_attempts: 1 });
       return json({ ok: false, error: 'not_lesson', message_ar: `الصفحات دي مش درس — ${String(data.why_not ?? '').trim() || 'غلاف أو فهرس'}. ارفع صفحات الدرس نفسه.` }, 422);
     }
+    // مراجعة إملائية/نحوية سريعة (نص بس من غير صور) قبل الحفظ.
+    try {
+      const pr = await callProvider(p, key, [
+        { role: 'system', content: 'أنت مدقّق لغوي عربي. بتصلّح الأخطاء الإملائية والنحوية بس، من غير ما تغيّر المعنى ولا الأسلوب ولا الترتيب. ردّك JSON فقط.' },
+        { role: 'user', content: 'صلّح الإملاء والنحو في البيانات دي ورجّع نفس الشكل بالظبط (نفس المفاتيح ونفس عدد العناصر):\n' +
+          JSON.stringify({ main_idea: data.main_idea ?? '', sections: data.sections ?? [], questions: data.questions ?? [] }) },
+      ], 5000, 60000);
+      if (pr.ok) {
+        const fixed = parseJson(pr.content);
+        const okSections = Array.isArray(fixed?.sections) && fixed.sections.length === (data.sections ?? []).length &&
+          fixed.sections.every((x: any, i: number) => x && x.body && x.heading && (data.sections?.[i]?.must_keep === undefined || x.must_keep !== undefined));
+        if (okSections) {
+          data.main_idea = String(fixed.main_idea ?? data.main_idea ?? '');
+          data.sections = fixed.sections;
+          if (Array.isArray(fixed.questions) && fixed.questions.length === (data.questions ?? []).length) data.questions = fixed.questions;
+        }
+      }
+    } catch { /* لو فشلت المراجعة نكمّل بالنص الأصلي */ }
+
     const sections = Array.isArray(data.sections) ? data.sections : [];
     // لو الموديل ساب الفكرة الأساسية فاضية، ناخدها من أول قسم بدل ما تطلع فاضية في الشات.
     const mainIdea = String(data.main_idea ?? '').trim() ||
