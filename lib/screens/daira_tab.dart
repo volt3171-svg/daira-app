@@ -11,7 +11,6 @@ import '../mention.dart';
 import 'post_sheets.dart';
 import 'image_viewer.dart';
 import 'open_profile.dart';
-import 'status.dart';
 import 'post_action_menu.dart';
 import 'profile_home.dart' show kProfGold;
 
@@ -131,8 +130,6 @@ class _DairaTabState extends State<DairaTab> {
             else if (list.isEmpty)
               _empty(s, t)
             else ...[
-              const StatusStrip(),
-              const SizedBox(height: 12),
               for (final p in list) ...[
                 PostCard(post: p, onChanged: load),
                 const SizedBox(height: 12),
@@ -379,10 +376,14 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
+  OverlayEntry? _reactionEntry;
+
   /// قائمة الريأكشنز: بتطلع فوق زرار «عجبني» زي فيسبوك.
   void _openReactionPicker() {
     final box = _likeKey.currentContext?.findRenderObject();
     if (box is! RenderBox) return;
+    _reactionEntry?.remove();
+    _reactionEntry = null;
     final origin = box.localToGlobal(Offset.zero);
     final screen = MediaQuery.of(context).size;
     final overlay = Overlay.of(context);
@@ -397,7 +398,8 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
           Positioned(
-            bottom: (screen.height - origin.dy).clamp(0.0, screen.height) + 4,
+            // فوق الزرار بمسافة ثابتة، ومحصور جوه الشاشة — مش فوق نص الكارت.
+            top: (origin.dy - 66).clamp(8.0, screen.height - 74),
             left: origin.dx.clamp(10.0, screen.width - 290),
             child: Material(
               color: Colors.transparent,
@@ -408,6 +410,7 @@ class _PostCardState extends State<PostCard> {
       ),
     );
     overlay.insert(entry);
+    _reactionEntry = entry;
   }
 
   /// بتحرّك الفيد بحيث البوست ده يبقى من أول الشاشة، فاللي تحت منه فاضي

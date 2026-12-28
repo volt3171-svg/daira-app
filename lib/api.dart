@@ -508,25 +508,6 @@ class Api {
   Map<String, dynamic>? _homeCache;
   DateTime? _homeCacheAt;
 
-  // ---- الحالة اليومية (ستوري)
-  Future<List<Map<String, dynamic>>> statusFeed() async {
-    final r = await rpc('status_feed');
-    if (r is List) return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    return const [];
-  }
-
-  Future<int> statusCreate({required String body, String? image, int bg = 0}) async =>
-      ((await rpc('status_create', {'p_kind': image == null ? 'text' : 'image', 'p_body': body, 'p_image': image, 'p_bg': bg})) as num).toInt();
-
-  Future<void> statusSeen(int id) async { await rpc('status_seen', {'p_id': id}); }
-
-  Future<List<Map<String, dynamic>>> statusViewers(int id) async {
-    final r = await rpc('status_viewers', {'p_id': id});
-    if (r is List) return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    return const [];
-  }
-
-  Future<void> statusDelete(int id) async { await rpc('status_delete', {'p_id': id}); }
 
   Future<String> uploadStatusImage(XFile f) async {
     final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -1269,6 +1250,51 @@ class Api {
         .eq('is_announcement', true)
         .order('created_at', ascending: false)
         .limit(50);
+    return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  // ---- درس جديد: رفع الدرس، الشرح، التصحيح، مكتبتي.
+  Future<String> uploadLessonBytes(String name, Uint8List bytes) async {
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'bin';
+    final path = '$uid/lesson_${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final mime = ext == 'pdf'
+        ? 'application/pdf'
+        : ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+    await _run(() => sb.storage.from('lessons').uploadBinary(path, bytes,
+        fileOptions: FileOptions(contentType: mime, upsert: true)));
+    return path;
+  }
+
+  Future<Map<String, dynamic>> lessonExplain({
+    required String path, required String kind, required String title,
+  }) async {
+    var persona = '';
+    try { persona = '${(await myPersona())['label'] ?? ''}'.trim(); } catch (_) {}
+    final res = await sb.functions.invoke('lesson', body: {
+      'action': 'explain', 'bucket': 'lessons', 'path': path, 'title': title, 'persona': persona,
+    });
+    final d = res.data;
+    if (d is Map && d['ok'] == true && d['lesson'] is Map) {
+      return Map<String, dynamic>.from(d['lesson'] as Map);
+    }
+    throw ApiError('${(d is Map ? d['message_ar'] : null) ?? 'lesson_failed'}');
+  }
+
+  Future<Map<String, dynamic>> lessonGrade(int lessonId, List<Map<String, dynamic>> answers) async {
+    final res = await sb.functions.invoke('lesson', body: {
+      'action': 'grade', 'lesson_id': lessonId, 'answers': answers,
+    });
+    final d = res.data;
+    if (d is Map && d['ok'] == true) return Map<String, dynamic>.from(d);
+    throw ApiError('${(d is Map ? d['message_ar'] : null) ?? 'lesson_failed'}');
+  }
+
+  Future<void> lessonSave(int id) async {
+    await _run(() => sb.from('lessons').update({'saved': true}).eq('id', id));
+  }
+
+  Future<List<Map<String, dynamic>>> myLessons() async {
+    final r = await sb.from('lessons').select().eq('saved', true).order('created_at', ascending: false).limit(60);
     return (r as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 

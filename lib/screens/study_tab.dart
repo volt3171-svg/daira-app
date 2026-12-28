@@ -8,6 +8,7 @@ import '../strings.dart';
 import 'study.dart';
 import 'challenges.dart';
 import 'ai.dart';
+import 'lesson.dart';
 import 'study_rooms.dart';
 
 /// المذاكرة: تايمر على شكل دايرا، إحصائيات النهاردة وآخر ٧ أيام، مساعد المذاكرة، وأماكن المذاكرة.
@@ -155,6 +156,27 @@ class StudyView extends StatelessWidget {
         const SizedBox(height: 6),
         if (rank != null) RankCard(rank: rank!),
         const SizedBox(height: 14),
+        InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LessonScreen())),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              Container(padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: accentOn(context).withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.menu_book_rounded, color: accentOn(context), size: 22)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.t('lesson_card_title'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(s.t('lesson_card_line'), style: TextStyle(fontSize: 11.5, color: t.hintColor)),
+              ])),
+              Icon(Icons.chevron_left_rounded, color: accentOn(context)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
         InkWell(borderRadius: BorderRadius.circular(18), onTap: onRooms, child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: t.cardTheme.color, borderRadius: BorderRadius.circular(18)),
