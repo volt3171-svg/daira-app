@@ -15,40 +15,28 @@ import 'post_action_menu.dart';
 import 'profile_home.dart' show kProfGold;
 
 /// ريأكشنز البوست: زي فيسبوك، بتيجي من ضغط مطوّل على «عجبني».
-/// الريأكشنز المدعومة في السيرفر دلوقتي (post_likes_kind_check).
-/// «غاضب» متجهّز في الأصول بس لسه محتاج migration قبل ما يظهر.
-const List<String> kReactionOrder = ['like', 'love', 'haha', 'wow', 'sad'];
+/// تلاتة بس: إيد / قلب / ضحك — وكلهم بنفس الستايل (دايرة ملوّنة + رمز أبيض).
+const List<String> kReactionOrder = ['like', 'love', 'haha'];
 
-/// إيموجي القائمة (ستايل ١ و٢) والأيقونات الأحادية (ستايل ٣).
-const List<String> kReactionEmoji = ['👍', '❤️', '😂', '😮', '😢', '😡'];
+const List<String> kReactionEmoji = ['👍', '❤️', '😂'];
 
-
-/// إيموجي الريأكشنز بشكل 3D ملوّن (PNG جوّه التطبيق، مش إيموجي النظام).
+/// إيموجي الريأكشنز مرسومة عندنا (PNG جوّه التطبيق، مش إيموجي النظام).
 const Map<String, String> kReactionAsset = {
   'like': 'assets/reactions/like.png',
   'love': 'assets/reactions/love.png',
   'haha': 'assets/reactions/haha.png',
-  'wow': 'assets/reactions/wow.png',
-  'sad': 'assets/reactions/sad.png',
-  'angry': 'assets/reactions/angry.png',
 };
 
 const Map<String, IconData> kReactionIcons = {
   'like': Icons.thumb_up_alt_rounded,
   'love': Icons.favorite_rounded,
   'haha': Icons.sentiment_very_satisfied_rounded,
-  'wow': Icons.sentiment_very_satisfied_outlined,
-  'sad': Icons.sentiment_dissatisfied_rounded,
-  'angry': Icons.sentiment_very_dissatisfied_rounded,
 };
 
 const Map<String, Color> kReactionColors = {
   'like': kSealGold,
   'love': Color(0xFFE0574C),
   'haha': Color(0xFFE0A63C),
-  'wow': Color(0xFFE0A63C),
-  'sad': Color(0xFF6B8AFD),
-  'angry': Color(0xFFDD5A3C),
 };
 
 /// تبويب «دايرتي»: فيد بوستاتك وبوستات الناس اللي في دايرتك — نشر، لايك،
@@ -309,7 +297,8 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     liked = p['liked'] == true;
-    reaction = '${p['my_reaction'] ?? ''}';
+    final mr = '${p['my_reaction'] ?? ''}';
+    reaction = kReactionAsset.containsKey(mr) ? mr : '';
     likes = (p['likes'] as num?)?.toInt() ?? 0;
     comments = (p['comments'] as num?)?.toInt() ?? 0;
     shares = (p['shares'] as num?)?.toInt() ?? 0;
@@ -652,8 +641,9 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
   /// عشان مفيش حاجة تتراكب على التانية.
   Widget _likeAction(AppState s, ThemeData t) {
     final on = reaction.isNotEmpty;
-    final icon = on ? kReactionIcons[reaction]! : Icons.thumb_up_alt_outlined;
-    final c = on ? kReactionColors[reaction]! : t.hintColor;
+    final icon = (on ? kReactionIcons[reaction] : null) ??
+        Icons.thumb_up_alt_outlined;
+    final c = on ? (kReactionColors[reaction] ?? t.hintColor) : t.hintColor;
     final label = on && reaction != 'like'
         ? s.t('react_$reaction')
         : s.t('like_word');
