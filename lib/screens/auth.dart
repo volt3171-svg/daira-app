@@ -104,21 +104,58 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
       ]);
 
-  /// التسجيل بحساب جوجل — تاب متصفح جوه التطبيق (مش WebView مدمج).
+  /// التسجيل بحساب جوجل — نافذة أصلية جوه التطبيق.
   Future<void> _google() async {
     final s = context.read<AppState>();
     setState(() { error = null; busy = true; });
+    var unavailable = false;
     try {
       await s.googleSignIn(invite: invite.text.trim(), name: name.text.trim());
     } on ApiError catch (e) {
-      // إلغاء من المستخدم مش خطأ نعرضه.
-      if (mounted && e.code != 'google_canceled') {
+      if (e.code == 'google_unavailable') {
+        unavailable = true;
+      } else if (mounted && e.code != 'google_canceled') {
         setState(() => error = s.err(e));
       }
     } catch (e) {
       if (mounted) setState(() => error = s.err(e));
     }
     if (mounted) setState(() => busy = false);
+    if (unavailable && mounted) _googleUnavailable(s);
+  }
+
+  /// النافذة مشتغلتش على الجهاز: رسالة بسيطة وزرار «جرّب تاني»، ومفيش متصفح.
+  void _googleUnavailable(AppState s) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cardColorOf(context),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(T('google_unavailable_title'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        content: Text(T('google_unavailable_body'),
+            style: TextStyle(fontSize: 13.5, height: 1.6, color: Theme.of(ctx).hintColor)),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(T('cancel'), style: TextStyle(color: Theme.of(ctx).hintColor)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: accentOn(context),
+              foregroundColor: const Color(0xFF14171F),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _google();
+            },
+            child: Text(T('try_again'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
   }
 
   /// كمّل حساب جوجل بالكود والاسم اللي في الخانات.

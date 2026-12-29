@@ -11,7 +11,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
-import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'google_button.dart';
 import 'voice_notes.dart';
 import 'glass_theme.dart';
@@ -1614,53 +1616,73 @@ class AppState extends ChangeNotifier {
   bool googlePending = false;
   String? googleError;
 
-  /// التسجيل بحساب جوجل.
-  ///
-  /// جوجل بترفض OAuth جوه WebView مدمج، فالمسار المسموح هو تاب متصفح
-  /// (Chrome Custom Tab) جوه التطبيق: الصفحة بتفتح فوق التطبيق وترجع
-  /// عليه أوتوماتيك بالـdeep link، فالمستخدم مش بيطلع لتطبيق متصفح منفصل.
+  /// google_sign_in.initialize بتشتغل مرة واحدة في عمر التطبيق.
+  bool _googleReady = false;
+  String? _googleNonce;
+
+  /// nonce عشوائي (٣٢ بايت) للدخول بجوجل.
+  static String _newNonce() {
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
+    final r = Random.secure();
+    return List.generate(32, (_) => chars[r.nextInt(chars.length)]).join();
+  }
+
+  /// التسجيل بحساب جوجل — النافذة الأصلية جوه التطبيق (Credential Manager).
+  /// مفيش متصفح ولا تاب ولا أي خط رجعة: لو النافذة مشتغلتش بنقولها للمستخدم.
   Future<void> googleSignIn({String invite = '', String name = ''}) async {
     if (!kConfigured) throw ApiError('network');
     googleInvite = invite.trim();
     googleName = name.trim();
-    // بنحفظهم، لأن أندرويد ممكن يقفل التطبيق في النص.
     try {
       await prefs.setString('google_invite', googleInvite);
       await prefs.setString('google_name', googleName);
     } catch (_) {}
-    final OAuthResponse res;
+
+    final g = GoogleSignIn.instance;
+    if (!_googleReady) {
+      _googleNonce = _newNonce();
+      final hashed = sha256.convert(utf8.encode(_googleNonce!)).toString();
+      try {
+        await g.initialize(
+          serverClientId: kGoogleServerClientId,
+          nonce: hashed,
+        );
+        _googleReady = true;
+      } on StateError {
+        _googleReady = true;
+      } catch (_) {
+        throw ApiError('google_unavailable');
+      }
+    }
+
+    final GoogleSignInAccount acc;
     try {
-      res = await api.sb.auth.getOAuthSignInUrl(
+      acc = await g.authenticate().timeout(const Duration(seconds: 90));
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw ApiError('google_canceled');
+      }
+      throw ApiError('google_unavailable');
+    } catch (_) {
+      throw ApiError('google_unavailable');
+    }
+
+    final idToken = acc.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw ApiError('google_unavailable');
+    }
+    try {
+      await api.sb.auth.signInWithIdToken(
         provider: OAuthProvider.google,
-        redirectTo: kGoogleRedirect,
+        idToken: idToken,
+        nonce: _googleNonce,
       );
     } catch (e) {
       throw _wrap(e);
     }
-    String back;
-    try {
-      back = await FlutterWebAuth2.authenticate(
-        url: res.url.toString(),
-        callbackUrlScheme: 'com.daira.app',
-        options: const FlutterWebAuth2Options(
-          // نفس التاب بيتقفل ويرجع للتطبيق على طول.
-          intentFlags: 0,
-        ),
-      );
-    } catch (e) {
-      // المستخدم قفل التاب بنفسه.
-      final msg = e.toString();
-      if (msg.contains('CANCELED') || msg.contains('canceled')) {
-        throw ApiError('google_canceled');
-      }
-      throw ApiError('google_failed', 'الدخول بجوجل ماحصلش');
-    }
-    if (back.isEmpty) throw ApiError('google_canceled');
-    final err = await finishGoogle(Uri.parse(back));
-    if (err != null) {
-      if (googlePending) return; // محتاج كود دعوة/اسم — الشاشة بتعرض الكارت
-      throw ApiError(err);
-    }
+    final err = await finishGoogle(null);
+    if (err != null && !googlePending) throw ApiError(err);
   }
 
   /// الرجوع من جوجل: بناخد اللينك بنفسنا، وبنكمّل الملف بكود الدعوة والاسم.
