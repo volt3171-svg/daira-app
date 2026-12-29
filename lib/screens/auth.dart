@@ -104,32 +104,19 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
       ]);
 
-  /// التسجيل بحساب جوجل — جوه التطبيق نفسه (مفيش متصفح).
+  /// التسجيل بحساب جوجل — تاب متصفح جوه التطبيق (مش WebView مدمج).
   Future<void> _google() async {
     final s = context.read<AppState>();
     setState(() { error = null; busy = true; });
     try {
-      final native = await s.googleSignIn(
-        invite: invite.text.trim(),
-        name: name.text.trim(),
-      );
-      if (native) {
-        // دخل من جوه التطبيق: نكمّل الملف (كود الدعوة والاسم) على طول.
-        final err = await s.finishGoogle(null);
-        if (err != null && mounted && !s.googlePending) {
-          setState(() => error = s.err(ApiError(err == 'google_failed'
-              ? 'google_session'
-              : err)));
-        }
-      }
+      await s.googleSignIn(invite: invite.text.trim(), name: name.text.trim());
     } on ApiError catch (e) {
       // إلغاء من المستخدم مش خطأ نعرضه.
       if (mounted && e.code != 'google_canceled') {
         setState(() => error = s.err(e));
       }
     } catch (e) {
-      if (!mounted) return;
-      setState(() => error = s.err(e));
+      if (mounted) setState(() => error = s.err(e));
     }
     if (mounted) setState(() => busy = false);
   }
@@ -434,41 +421,6 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
                   ),
                 ]),
-              ),
-            ),
-
-            if (s.googleDebug.isNotEmpty) Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: .35),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withValues(alpha: .12)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      const Expanded(
-                        child: Text('GSI DEBUG',
-                            style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: Color(0xFFE0A63C), fontWeight: FontWeight.w800)),
-                      ),
-                      GestureDetector(
-                        onTap: () => setState(() => s.googleDebug.clear()),
-                        child: const Text('✕', style: TextStyle(fontSize: 12, color: Colors.white54)),
-                      ),
-                    ]),
-                    const SizedBox(height: 6),
-                    for (final l in s.googleDebug)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: SelectableText(l,
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(fontSize: 10, height: 1.35, color: Color(0xFFEDE7DA))),
-                      ),
-                  ],
-                ),
               ),
             ),
 

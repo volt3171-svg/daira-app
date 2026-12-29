@@ -40,8 +40,7 @@ dependencies:
   path_provider: ^2.1.6
   uuid: ^4.6.0
   flutter_local_notifications: ^23.2.0
-  google_sign_in: ^7.2.0
-  crypto: ^3.0.8
+  flutter_web_auth_2: ^6.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -101,8 +100,3 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
-
-# نسخة أندرويد 7.2.11+ فيها رجرشن في Credential Manager (نافذة الحساب مش بتظهر
-# أو بترجع canceled على أجهزة معينة). 7.2.7 هي آخر نسخة سليمة معروفة.
-dependency_overrides:
-  google_sign_in_android: 7.2.7

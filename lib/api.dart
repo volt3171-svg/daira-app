@@ -11,9 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'strings.dart';
-import 'dart:math';
-import 'package:crypto/crypto.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'google_button.dart';
 import 'voice_notes.dart';
 import 'glass_theme.dart';
@@ -1612,37 +1610,16 @@ class AppState extends ChangeNotifier {
   String googleInvite = '';
   String googleName = '';
 
-  /// google_sign_in.initialize بتشتغل مرة واحدة في عمر التطبيق.
-  bool _googleReady = false;
-
-  /// سجل تشخيص الدخول بجوجل — بيظهر على الشاشة لحد ما المشكلة تتحل.
-  final List<String> googleDebug = [];
-  void _gsi(String line) {
-    googleDebug.add(line);
-    debugPrint('[gsi] $line');
-    notifyListeners();
-  }
-  String? _googleNonce;
-
-  /// nonce عشوائي (٣٢ بايت) للدخول بجوجل.
-  static String _newNonce() {
-    const chars =
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
-    final r = Random.secure();
-    return List.generate(32, (_) => chars[r.nextInt(chars.length)]).join();
-  }
-
   /// حساب جوجل اتأكد بس ملفه لسه مش موجود (كود أو اسم ناقص، أو كود غلط).
   bool googlePending = false;
   String? googleError;
 
   /// التسجيل بحساب جوجل.
   ///
-  /// الأساس: جوه التطبيق نفسه — google_sign_in بيجيب الـidToken وبنسجّل بيه
-  /// على Supabase، فمفيش متصفح ولا خروج من التطبيق. بيرجع true لو دخل من
-  /// جوه التطبيق (ساعتها اللي caller بيكمّل بـfinishGoogle(null)).
-  /// لو الـclient ID لسه مش متظبّط، بيرجع للطريقة القديمة (متصفح) ويرجع false.
-  Future<bool> googleSignIn({String invite = '', String name = ''}) async {
+  /// جوجل بترفض OAuth جوه WebView مدمج، فالمسار المسموح هو تاب متصفح
+  /// (Chrome Custom Tab) جوه التطبيق: الصفحة بتفتح فوق التطبيق وترجع
+  /// عليه أوتوماتيك بالـdeep link، فالمستخدم مش بيطلع لتطبيق متصفح منفصل.
+  Future<void> googleSignIn({String invite = '', String name = ''}) async {
     if (!kConfigured) throw ApiError('network');
     googleInvite = invite.trim();
     googleName = name.trim();
@@ -1651,94 +1628,39 @@ class AppState extends ChangeNotifier {
       await prefs.setString('google_invite', googleInvite);
       await prefs.setString('google_name', googleName);
     } catch (_) {}
-    googleDebug.clear();
-    _gsi('بدء محاولة الدخول بجوجل');
-    if (kGoogleServerClientId.isNotEmpty) {
-      _gsi('serverClientId = ${kGoogleServerClientId.substring(0, 22)}…');
-      final g = GoogleSignIn.instance;
-      if (!_googleReady) {
-        _googleNonce = _newNonce();
-        final hashed = sha256.convert(utf8.encode(_googleNonce!)).toString();
-        _gsi('nonce: ${_googleNonce!.length} حرف، الهاش ${hashed.substring(0, 12)}…');
-        _gsi('تهيئة GoogleSignIn…');
-        try {
-          await g.initialize(
-            serverClientId: kGoogleServerClientId,
-            nonce: hashed,
-          );
-          _googleReady = true;
-          _gsi('تهيئة OK');
-        } on StateError {
-          _googleReady = true;
-          _gsi('تهيئة: كانت متظبطة قبل كده');
-        } catch (e) {
-          _gsi('تهيئة فشلت: $e');
-          throw ApiError('google_config', 'إعداد جوجل مش مظبوط ($e)');
-        }
-      } else {
-        _gsi('تهيئة: موجودة من قبل');
-      }
-      _gsi('بفتح نافذة اختيار الحساب…');
-      GoogleSignInAccount? got;
-      try {
-        // محاولة صامتة الأول: لو الجهاز فاكر الحساب بيدخل من غير نافذة.
-        try {
-          got = await g.attemptLightweightAuthentication();
-          _gsi('محاولة صامتة: ${got == null ? 'مفيش حساب محفوظ' : 'دخلت بحساب محفوظ'}');
-        } catch (e) {
-          _gsi('محاولة صامتة فشلت: $e');
-        }
-        got ??= await g.authenticate().timeout(const Duration(seconds: 90));
-      } on GoogleSignInException catch (e) {
-        _gsi('authenticate فشل: ${e.code.name} — ${e.description ?? 'بدون وصف'}');
-        switch (e.code) {
-          case GoogleSignInExceptionCode.canceled:
-            // نافذة Credential Manager بتفشل على أجهزة معينة (رجرشن معروف
-            // في google_sign_in). بنرجع للطريقة القديمة بدل ما الدخول يقف.
-            _gsi('نافذة الحساب اتلغت — برجع للطريقة القديمة (متصفح)');
-            await api.sb.auth.signInWithOAuth(OAuthProvider.google,
-                redirectTo: kGoogleRedirect);
-            return false;
-          case GoogleSignInExceptionCode.clientConfigurationError:
-          case GoogleSignInExceptionCode.providerConfigurationError:
-            throw ApiError('google_config',
-                'إعداد جوجل مش مظبوط (${e.code.name})');
-          case GoogleSignInExceptionCode.uiUnavailable:
-            throw ApiError('google_ui',
-                'خدمة جوجل مش متاحة على الجهاز (${e.code.name})');
-          default:
-            throw ApiError('google_failed',
-                'الدخول بجوجل ماحصلش (${e.code.name})');
-        }
-      } catch (e) {
-        _gsi('authenticate استثناء خام: $e');
-        throw ApiError('google_failed', 'الدخول بجوجل ماحصلش ($e)');
-      }
-      final acc = got;
-      _gsi('الحساب رجع: ${acc.email}');
-      final idToken = acc.authentication.idToken;
-      _gsi('idToken: ${idToken == null ? 'مفيش' : 'طوله ${idToken.length}'}');
-      if (idToken == null || idToken.isEmpty) {
-        throw ApiError('google_noid', 'جوجل مبعتش توكن الدخول');
-      }
-      _gsi('ببعت التوكن لـSupabase…');
-      try {
-        await api.sb.auth.signInWithIdToken(
-          provider: OAuthProvider.google,
-          idToken: idToken,
-          nonce: _googleNonce,
-        );
-      } catch (e) {
-        _gsi('Supabase رفض: $e');
-        throw _wrap(e);
-      }
-      _gsi('Supabase OK: uid=${api.sb.auth.currentUser?.id} '
-          'session=${api.sb.auth.currentSession != null}');
-      return true;
+    final OAuthResponse res;
+    try {
+      res = await api.sb.auth.getOAuthSignInUrl(
+        provider: OAuthProvider.google,
+        redirectTo: kGoogleRedirect,
+      );
+    } catch (e) {
+      throw _wrap(e);
     }
-    _gsi('client ID فاضي — رجوع للطريقة القديمة');
-    await api.sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: kGoogleRedirect);
-    return false;
+    String back;
+    try {
+      back = await FlutterWebAuth2.authenticate(
+        url: res.url.toString(),
+        callbackUrlScheme: 'com.daira.app',
+        options: const FlutterWebAuth2Options(
+          // نفس التاب بيتقفل ويرجع للتطبيق على طول.
+          intentFlags: 0,
+        ),
+      );
+    } catch (e) {
+      // المستخدم قفل التاب بنفسه.
+      final msg = e.toString();
+      if (msg.contains('CANCELED') || msg.contains('canceled')) {
+        throw ApiError('google_canceled');
+      }
+      throw ApiError('google_failed', 'الدخول بجوجل ماحصلش');
+    }
+    if (back.isEmpty) throw ApiError('google_canceled');
+    final err = await finishGoogle(Uri.parse(back));
+    if (err != null) {
+      if (googlePending) return; // محتاج كود دعوة/اسم — الشاشة بتعرض الكارت
+      throw ApiError(err);
+    }
   }
 
   /// الرجوع من جوجل: بناخد اللينك بنفسنا، وبنكمّل الملف بكود الدعوة والاسم.
@@ -1754,17 +1676,13 @@ class AppState extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 250));
       waited++;
     }
-    _gsi('finishGoogle: session=${api.sb.auth.currentSession != null} '
-        'بعد ${waited * 250}ms');
     if (api.sb.auth.currentSession == null) return 'google_failed';
     final uid = api.sb.auth.currentUser?.id;
     if (uid == null) return 'google_failed';
-    _gsi('finishGoogle uid=$uid');
     bool exists;
     try {
       exists = await api.sb.from('profiles').select('id').eq('id', uid).maybeSingle() != null;
     } catch (_) { return 'network'; }
-    _gsi('الملف موجود؟ $exists');
     if (exists) {
       await _afterGoogle();
       return null;
