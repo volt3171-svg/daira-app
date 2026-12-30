@@ -322,7 +322,7 @@ class Api {
       case 'me':
         if (seg.length > 2 && seg[2] == 'points') {
           final p = await _run(() => sb.from('profiles').select('points').eq('id', uid!).single());
-          final log = await _run(() => sb.from('points_log').select('delta,reason,created_at').order('id', ascending: false).limit(50));
+          final log = await _run(() => sb.from('points_log').select('delta,reason,created_at').eq('user_id', uid!).order('id', ascending: false).limit(50));
           return {'points': p['points'], 'log': log};
         }
         return me();

@@ -2,6 +2,16 @@
 // البلاغ نفسه بيفضل في اللوحة للمراجعة، وصورة دليل الحظر مبتتمسحش.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// مقارنة أسرار بزمن ثابت: الفرق في وقت المقارنة ميسرّبش السر حرف حرف.
+function timingSafeEqual(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
@@ -11,7 +21,7 @@ Deno.serve(async (req) => {
   // واللي بيبعته هو الـcron بس (public.triage_secret()).
   const { data: sec } = await db.rpc("triage_secret");
   const given = req.headers.get("x-triage-secret") ?? "";
-  if (typeof sec !== "string" || !sec || given !== sec) return json({ error: "unauthorized" }, 401);
+  if (typeof sec !== "string" || !sec || !timingSafeEqual(given, sec)) return json({ error: "unauthorized" }, 401);
   const cutoff = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
 
   // ١) رسايل محادثات الدعم (الحذف جوه دالة security definer، لأن RLS بيمنع الحذف المباشر)

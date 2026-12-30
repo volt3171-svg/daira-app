@@ -1,0 +1,49 @@
+# إعدادات مشروع دايرا على Supabase.
+# وجود الملف ده بيخلي `supabase functions deploy` يستخدم الإعدادات المكتوبة هنا،
+# فمش محتاجين flags وقت النشر. لو النشر اتعمل بـ--no-verify-jwt الملف بيتجاهَل.
+project_id = "nwcbwtfwxbiyyqmkcwtk"
+
+[functions.ai-chat]
+# بتشتغل بتوكن المستخدم: لازم توكن صالح. الدالة كمان بتتحقق بنفسها بـauth.getUser().
+verify_jwt = true
+
+[functions.voice-token]
+# بتشتغل بتوكن المستخدم: بتطلع توكن LiveKit لغرفة هو عضو فيها بس.
+verify_jwt = true
+
+# الدوال اللي تحت بتشتغل بسر مشترك في الهيدر أو بمسار مجهول مقصود،
+# فبوابة JWT مقفولة عليها والتحقق جواها:
+#   report-triage / purge-support → x-triage-secret (سر من vault، مقارنة بزمن ثابت)
+#   push → x-push-secret (سر من app_settings، مقارنة بزمن ثابت)
+#   password-reset → مسار «نسيت كلمة السر» للزائر قبل الدخول
+#   email-change → الطلب بتوكن المستخدم، والتأكيد بييجي من لينك الإيميل من غير جلسة
+#   signup / lesson → بتتحقق من المدخلات جواها
+[functions.report-triage]
+verify_jwt = false
+
+[functions.purge-support]
+verify_jwt = false
+
+[functions.push]
+verify_jwt = false
+
+[functions.password-reset]
+verify_jwt = false
+
+[functions.email-change]
+verify_jwt = false
+
+[functions.signup]
+verify_jwt = false
+
+[functions.lesson]
+# بتشتغل بتوكن المستخدم (رفع الدروس) — البوابة بتتحقق من التوكن.
+verify_jwt = true
+
+[functions.call-token]
+# توكن مكالمة: بتوكن المستخدم.
+verify_jwt = true
+
+[functions.ai-group]
+# شات الجروب: بتشتغل بمسار جروب داخلي، التحقق جواها.
+verify_jwt = false

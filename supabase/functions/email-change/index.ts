@@ -160,8 +160,9 @@ Deno.serve(async (req) => {
       });
       await logSend(admin, 'confirm_request', oldEmail, true, String((info as any)?.response ?? 'accepted'), { user_id: user.id, new_email: newEmail, message_id: String((info as any)?.messageId ?? '') });
     } catch (e) {
+      console.error('email_change_send_failed', String(e));
       await logSend(admin, 'confirm_request', oldEmail, false, String(e), { user_id: user.id, new_email: newEmail });
-      return json({ ok: false, reason: 'send_failed', detail: String(e) }, 500);
+      return json({ ok: false, reason: 'send_failed' }, 500);
     }
     return json({ ok: true, sent: true });
   }
@@ -183,6 +184,13 @@ Deno.serve(async (req) => {
       return json({ ok: false, reason: 'invalid' });
     }
 
+    // قفل ذرّي: أول طلب بس اللي بياخد الصف، فمينفعش نفس اللينك يتستخدم مرتين.
+    // الحجز بيحصل قبل أي تغيير في auth أو identities أو profiles.
+    const { data: claimed } = await admin.from('email_changes')
+      .update({ used_at: new Date().toISOString() })
+      .eq('id', row.id).is('used_at', null).select('id');
+    if (!claimed || claimed.length === 0) return json({ ok: false, reason: 'already_used' });
+
     // الإيميل الجديد ممكن يكون مسجّل كـ identity قديمة على نفس الحساب، وساعتها
     // GoTrue بيرفض التحديث من غير رسالة واضحة. بنشيل التعارض الأول وبعدين بنحدّث.
     try {
@@ -202,8 +210,11 @@ Deno.serve(async (req) => {
       error = retry.error;
     }
     if (error) {
+      console.error('email_change_update_failed', error.message);
       await logSend(admin, 'change_confirm', row.new_email, false, `update_failed: ${error.message}`, { user_id: row.user_id });
-      return json({ ok: false, reason: 'update_failed', detail: error.message }, 500);
+      // الحجز بيترجع عشان اللينك يفضل صالح لو التحديث نفسه فشل (مفيش أي تغيير اتعمل).
+      await admin.from('email_changes').update({ used_at: null }).eq('id', row.id);
+      return json({ ok: false, reason: 'update_failed' }, 500);
     }
     try {
       await admin.from('identities')
@@ -211,12 +222,6 @@ Deno.serve(async (req) => {
         .eq('user_id', row.user_id).eq('provider', 'email');
     } catch { /* تجاهل */ }
     await admin.from('profiles').update({ email: row.new_email }).eq('id', row.user_id);
-
-    // قفل ذرّي: أول طلب بس اللي بياخد الصف، فمينفعش نفس اللينك يتستخدم مرتين
-    const { data: claimed } = await admin.from('email_changes')
-      .update({ used_at: new Date().toISOString() })
-      .eq('id', row.id).is('used_at', null).select('id');
-    if (!claimed || claimed.length === 0) return json({ ok: false, reason: 'used' }, 400);
 
     if (!mailReady) {
       await logSend(admin, 'change_notice', row.new_email, false, 'mail_not_configured', { user_id: row.user_id });

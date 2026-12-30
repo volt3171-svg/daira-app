@@ -5,6 +5,16 @@
 // الجملة الثابتة بقت fallback بس: لما الموديل يفشل أو الرد يطلع مخالف للحارس.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// مقارنة أسرار بزمن ثابت: الفرق في وقت المقارنة ميسرّبش السر حرف حرف.
+function timingSafeEqual(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -151,7 +161,7 @@ Deno.serve(async (req) => {
   const authDb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: sec } = await authDb.rpc("triage_secret");
   const given = req.headers.get("x-triage-secret") ?? "";
-  if (typeof sec !== "string" || !sec || given !== sec) return json({ error: "unauthorized" }, 401);
+  if (typeof sec !== "string" || !sec || !timingSafeEqual(given, sec)) return json({ error: "unauthorized" }, 401);
   let reportId: number | null = null;
   try {
     const body = await req.json();

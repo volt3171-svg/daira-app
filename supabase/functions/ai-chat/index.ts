@@ -118,22 +118,6 @@ function b64ToBytes(b64: string): Uint8Array {
   return arr;
 }
 
-// The gateway already verifies the JWT signature (verify_jwt), so reading the subject
-// locally saves a network round trip on every message.
-function jwtSub(token: string): string | null {
-  try {
-    const part = token.split(".")[1];
-    if (!part) return null;
-    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
-    const claims = JSON.parse(atob(padded));
-    const exp = Number(claims?.exp ?? 0);
-    if (exp && exp * 1000 < Date.now()) return null;
-    return typeof claims?.sub === "string" && claims.sub.length > 10 ? claims.sub : null;
-  } catch {
-    return null;
-  }
-}
 
 // Each model family has its own thinking dial. A quick everyday question gets a
 // small budget; a hard one gets a real one. The values differ per family:
@@ -476,7 +460,10 @@ Deno.serve(async (req) => {
   if (!token) return json({ ok: false, error: "unauthorized" }, 401);
 
   const userClient = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } } });
-  const uid = jwtSub(token);
+  // التحقق من التوكن بيحصل عند سيرفر الـauth (توقيع + صلاحية)، مش بفك التوكن محليًا.
+  const { data: who, error: whoErr } = await userClient.auth.getUser();
+  if (whoErr) console.error("ai_chat_get_user_failed", whoErr.message);
+  const uid = who?.user?.id ?? "";
   if (!uid) return json({ ok: false, error: "unauthorized" }, 401);
   const db = createClient(url, svc, { auth: { persistSession: false } });
 
@@ -519,11 +506,15 @@ Deno.serve(async (req) => {
     }
     if (!p) return json({ ok: false, error: "not_found" }, 404);
     const key = await providerKey(db, p);
-    if (!key) return json({ ok: false, error: "no_secret", secret_name: p.secret_name });
+    if (!key) {
+      console.error("ai_provider_missing_secret", p.name);
+      return json({ ok: false, error: "no_secret" });
+    }
     const t0 = Date.now();
     const r = await callProvider(p, key, [{ role: "user", content: "قل كلمة: تمام" }], 200, strongProvider(p));
+    if (!r.ok) console.error("ai_provider_test_failed", p.name, String(r.error ?? "").slice(0, 300));
     await db.rpc("ai_provider_result", { p_provider: p.id, p_ok: r.ok, p_rate_limited: !!r.rateLimited, p_error: r.error ?? null });
-    return json({ ok: r.ok, provider: p.name, ms: Date.now() - t0, status: r.status ?? 200, error: r.error ?? null, answer: r.answer ?? null });
+    return json({ ok: r.ok, provider: p.name, ms: Date.now() - t0, status: r.status ?? 200, error: r.ok ? null : "provider_error", answer: r.answer ?? null });
   }
 
 

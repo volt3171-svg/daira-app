@@ -55,8 +55,9 @@ android {
     }
 
     lint {
-        checkReleaseBuilds = false
-        abortOnError = false
+        // فحص الـrelease بيتشغّل مع كل بيلد: لو فيه خطأ حقيقي البيلد بيفشل بدل ما يعدي.
+        checkReleaseBuilds = true
+        abortOnError = true
     }
 
     buildTypes {
@@ -70,15 +71,17 @@ android {
                     keyPassword = keyProps.getProperty("keyPassword")
                 }
             } else {
-                // في CI ممنوع نخرج APK بمفتاح تجريبي: لو المفتاح مش موجود بنفشل بوضوح.
-                if (System.getenv("CI") != null) {
-                    throw GradleException("Release keystore missing: CI must build with the Daira keystore (key.properties / android/app/daira.jks).")
-                }
-                signingConfigs.getByName("debug")
+                // بيلد الـrelease ممنوع يخرج بمفتاح تجريبي: لو المفتاح مش موجود بنفشل بوضوح.
+                throw GradleException("Release keystore missing: build the release with the Daira keystore (android/key.properties + android/app/daira.jks).")
             }
-            // R8 gets the Gradle daemon killed on a 2 GB box; a private app does not need shrinking.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // التصغير: بيقلل حجم الـAPK، والقواعد في proguard-rules.pro بتحمي أي حاجة
+            // شغالة بالـreflection (Flutter plugins / LiveKit / GSON).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

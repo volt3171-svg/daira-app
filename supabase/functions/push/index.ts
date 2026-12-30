@@ -18,12 +18,23 @@ const corsFor = (req: Request) => {
 };
 const enc = new TextEncoder();
 
-function json(obj: unknown, status = 200) {
+function json(obj: unknown, status = 200, req?: Request) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json" },
+    headers: { ...(req ? corsFor(req) : CORS), "Content-Type": "application/json" },
   });
 }
+
+// مقارنة أسرار بزمن ثابت: الفرق في وقت المقارنة ميسرّبش السر حرف حرف.
+function timingSafeEqual(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 
 function b64url(input: string | Uint8Array) {
   const bytes = typeof input === "string" ? enc.encode(input) : input;
@@ -72,12 +83,14 @@ Deno.serve(async (req) => {
   }
   try {
     const secret = Deno.env.get("PUSH_SECRET") ?? "";
-    if (!secret || req.headers.get("x-push-secret") !== secret) return json({ error: "forbidden" }, 403);
+    if (!secret || !timingSafeEqual(req.headers.get("x-push-secret") ?? "", secret)) {
+      return json({ error: "forbidden" }, 403, req);
+    }
 
     const payload = await req.json().catch(() => ({}));
     const userIds: string[] = Array.isArray(payload.user_ids) ? payload.user_ids.filter((x: any) => typeof x === "string" && x) : [];
     // مفيش إرسال للكل بالغلط: لازم broadcast صريح، وإلا الطلب بيترفض.
-    if (userIds.length === 0 && payload.broadcast !== true) return json({ error: "user_ids_required" }, 400);
+    if (userIds.length === 0 && payload.broadcast !== true) return json({ error: "user_ids_required" }, 400, req);
     const title = String(payload.title ?? "");
     const bodyText = String(payload.body ?? "");
     const data = payload.data ?? {};
@@ -88,7 +101,10 @@ Deno.serve(async (req) => {
     let query = db.from("device_tokens").select("token, user_id");
     if (userIds.length) query = query.in("user_id", userIds);
     const { data: rows, error } = await query;
-    if (error) return json({ error: error.message }, 500);
+    if (error) {
+      console.error("push_tokens_query_failed", error.message);
+      return json({ error: "db_error" }, 500, req);
+    }
 
     // اشتراكات الويب بتتحسب كمان لو المستخدم مالوش توكن FCM (مستخدم ويب بس).
     let subsQuery = db.from("web_push_subs").select("id, user_id, endpoint, p256dh, auth");
@@ -120,7 +136,7 @@ Deno.serve(async (req) => {
 
     if (tokens.length) {
       const sa = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "{}");
-      if (!sa.client_email || !sa.private_key) return json({ error: "no_service_account" }, 500);
+      if (!sa.client_email || !sa.private_key) return json({ error: "no_service_account" }, 500, req);
       const at = await accessToken(sa);
       const strData: Record<string, string> = {};
       for (const [k, v] of Object.entries(data)) strData[k] = String(v);
@@ -188,6 +204,7 @@ Deno.serve(async (req) => {
       web_errors: webErrors.slice(0, 3),
     });
   } catch (e) {
-    return json({ error: String(e).slice(0, 300) }, 500);
+    console.error("push_failed", String(e).slice(0, 300));
+    return json({ error: "server_error" }, 500, req);
   }
 });

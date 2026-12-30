@@ -48,21 +48,25 @@ Deno.serve(async (req) => {
 
     const db = createClient(url, svc);
     const { data: cfg, error: cfgErr } = await db.from('app_settings').select('value').eq('key', 'voice_live').maybeSingle();
-    if (cfgErr) return json({ error: 'db_error', detail: cfgErr.message }, 500);
+    if (cfgErr) console.error('voice_cfgerr', cfgErr.message);
+    return json({ error: 'db_error' }, 500);
     if ((cfg?.value ?? '0') !== '1') return json({ error: 'voice_off' }, 503);
 
     const { data: room, error: roomErr } = await db.from('study_rooms').select('id').eq('id', roomId).maybeSingle();
-    if (roomErr) return json({ error: 'db_error', detail: roomErr.message }, 500);
+    if (roomErr) console.error('voice_roomerr', roomErr.message);
+    return json({ error: 'db_error' }, 500);
     if (!room) return json({ error: 'not_found' }, 404);
 
     const { data: mem, error: memErr } = await db.from('study_room_members').select('user_id')
       .eq('room_id', roomId).eq('user_id', user.id).maybeSingle();
-    if (memErr) return json({ error: 'db_error', detail: memErr.message }, 500);
+    if (memErr) console.error('voice_memerr', memErr.message);
+    return json({ error: 'db_error' }, 500);
     if (!mem) return json({ error: 'not_member' }, 403);
 
     // الصوت لكل الخطط: مفيش شرط خطة، بس لازم يكون عضو في الغرفة.
     const { data: prof, error: profErr } = await db.from('profiles').select('name').eq('id', user.id).maybeSingle();
-    if (profErr) return json({ error: 'db_error', detail: profErr.message }, 500);
+    if (profErr) console.error('voice_proferr', profErr.message);
+    return json({ error: 'db_error' }, 500);
 
     const key = Deno.env.get('LIVEKIT_API_KEY');
     const secret = Deno.env.get('LIVEKIT_API_SECRET');
@@ -82,6 +86,7 @@ Deno.serve(async (req) => {
 
     return json({ url: lkUrl, token, room: `room-${name}` });
   } catch (e) {
-    return json({ error: 'server_error', detail: String(e) }, 500);
+    console.error('voice_token_failed', String(e));
+    return json({ error: 'server_error' }, 500);
   }
 });
