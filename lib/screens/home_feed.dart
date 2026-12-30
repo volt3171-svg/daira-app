@@ -268,6 +268,7 @@ class _HomeTabState extends State<HomeTab> {
                   }),
           ),
         ),
+        const SizedBox(height: 12),
 
         // يومك النهاردة
         GlassCard(

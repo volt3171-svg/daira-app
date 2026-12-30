@@ -117,6 +117,14 @@ void main() {
     await shoot(t, 'real_home_412');
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  testWidgets('الرئيسية مقاس ٣٦٠×٧٣٠', (t) async {
+    await boot(t);
+    t.view.physicalSize = const Size(1080, 2191);
+    await t.pumpWidget(app(HomeTab()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'real_home_360x730');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   testWidgets('إعلان في النص', (t) async {
     await boot(t);
     await t.pumpWidget(app(HomeTab()));
