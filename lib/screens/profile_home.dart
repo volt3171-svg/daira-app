@@ -276,9 +276,10 @@ class _ProfileHomeState extends State<ProfileHome> {
           );
           return Stack(
             children: [
-              Positioned.fill(child: ColoredBox(color: kProfBg)),
-              Positioned(top: 380, left: -130, child: _glow(const Color(0xFF4655A0))),
-              Positioned(bottom: -120, right: -40, child: _glow(const Color(0xFF2C7A82))),
+              // خلفية الصفحة: نفس تدرّج التطبيق، من غير أي هالات.
+              const Positioned.fill(
+                child: DecoratedBox(decoration: BoxDecoration(gradient: kAppBgGradient)),
+              ),
               RefreshIndicator(
                 onRefresh: s.refreshMe,
                 color: kProfGold,

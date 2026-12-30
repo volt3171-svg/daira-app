@@ -3280,47 +3280,12 @@ class AppBackground extends StatelessWidget {
 }
 
 class _AppBgPainter extends CustomPainter {
+  // خلفية التطبيق في الوضع الداكن: تدرّج سادة واحد من فوق لتحت.
+  // الدواير والخطوط والهالات اللي كانت هنا اتشالت بالكامل.
   @override
   void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF111620));
-    void glow(Offset o, double r, Color col) => c.drawCircle(
-      o,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [col, Colors.transparent],
-        ).createShader(Rect.fromCircle(center: o, radius: r)),
-    );
-    glow(
-      Offset(w * 0.14, h * 0.10),
-      w * 0.75,
-      const Color(0xFFC8A464).withValues(alpha: 0.13),
-    );
-    glow(
-      Offset(w * 0.90, h * 0.88),
-      w * 0.85,
-      const Color(0xFF3B5BDB).withValues(alpha: 0.14),
-    );
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = Colors.white.withValues(alpha: 0.07);
-    final o = Offset(w * 0.80, h * 0.14);
-    for (final r in [w * 0.19, w * 0.29, w * 0.40]) {
-      c.drawCircle(o, r, ring);
-    }
-    // النقطة الدهبي اللي كانت على الحلقة اتشالت: كانت بتقع تحت سهم الرجوع
-    // وبتتبان كأنها حاجة زيادة في الشريط.
-    final box = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = Colors.white.withValues(alpha: 0.05);
-    // مفيش أي شكل مستطيل بيطلع من برّه حدود الشاشة: كان بيتقص على الطرف
-    // وبيبان كأنه كارت مقطوع ورا شريط التابات.
-    // مفيش دايرا زخرفية تحت: كانت بتترسم ورا شريط التابات.
-    // النجيمات الزخرفية في الخلفية اتشالت: كانت بتقع على حرف الكروت
-    // وبتتبان كأنها سهم أو بقايا عنصر.
+    final rect = Offset.zero & s;
+    c.drawRect(rect, Paint()..shader = kAppBgGradient.createShader(rect));
   }
 
   @override

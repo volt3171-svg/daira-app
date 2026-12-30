@@ -298,6 +298,14 @@ class GlassBlur extends StatelessWidget {
   }
 }
 
+/// خلفية التطبيق في الوضع الداكن: تدرّج سادة واحد من فوق لتحت (الخيار المختار).
+/// مفيش دواير ولا خطوط ولا هالات — أي شاشة عايزة خلفية التطبيق تستخدم ده.
+const kAppBgGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFF161B26), Color(0xFF0D1117)],
+);
+
 /// خلفية شاشة الزجاج: قاعدة غامقة + الهالات.
 class GlassBackground extends StatelessWidget {
   final Widget child;
@@ -312,13 +320,17 @@ class GlassBackground extends StatelessWidget {
         // في الوضع العادي مفيش أي خلفية زيادة: الشاشة زي الأول بالظبط
         if (!glass) return child;
         final light = glassLight(c);
+        // الوضع الداكن: تدرّج سادة من فوق لتحت، من غير أي دواير أو خطوط أو هالات.
+        // الوضع الفاتح زي ما هو بالظبط.
         return Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(
-              color: light ? const Color(0xFFF7F4EC) : const Color(0xFF070B0D),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: light ? const Color(0xFFF7F4EC) : null,
+                gradient: light ? null : kAppBgGradient,
+              ),
             ),
-            GlassGlows(intensity: light ? intensity * 0.55 : intensity),
             child,
           ],
         );

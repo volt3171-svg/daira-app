@@ -1,0 +1,98 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:app/api.dart';
+import 'package:app/screens/chats_list.dart';
+import 'package:app/screens/home_feed.dart';
+import 'package:app/screens/profile.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '_harness.dart';
+
+Future<void> shoot(WidgetTester t, String name) => t.runAsync(() async {
+      final box = t.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
+      final img = await box.toImage(pixelRatio: 1080 / box.size.width);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('/downloads/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      img.dispose();
+    });
+
+void main() {
+  late AppState s;
+
+  Future<void> boot(WidgetTester t) async {
+    await loadPreviewFonts();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    s = AppState()
+      ..me = {'id': 'me', 'name': 'ABDO', 'username': 'abdo', 'bio': 'بحب الكورة والمذاكرة', 'school': 'هندسة المنصورة', 'city': 'المحلة'}
+      ..prefs = prefs
+      ..ready = true;
+    s.appearance = 2;
+    s.setGlass(true);
+    t.view.physicalSize = const Size(1080, 2191);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+  }
+
+  Widget app(Widget child) => RepaintBoundary(
+        key: const ValueKey('shot'),
+        child: ChangeNotifierProvider<AppState>.value(
+          value: s,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: harnessTheme(),
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Directionality(textDirection: TextDirection.rtl, child: child),
+          ),
+        ),
+      );
+
+  testWidgets('الرئيسية بالخلفية', (t) async {
+    await boot(t);
+    await t.pumpWidget(app(HomeTab()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'bgapp_home');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('الشات بالخلفية', (t) async {
+    await boot(t);
+    s.convs = [
+      convShape({'id': 33, 'type': 'dm', 'name': 'مساعد دايرة', 'other_id': 'a11a50f0-0000-4000-8000-000000000001',
+        'unread': 0, 'members': 2, 'last_id': 252, 'last_text': 'اباقا', 'last_image': null, 'last_file': null,
+        'last_sender': 'ABDO', 'last_at': '2026-12-16T04:21:09Z', 'pinned_at': '2026-12-16T04:00:00Z'}),
+      convShape({'id': 32, 'type': 'dm', 'name': 'goo', 'other_id': '8a1d5e22-8266-4964-aec2-af8108b133f6',
+        'unread': 2, 'members': 2, 'last_id': 253, 'last_text': 'ahla', 'last_image': null, 'last_file': null,
+        'last_sender': 'goo', 'last_at': '2026-12-17T17:29:31Z', 'pinned_at': null}),
+      convShape({'id': 44, 'type': 'dm', 'name': 'مراجع', 'other_id': '26277193-91c0-4a55-8a00-b0df132763e3',
+        'unread': 0, 'members': 2, 'last_id': 258, 'last_text': '', 'last_image': 'chat/44/x.jpg', 'last_file': null,
+        'last_sender': 'مراجع', 'last_at': '2026-12-17T16:10:00Z', 'pinned_at': null}),
+      convShape({'id': 41, 'type': 'group', 'name': 'ععع', 'kind': 'area', 'photo': null,
+        'unread': 4, 'members': 4, 'last_id': 257, 'last_text': '', 'last_image': null, 'last_file': null,
+        'last_sender': 'medo', 'last_at': '2026-12-17T15:30:42Z', 'pinned_at': null}),
+    ];
+    await t.pumpWidget(app(ChatsTab2()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'bgapp_chats');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('حسابي بالخلفية', (t) async {
+    await boot(t);
+    s.me = {
+      'id': 'me', 'name': 'medo', 'username': 'abdulrahman', 'school': 'اجهور الثانوي',
+      'city': 'اجهور الكبري', 'bio': 'بحب الكورة والمذاكرة · بشتغل في التصميم',
+    };
+    await t.pumpWidget(app(const ProfileTab()));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'bgapp_profile');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+}
