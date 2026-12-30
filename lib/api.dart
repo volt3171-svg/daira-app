@@ -149,6 +149,13 @@ class Api {
 
   Future<dynamic> rpc(String fn, [Map<String, dynamic>? p]) => _run(() => sb.rpc(fn, params: p));
 
+  /// مسح كل الكاش المحلي: روابط التخزين الموقعة وبيانات الأعضاء.
+  /// بيتنادى عند تسجيل الخروج عشان حساب تاني على نفس الجهاز ميشوفش حاجة.
+  void clearCache() {
+    _urls.clear();
+    _people.clear();
+  }
+
   /// الحظر المؤقت على العضو نفسه (لو فيه حظر شغال بترجع السبب وميعاد الانتهاء).
   Future<Map<String, dynamic>> myActiveBan() async {
     try {
@@ -981,11 +988,6 @@ class Api {
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<List<Map<String, dynamic>>> myPlaces() async {
-    final r = await rpc('my_places') as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
   /// امتدادات مسموحة لإثبات الدفع، وحد أقصى للحجم — قبل كده كان أي ملف بأي
   /// امتداد بيترفع من غير أي حد.
   static const _proofExts = {'jpg', 'jpeg', 'png', 'webp', 'pdf'};
@@ -1019,15 +1021,6 @@ class Api {
 
   Future<int> adminPendingMentors() async => (((await rpc('admin_pending_mentors')) as Map)['pending'] as num).toInt();
 
-
-  Future<List<Map<String, dynamic>>> places(String? type) async {
-    final r = await rpc('est_public', {'p_type': type}) as List;
-    return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
-  Future<void> reportSpotRating(int ratingId, String reason) async {
-    await rpc('create_report', {'p_type': 'spot_rating', 'p_id': '$ratingId', 'p_reason': reason});
-  }
 
 
   Future<void> markRead(int cid) async { await rpc('mark_read', {'p_cid': cid}); }
@@ -1914,6 +1907,18 @@ class AppState extends ChangeNotifier {
     _ch = null;
     try { await beforeLogout?.call(); } catch (_) {}
     try { await api.sb.auth.signOut(); } catch (_) {}
+    // الكاش كله بيتمسح: روابط موقعة، بيانات أعضاء، استحقاقات،
+    // وبيانات جوجل المؤقتة (وعلى الجهاز كمان) — مفيش حاجة تفضل لحساب قديم.
+    api.clearCache();
+    ent = null;
+    googleInvite = '';
+    googleName = '';
+    pendingConfirmEmail = null;
+    pendingMailFailed = false;
+    try {
+      await prefs.remove('google_invite');
+      await prefs.remove('google_name');
+    } catch (_) {}
     me = null;
     convs = [];
     if (notify) notifyListeners();

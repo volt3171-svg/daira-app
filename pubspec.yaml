@@ -15,8 +15,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   http: ^1.2.0
   image: ^4.5.4
-  flutter_map: ^8.4.0
-  latlong2: ^0.9.1
   # مسار الدخول بجوجل (Custom Tab + deep link) مثبّت بالنسخ دي بالظبط.
   # أي تغيير فيها لازم يتجرّب على جهاز قبل ما يتنشر.
   supabase_flutter: 2.18.3
@@ -36,7 +34,6 @@ dependencies:
   url_launcher: 6.3.3
   webview_flutter: ^4.13.0
   livekit_client: ^2.15.0
-  geolocator: ^14.0.1
   record: ^7.2.0
   just_audio: ^0.10.5
   path_provider: ^2.1.6

@@ -75,7 +75,9 @@ Deno.serve(async (req) => {
     if (!secret || req.headers.get("x-push-secret") !== secret) return json({ error: "forbidden" }, 403);
 
     const payload = await req.json().catch(() => ({}));
-    const userIds: string[] = Array.isArray(payload.user_ids) ? payload.user_ids : [];
+    const userIds: string[] = Array.isArray(payload.user_ids) ? payload.user_ids.filter((x: any) => typeof x === "string" && x) : [];
+    // مفيش إرسال للكل بالغلط: لازم broadcast صريح، وإلا الطلب بيترفض.
+    if (userIds.length === 0 && payload.broadcast !== true) return json({ error: "user_ids_required" }, 400);
     const title = String(payload.title ?? "");
     const bodyText = String(payload.body ?? "");
     const data = payload.data ?? {};

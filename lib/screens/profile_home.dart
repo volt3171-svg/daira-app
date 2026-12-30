@@ -6,7 +6,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
 import '../glass_theme.dart';
-import '../maps_link.dart';
 import '../push.dart';
 import '../share_sheet.dart';
 import '../strings.dart';
@@ -468,16 +467,7 @@ class _ProfileHomeState extends State<ProfileHome> {
                             if (school.isNotEmpty && city.isNotEmpty)
                               const SizedBox(height: 8),
                             if (city.isNotEmpty)
-                              _infoRow(
-                                Icons.place_outlined,
-                                city,
-                                onTap: () => openInMaps(
-                                  context,
-                                  address: [school, city]
-                                      .where((x) => x.isNotEmpty)
-                                      .join(' · '),
-                                ),
-                              ),
+                              _infoRow(Icons.place_outlined, city),
                           ],
                         ),
                       ),
