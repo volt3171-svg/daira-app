@@ -12,7 +12,7 @@ import '_harness.dart';
 
 Future<void> shoot(WidgetTester t, String name) => t.runAsync(() async {
       final box = t.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
-      final img = await box.toImage(pixelRatio: 3);
+      final img = await box.toImage(pixelRatio: 1080 / box.size.width);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
       File('/downloads/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
       img.dispose();

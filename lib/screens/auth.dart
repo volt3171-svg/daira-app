@@ -4,10 +4,31 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../widgets.dart';
+import '../glass_theme.dart';
 import '../moments.dart';
 import '../strings.dart';
 import '../rules_consent.dart';
 import '../google_finish_card.dart';
+
+
+/// خلفية شاشات الدخول: نفس تدرّج التطبيق في الوضع الداكن، وكريمي في الفاتح.
+/// من غير أي دواير أو هالات.
+class AuthBackdrop extends StatelessWidget {
+  final Widget child;
+  const AuthBackdrop({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: dark ? null : const Color(0xFFF7F4EC),
+        gradient: dark ? kAppBgGradient : null,
+      ),
+      child: child,
+    );
+  }
+}
 
 /// مكان زرار جوجل في شاشة التسجيل.
 /// شاشة الدخول: الشعار، الاسم، حقلين، زرار مينت، ولينكات تحت.
@@ -183,7 +204,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   /// «بعتنالك لينك تأكيد» + زرار «ابعت تاني» وزرار «سجل دخول».
   Widget _sentScreen(AppState s, ThemeData t, String email) {
     return Scaffold(
-      body: SafeArea(
+      body: AuthBackdrop(child: SafeArea(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 26),
@@ -236,7 +257,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -276,7 +297,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         tapTargetSize: MaterialTapTargetSize.shrinkWrap);
 
     return Scaffold(
-      body: SafeArea(
+      body: AuthBackdrop(child: SafeArea(
         child: LayoutBuilder(builder: (context, cons) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 22),
           child: ConstrainedBox(
@@ -315,29 +336,11 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (context, _) {
-                    final glow = math.sin(_pulse.value * math.pi);
                     return SizedBox(
                       width: 62,
                       height: 62,
                       child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                        if (glow > 0)
-                          OverflowBox(
-                            maxWidth: 190,
-                            maxHeight: 190,
-                            child: IgnorePointer(
-                              child: Container(
-                                width: 190,
-                                height: 190,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(colors: [
-                                    accentOn(context).withValues(alpha: 0.22 * glow),
-                                    accentOn(context).withValues(alpha: 0),
-                                  ]),
-                                ),
-                              ),
-                            ),
-                          ),
+                        // الهالة اللي كانت حوالين اللوجو اتشالت (مفيش هالات).
                         Opacity(
                           opacity: _markFade.value,
                           child: Transform.rotate(
@@ -463,7 +466,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
             ),
           ),
         )),
-      ),
+      )),
     );
   }
 
@@ -500,7 +503,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     if (!pending && !register) return _loginScreen(s, t);
 
     return Scaffold(
-      body: SafeArea(child: SingleChildScrollView(
+      body: AuthBackdrop(child: SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 6, 22, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FadeTransition(opacity: _markFade, child: Align(alignment: AlignmentDirectional.centerStart,
@@ -513,14 +516,8 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (context, _) {
-                  final glow = math.sin(_pulse.value * math.pi);
+                  // الهالة اللي كانت حوالين اللوجو اتشالت (مفيش هالات).
                   return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                    if (glow > 0)
-                      Positioned(left: -85, top: -85, child: IgnorePointer(child: Container(
-                        width: 260, height: 260,
-                        decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(
-                          colors: [accentOn(context).withValues(alpha: 0.30 * glow), accentOn(context).withValues(alpha: 0)])),
-                      ))),
                     Opacity(
                       opacity: _markFade.value,
                       child: Transform.rotate(
@@ -618,7 +615,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
             ),
           ),
         ]),
-      )),
+      ))),
     );
   }
 }
@@ -770,7 +767,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final titles = [s.t('forgot_title'), s.t('verify_code'), s.t('new_password')];
     return Scaffold(
       appBar: AppBar(title: Text(titles[step])),
-      body: ListView(padding: const EdgeInsets.all(18), children: [
+      body: AuthBackdrop(child: ListView(padding: const EdgeInsets.all(18), children: [
         Text(step == 0 ? s.t('forgot_intro') : step == 1 ? s.t('code_sent') : s.t('forgot_intro'),
             style: TextStyle(fontSize: 13.5, height: 1.6, color: t.hintColor)),
         const SizedBox(height: 18),
@@ -814,7 +811,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           padding: const EdgeInsets.only(top: 14),
           child: Text(err!, style: const TextStyle(color: kPink, fontSize: 13, height: 1.5)),
         ),
-      ]),
+      ])),
     );
   }
 }
