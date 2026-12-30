@@ -1,10 +1,20 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
+// CORS: النطاقات بتاعة دايرا بس. التطبيق الأصلي مش بيبعت Origin فمش محتاج CORS،
+// والمتصفحات مش هتقدر تقرا الرد ولا تعدي الـpreflight من أي نطاق تاني.
+const ALLOWED_ORIGINS = new Set([
+  "https://dayra-link.surge.sh",
+  "https://dayra-admin.surge.sh",
+]);
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-push-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const corsFor = (req: Request) => {
+  const o = req.headers.get("origin") ?? "";
+  return ALLOWED_ORIGINS.has(o) ? { ...CORS, "Access-Control-Allow-Origin": o } : CORS;
 };
 const enc = new TextEncoder();
 
@@ -55,7 +65,11 @@ async function accessToken(sa: any) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "OPTIONS") {
+    const o = req.headers.get("origin") ?? "";
+    if (o && !ALLOWED_ORIGINS.has(o)) return new Response("forbidden", { status: 403, headers: CORS });
+    return new Response("ok", { headers: corsFor(req) });
+  }
   try {
     const secret = Deno.env.get("PUSH_SECRET") ?? "";
     if (!secret || req.headers.get("x-push-secret") !== secret) return json({ error: "forbidden" }, 403);
