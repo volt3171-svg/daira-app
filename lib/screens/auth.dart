@@ -192,7 +192,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
               children: [
                 const DairaMark(size: 74),
                 const SizedBox(height: 22),
-                Text('بعتنالك لينك تأكيد على إيميلك',
+                Text(s.pendingMailFailed ? 'حسابك اتعمل ✅ بس الإيميل مطلعش' : 'بعتنالك لينك تأكيد على إيميلك',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: t.colorScheme.onSurface)),
                 const SizedBox(height: 10),
@@ -201,7 +201,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                     textDirection: TextDirection.ltr,
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: t.hintColor)),
                 const SizedBox(height: 8),
-                Text('افتح اللينك عشان تفعّل حسابك، وبعدها سجّل دخول.',
+                Text(s.pendingMailFailed
+                        ? 'اضغط «ابعت اللينك تاني» تحت، ولو مفيش برضه استنى دقيقة وجرب.'
+                        : 'افتح اللينك عشان تفعّل حسابك، وبعدها سجّل دخول.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12.5, height: 1.6, color: t.hintColor)),
                 const SizedBox(height: 22),

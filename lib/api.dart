@@ -1869,11 +1869,28 @@ class AppState extends ChangeNotifier {
       } else {
         // مستخدم جديد: بنرجع علامة إن التأكيد مطلوب بدل ما نكمل دخول.
         pendingConfirmEmail = _loginEmail(contact);
+        // لو السيرفر قال إن الإيميل مطلعش، الحساب اتعمل برضه — بنعرض «ابعت تاني».
+        pendingMailFailed = d is Map && d['sent'] == false;
         return;
       }
     } on TimeoutException {
       throw ApiError('server_down');
-    } catch (e) { throw await _wrapAsync(e); }
+    } catch (e) {
+      final code = e is ApiError ? e.code : _wrap(e).code;
+      if (code == 'already_confirmed') {
+        // الإيميل متسجل ومتأكد: لو الباسورد اللي كتبه صح بندخّله على طول،
+        // ولو غلط بنقوله إن عنده حساب يسجّل بيه بدل ما يعمل واحد جديد.
+        try {
+          await api.sb.auth.signInWithPassword(email: _loginEmail(contact), password: '${b['password']}');
+          pendingConfirmEmail = null;
+          pendingMailFailed = false;
+        } catch (_) {
+          throw ApiError('already_confirmed');
+        }
+      } else {
+        throw await _wrapAsync(e);
+      }
+    }
     final uid = api.uid;
     if (uid != null) await prefs.setBool('signup_suggestions_$uid', true);
     await _enter();
@@ -1881,6 +1898,9 @@ class AppState extends ChangeNotifier {
 
   /// الإيميل اللي مستني تأكيد (شاشة «بعتنالك لينك»).
   String? pendingConfirmEmail;
+
+  /// الحساب اتعمل بس إيميل التأكيد مطلعش — الشاشة بتقول له يبعت تاني.
+  bool pendingMailFailed = false;
 
   Future<void> logout({bool notify = true}) async {
     await _ch?.unsubscribe();

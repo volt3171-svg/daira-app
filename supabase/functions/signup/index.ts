@@ -110,7 +110,10 @@ Deno.serve(async (req) => {
       text: `أكد إيميلك على دايرة: ${deep}`,
     });
   } catch (e) {
-    return json({ ok: false, error: 'mail_failed', detail: String(e).slice(0, 200) }, 502);
+    // الحساب اتعمل خلاص — فشل إرسال الإيميل مينفعش يرجّع خطأ للتسجيل.
+    // بنقول للتطبيق: الحساب موجود بس الإيميل مطلعش، وهو بيعرض «ابعت تاني».
+    console.error('signup mail failed', String(e).slice(0, 300));
+    return json({ ok: true, sent: false, mail_failed: true, detail: String(e).slice(0, 200) });
   }
   return json({ ok: true, sent: true });
 });
