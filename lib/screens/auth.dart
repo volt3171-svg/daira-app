@@ -7,23 +7,18 @@ import '../widgets.dart';
 import '../moments.dart';
 import '../strings.dart';
 import '../rules_consent.dart';
-import '../google_button.dart';
 import '../google_finish_card.dart';
 
 /// مكان زرار جوجل في شاشة التسجيل.
-enum GoogleSlot { aboveForm, belowRules }
-
 /// شاشة الدخول: الشعار، الاسم، حقلين، زرار مينت، ولينكات تحت.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
     super.key,
-    this.googleSlot = GoogleSlot.belowRules,
     this.debugRegister = false,
     this.debugError,
     this.debugErrCode,
   });
 
-  final GoogleSlot googleSlot;
   /// للاختبارات والرندرات بس: تفتح على فورم التسجيل وانت مسجل خطأ معيّن.
   final bool debugRegister;
   final String? debugError;
@@ -108,16 +103,6 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
     }
     if (mounted) setState(() => busy = false);
   }
-
-  /// السطر اللي بيفصل بين جوجل والإيميل.
-  Widget _orLine(ThemeData t) => Row(children: [
-        Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(T('or_word'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: t.hintColor)),
-        ),
-        Expanded(child: Divider(height: 1, color: t.dividerColor.withValues(alpha: 0.45))),
-      ]);
 
   /// التسجيل بحساب جوجل — نافذة أصلية جوه التطبيق.
   Future<void> _google() async {
@@ -441,38 +426,14 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
                   foregroundColor: dark ? const Color(0xFF141926) : null,
                   side: BorderSide.none,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                      fontFamily: kAppFont,
+                      fontFamilyFallback: ['Tajawal', 'Noto Sans Arabic', 'Noto Sans'],
+                      fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
                 child: busy
                     ? const BlockWait(size: 24, color: Color(0xFF06201B))
                     : Text(T('login_word'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-              ),
-            ),
-
-            const SizedBox(height: 14),
-            _orLine(t),
-            const SizedBox(height: 13),
-
-            SizedBox(
-              height: 50,
-              child: OutlinedButton(
-                onPressed: busy ? null : _google,
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: dark ? Colors.white.withValues(alpha: 0.055) : Colors.white,
-                  side: BorderSide(color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.10)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Image.asset('assets/google_g.png', width: 19, height: 19, filterQuality: FilterQuality.high),
-                  const SizedBox(width: 9),
-                  Flexible(
-                    child: Text(T('google_login'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
-                  ),
-                ]),
               ),
             ),
 
@@ -595,13 +556,6 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           ],
 
           if (!pending) ...[
-          if (register && widget.googleSlot == GoogleSlot.aboveForm) ...[
-            GoogleSignInButton(onPressed: busy ? null : _google),
-            const SizedBox(height: 16),
-            _orLine(t),
-            const SizedBox(height: 20),
-          ],
-
           if (register) ...[
             label(T('invite')),
             TextField(controller: invite, textCapitalization: TextCapitalization.characters, textDirection: TextDirection.ltr, decoration: dec(T('enter_invite_code'))),
@@ -636,13 +590,6 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
             padding: const EdgeInsets.only(top: 16, bottom: 14),
             child: RulesConsentCard(value: agreed, onChanged: (v) => setState(() => agreed = v)),
           ),
-
-          if (register && widget.googleSlot == GoogleSlot.belowRules) ...[
-            const SizedBox(height: 12),
-            GoogleSignInButton(onPressed: busy ? null : _google),
-            const SizedBox(height: 16),
-            _orLine(t),
-          ],
 
           const SizedBox(height: 22),
           SizedBox(height: 56, child: FilledButton(
