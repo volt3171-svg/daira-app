@@ -50,16 +50,43 @@ function htmlMail(code: string): string {
 </td></tr></table></body></html>`;
 }
 
-const code6 = () => String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+// الكود من مولّد أرقام عشوائية آمن (crypto)، مش Math.random اللي ممكن يتوقّع.
+function code6(): string {
+  const b = new Uint32Array(1);
+  crypto.getRandomValues(b);
+  return String(b[0] % 1000000).padStart(6, '0');
+}
 
-/// المستخدم من الإيميل أو الموبايل
+/// كل مستخدمي الدالة (بصفحات) — listUsers افتراضيًا بترجّع أول ٥٠ بس.
+async function allUsers(limitPages = 20): Promise<any[]> {
+  const out: any[] = [];
+  for (let page = 1; page <= limitPages; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) break;
+    const users = data?.users ?? [];
+    out.push(...users);
+    if (users.length < 1000) break;
+  }
+  return out;
+}
+
+/// المستخدم من الإيميل أو الموبايل — من غير دمج نص المستخدم في فلتر PostgREST
+/// (الدمج كان بيسمح بحقن فلتر يرجّع حساب تاني).
 async function findUser(identifier: string) {
   const id = identifier.trim();
-  const { data } = await admin.from('profiles').select('id,email,phone').or(`email.ilike.${id},phone.eq.${id}`).limit(1);
-  const row = (data ?? [])[0];
-  if (row) return { id: row.id as string, email: (row.email ?? '') as string };
-  const { data: list } = await admin.auth.admin.listUsers();
-  const u = (list?.users ?? []).find((x) => (x.email ?? '').toLowerCase() === id.toLowerCase() || x.phone === id);
+  if (!id) return null;
+  const isEmail = id.includes('@');
+  if (isEmail) {
+    const { data } = await admin.from('profiles').select('id,email,phone').eq('email', id.toLowerCase()).limit(1);
+    const row = (data ?? [])[0];
+    if (row) return { id: row.id as string, email: (row.email ?? '') as string };
+  } else {
+    const { data } = await admin.from('profiles').select('id,email,phone').eq('phone', id).limit(1);
+    const row = (data ?? [])[0];
+    if (row) return { id: row.id as string, email: (row.email ?? '') as string };
+  }
+  const users = await allUsers();
+  const u = users.find((x) => (x.email ?? '').toLowerCase() === id.toLowerCase() || x.phone === id);
   return u ? { id: u.id, email: u.email ?? '' } : null;
 }
 
@@ -90,7 +117,11 @@ Deno.serve(async (req) => {
         attachments: [{ filename: 'daira.png', content: LOGO_B64, encoding: 'base64', cid: 'dairalogo' }],
       });
       await logSend('password_reset', u.email, true, String((info as any)?.response ?? 'sent'));
-    } catch (e) { await logSend('password_reset', u.email, false, String(e)); return json({ ok: false, reason: 'send_failed', detail: String(e) }, 500); }
+    } catch (e) {
+      await logSend('password_reset', u.email, false, String(e));
+      // التفاصيل الداخلية بتتسجل عندنا بس، مش بترجع للعميل
+      return json({ ok: false, reason: 'send_failed' }, 500);
+    }
     return json({ ok: true, sent: true });
   }
 
@@ -104,7 +135,9 @@ Deno.serve(async (req) => {
     if (!row) return json({ ok: false, reason: 'expired' });
     if (row.attempts >= 5) return json({ ok: false, reason: 'too_many_attempts' });
     if (row.code_hash !== h) {
-      await admin.from('password_resets').update({ attempts: row.attempts + 1 }).eq('id', row.id);
+      // الزيادة مشروطة بـ< ٥ عشان الطلبات المتوازية متعديش الحد
+      await admin.from('password_resets').update({ attempts: row.attempts + 1 })
+        .eq('id', row.id).lt('attempts', 5);
       return json({ ok: false, reason: 'bad_code' });
     }
     const token = crypto.randomUUID() + crypto.randomUUID();

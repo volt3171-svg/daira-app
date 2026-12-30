@@ -541,15 +541,28 @@ function gradeLabel(g: number): string {
   const legacyImage = typeof body?.image === "string" ? body.image : "";
   const legacyPdf = typeof body?.pdf === "string" ? body.pdf : "";
   const atts: { kind: string; name: string; data: string }[] = [];
+  // حدود صارمة للمرفقات: ٤ ميجا للصورة الواحدة و٦ ميجا للمجموع، وصور بس (jpeg/png/webp).
+  // من غيرها أي حد يقدر يبعت body ضخم يستهلك الذاكرة أو يمرر أي نوع ملف كإنه صورة.
+  const MAX_ONE = 4 * 1024 * 1024;
+  const MAX_ALL = 6 * 1024 * 1024;
+  const okImage = (u: string) => /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(u);
+  let totalBytes = 0;
+  const pushAtt = (kind: string, name: string, data: string) => {
+    if (!data || data.length > MAX_ONE) return;
+    if (kind === "image" && !okImage(data)) return;
+    totalBytes += data.length;
+    if (totalBytes > MAX_ALL) return;
+    atts.push({ kind, name, data });
+  };
   if (Array.isArray(body?.attachments)) {
     for (const a of (body.attachments as any[]).slice(0, 4)) {
       const data = typeof a?.data === "string" ? a.data : "";
       if (!data) continue;
-      atts.push({ kind: a?.kind === "pdf" ? "pdf" : "image", name: typeof a?.name === "string" ? a.name : "", data });
+      pushAtt(a?.kind === "pdf" ? "pdf" : "image", typeof a?.name === "string" ? a.name : "", data);
     }
   }
-  if (legacyImage) atts.push({ kind: "image", name: "", data: legacyImage });
-  if (legacyPdf) atts.push({ kind: "pdf", name: "", data: legacyPdf });
+  if (legacyImage) pushAtt("image", "", legacyImage);
+  if (legacyPdf) pushAtt("pdf", "", legacyPdf);
   const imageDatas = atts.filter((a) => a.kind === "image").map((a) => a.data);
   const pdfDatas = atts.filter((a) => a.kind === "pdf");
   const imageData = imageDatas[0] ?? "";

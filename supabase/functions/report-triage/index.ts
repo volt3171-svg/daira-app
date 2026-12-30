@@ -145,6 +145,13 @@ async function callVision(p: any, user: string, dataUrl: string): Promise<{ txt:
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // الحماية: الدالة دي بتستخدم service_role وبتنفّذ إجراءات، فمينفعش أي حد ينده عليها.
+  // السر بيتقري من الـvault على السيرفر (مش في الكود ولا في الطلب)، والقارئ الوحيد
+  // اللي عنده صلاحية قراءته هو service_role (تريجر البلاغات والـcron).
+  const authDb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: sec } = await authDb.rpc("triage_secret");
+  const given = req.headers.get("x-triage-secret") ?? "";
+  if (typeof sec !== "string" || !sec || given !== sec) return json({ error: "unauthorized" }, 401);
   let reportId: number | null = null;
   try {
     const body = await req.json();
@@ -152,7 +159,7 @@ Deno.serve(async (req) => {
   } catch { /* ignore */ }
   if (!reportId) return json({ error: "report_id required" }, 400);
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const db = authDb;
 
   const { data: rep, error } = await db.from("reports")
     .select("id,reporter_id,target_type,target_id,reason,snapshot,status,created_at").eq("id", reportId).maybeSingle();

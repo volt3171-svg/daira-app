@@ -5,8 +5,13 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // الحماية: الدالة بتمسح ملفات، فمينفعش أي حد ينده عليها. السر من الـvault،
+  // واللي بيبعته هو الـcron بس (public.triage_secret()).
+  const { data: sec } = await db.rpc("triage_secret");
+  const given = req.headers.get("x-triage-secret") ?? "";
+  if (typeof sec !== "string" || !sec || given !== sec) return json({ error: "unauthorized" }, 401);
   const cutoff = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
 
   // ١) رسايل محادثات الدعم (الحذف جوه دالة security definer، لأن RLS بيمنع الحذف المباشر)

@@ -986,8 +986,15 @@ class Api {
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  /// امتدادات مسموحة لإثبات الدفع، وحد أقصى للحجم — قبل كده كان أي ملف بأي
+  /// امتداد بيترفع من غير أي حد.
+  static const _proofExts = {'jpg', 'jpeg', 'png', 'webp', 'pdf'};
+
   Future<String> uploadProof(XFile f) async {
-    final ext = f.path.split('.').last;
+    final ext = f.path.split('.').last.toLowerCase();
+    if (!_proofExts.contains(ext)) throw ApiError('bad_file');
+    final size = await f.length();
+    if (size > 8 * 1024 * 1024) throw ApiError('file_too_big');
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await sb.storage.from('proofs').upload(path, File(f.path));
     return path;
