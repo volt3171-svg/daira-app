@@ -12,6 +12,13 @@ const cors = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+// كل إرسال بيتسجل: عشان نقدر نثبت إن الرسالة خرجت ولا لأ ولأي عنوان.
+const logSend = async (admin: any, kind: string, to: string, ok: boolean, detail: string) => {
+  try {
+    await admin.from('email_send_log').insert({ kind, to_addr: to, ok, detail: String(detail).slice(0, 600) });
+  } catch { /* التسجيل عمره ما يوقف التسجيل */ }
+};
+
 const APP_LINK = 'com.daira.app://confirm';
 
 
@@ -102,17 +109,20 @@ Deno.serve(async (req) => {
   const displayName = name || String((existing?.user_metadata as any)?.name ?? '').trim() || 'بيك';
   const html = mailHtml(displayName, deep);
   try {
-    await tx.sendMail({
+    const info = await tx.sendMail({
       from: `دايرة <${from}>`,
       to: email,
       subject: 'تأكيد إيميلك على دايرة',
       html,
       text: `أكد إيميلك على دايرة: ${deep}`,
     });
+    await logSend(admin, 'signup_confirm', email, true,
+      `${String((info as any)?.response ?? 'accepted')} | id=${String((info as any)?.messageId ?? '')} | from=${from}`);
   } catch (e) {
     // الحساب اتعمل خلاص — فشل إرسال الإيميل مينفعش يرجّع خطأ للتسجيل.
     // بنقول للتطبيق: الحساب موجود بس الإيميل مطلعش، وهو بيعرض «ابعت تاني».
     console.error('signup mail failed', String(e).slice(0, 300));
+    await logSend(admin, 'signup_confirm', email, false, String(e));
     return json({ ok: true, sent: false, mail_failed: true, detail: String(e).slice(0, 200) });
   }
   return json({ ok: true, sent: true });

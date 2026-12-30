@@ -1,3 +1,4 @@
+import '../mark_indicator.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'dart:async';
@@ -221,6 +222,9 @@ class AiScreen extends StatefulWidget {
   final Map<String, dynamic>? previewStatus;
   final String? previewPersona;
   final List<Map<String, dynamic>>? previewPending;
+
+  /// للمعاينة والاختبار بس: يبدأ الشاشة وهي مستنية الرد (مؤشر التفكير ظاهر).
+  final bool previewBusy;
   const AiScreen({
     super.key,
     this.conversationId,
@@ -228,6 +232,7 @@ class AiScreen extends StatefulWidget {
     this.previewStatus,
     this.previewPersona,
     this.previewPending,
+    this.previewBusy = false,
   });
   @override
   State<AiScreen> createState() => _AiScreenState();
@@ -271,6 +276,7 @@ class _AiScreenState extends State<AiScreen> {
       personaLabel = widget.previewPersona;
       if (widget.previewPending != null)
         _pending.addAll(widget.previewPending!);
+      busy = widget.previewBusy;
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -963,25 +969,12 @@ class _AiScreenState extends State<AiScreen> {
                       ),
                     ),
             ),
+            // مؤشر التفكير: النجمة اللي بتلف والنص اللمعة (كود عبدالرحمن).
+            // بيتشال من الشجرة أول ما busy يبقى false، وdispose بيقفل المؤقتات.
             if (busy)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    _TypingDots(color: Theme.of(context).hintColor),
-                    const SizedBox(width: 10),
-                    Text(
-                      s.t('ai_thinking'),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Theme.of(context).hintColor,
-                      ),
-                    ),
-                  ],
-                ),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: MarkIndicator(),
               ),
             SafeArea(
               top: false,
