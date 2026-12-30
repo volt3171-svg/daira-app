@@ -688,17 +688,27 @@ class _MarkPainter extends CustomPainter {
 /// كل الخطوات على دالة password-reset، ومفيش أي كلمة سر بتتخزن هنا.
 class ForgotPasswordScreen extends StatefulWidget {
   final String initial;
-  const ForgotPasswordScreen({super.key, this.initial = ''});
+  /// خطوة البداية: 0 طلب الكود، 1 كتابة الكود، 2 كلمة السر الجديدة.
+  /// بتتحدد من 0 في التطبيق، وبتتستخدم في اختبارات الرندر بس.
+  final int initialStep;
+  /// كود مبدئي في الخانات (فاضي في التطبيق، وبستخدمه في اختبارات الرندر).
+  final String initialCode;
+  const ForgotPasswordScreen({
+    super.key,
+    this.initial = '',
+    this.initialStep = 0,
+    this.initialCode = '',
+  });
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final id = TextEditingController(text: widget.initial);
-  final code = TextEditingController();
+  late final code = TextEditingController(text: widget.initialCode);
   final pw = TextEditingController();
   final pw2 = TextEditingController();
-  int step = 0;
+  late int step = widget.initialStep;
   bool busy = false;
   String? err;
   String? token;
@@ -744,7 +754,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _verify() async {
     final s = context.read<AppState>();
-    if (code.text.trim().length < 4) return;
+    if (code.text.trim().length != 6) return;
     setState(() { busy = true; err = null; codeErr = false; });
     final r = await s.api.pwReset('verify', {'identifier': id.text.trim(), 'code': code.text.trim()});
     if (!mounted) return;
@@ -806,13 +816,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           CodeBoxes(
             controller: code,
             error: codeErr,
+            length: 6,
             onFilled: busy ? null : _verify,
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: busy ? null : _verify,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-            child: busy ? const BlockWait(size: 20) : Text(s.t('verify_code')),
+          AnimatedBuilder(
+            animation: code,
+            builder: (_, __) => FilledButton(
+              onPressed: (busy || code.text.trim().length != 6) ? null : _verify,
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              child: busy ? const BlockWait(size: 20) : Text(s.t('verify_code')),
+            ),
           ),
         ],
         if (step == 2) ...[

@@ -429,7 +429,7 @@ class CodeBoxes extends StatefulWidget {
     required this.controller,
     this.error = false,
     this.ok = false,
-    this.length = 4,
+    this.length = 6,
     this.onFilled,
   });
   @override
@@ -437,7 +437,7 @@ class CodeBoxes extends StatefulWidget {
 }
 
 class _CodeBoxesState extends State<CodeBoxes>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
@@ -461,6 +461,10 @@ class _CodeBoxesState extends State<CodeBoxes>
       _ctrls.add(TextEditingController());
     }
     _syncFromParent();
+    // التركيز يبدأ على أول خانة على طول
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _nodes.isNotEmpty) _nodes.first.requestFocus();
+    });
   }
 
   void _syncFromParent() {
@@ -515,12 +519,13 @@ class _CodeBoxesState extends State<CodeBoxes>
         final dx = c.value == 0 ? 0.0 : kf(k, const [0, -9, 8, -6, 4, 0]);
         return Transform.translate(
           offset: Offset(dx, 0),
+          // الخانات بتتقسم على العرض المتاح، فالستة بيدخلوا على أي مقاس شاشة
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var i = 0; i < widget.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
-                _box(i, t, raised, line, accent, soft),
+                Expanded(child: _box(i, t, raised, line, accent, soft)),
               ],
             ],
           ),
@@ -551,7 +556,6 @@ class _CodeBoxesState extends State<CodeBoxes>
     return Transform.scale(
       scale: popScale,
       child: Container(
-        width: 42,
         height: 50,
         decoration: BoxDecoration(
           color: fill,
@@ -596,17 +600,25 @@ class _CodeBoxesState extends State<CodeBoxes>
               disabledBorder: InputBorder.none,
             ),
             onChanged: (v) {
+              final digits = v.replaceAll(RegExp(r'\D'), '');
               setState(() {
-                if (v.length > 1) {
-                  final digits = v.replaceAll(RegExp(r'\D'), '');
-                  for (var j = 0;
-                      j < digits.length && i + j < widget.length;
-                      j++) {
-                    _ctrls[i + j].text = digits[j];
+                if (digits.length > 1) {
+                  // لصق: لو الكود كامل بيتوزع من أول خانة، ولو جزء بيتوزع من الخانة الحالية
+                  final start = digits.length >= widget.length ? 0 : i;
+                  for (var j = 0; j < widget.length; j++) {
+                    _ctrls[j].text = '';
                   }
-                  final next = math.min(widget.length - 1, i + digits.length);
+                  for (var j = 0;
+                      j < digits.length && start + j < widget.length;
+                      j++) {
+                    _ctrls[start + j].text = digits[j];
+                  }
+                  final next = math.min(widget.length - 1, start + digits.length);
                   _nodes[next].requestFocus();
-                } else if (v.isNotEmpty && i < widget.length - 1) {
+                } else if (digits.isEmpty) {
+                  // مسح: التركيز يرجع للخانة اللي قبلها
+                  if (i > 0) _nodes[i - 1].requestFocus();
+                } else if (i < widget.length - 1) {
                   _nodes[i + 1].requestFocus();
                 }
               });
