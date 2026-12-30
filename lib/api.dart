@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'secure_session.dart';
 import 'strings.dart';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
@@ -1575,7 +1576,15 @@ class AppState extends ChangeNotifier {
       gLang = lang;
       themeMode = prefs.getString('theme') ?? 'dark';
       if (kConfigured) {
-        await Supabase.initialize(url: kSupabaseUrl, anonKey: kSupabaseKey);
+        await Supabase.initialize(
+          url: kSupabaseUrl,
+          anonKey: kSupabaseKey,
+          authOptions: FlutterAuthClientOptions(
+            localStorage: SecureSessionStorage(
+              persistSessionKey: supabaseSessionKey(kSupabaseUrl),
+            ),
+          ),
+        );
       }
       // الشكل محفوظ لكل حساب. لازم نقراه بعد تهيئة Supabase، لأن api.uid بيروح
       // على Supabase.instance.client وده بيرمي قبل التهيئة (وده كان بيعلّق شاشة البداية).

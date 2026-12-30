@@ -20,6 +20,8 @@ dependencies:
   supabase_flutter: 2.18.3
   provider: ^6.1.5+1
   shared_preferences: ^2.5.6
+  # جلسة الدخول في مخزن مشفّر (Keystore/Keychain) بدل SharedPreferences العادي.
+  flutter_secure_storage: ^11.2.0
   image_picker: ^1.2.4
   intl: ^0.20.3
   timezone: ^0.11.2
