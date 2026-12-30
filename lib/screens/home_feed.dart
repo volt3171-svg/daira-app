@@ -209,6 +209,66 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 12),
 
+        // كارت «تحدي الأسبوع»: لو فيه تحدي شغال بيبان التقدم، ولو مفيش
+        // بيفتح صفحة التحديات عشان يبدأ واحد مع أصحابه.
+        InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => _go(const ChallengesScreen()),
+          child: GlassCard(
+            padding: const EdgeInsets.all(14),
+            child: chal == null
+                ? Row(children: [
+                    Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(
+                        color: kPink.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(Icons.emoji_events_rounded, size: 21, color: kPink),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(T('week_challenge'),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(T('week_challenge_hint'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: t.hintColor, fontWeight: FontWeight.w400)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_left_rounded, size: 20, color: t.hintColor),
+                  ])
+                : Builder(builder: (c) {
+                    final target = (chal['target_minutes'] as num).toInt();
+                    final mine = (chal['my_minutes'] as num?)?.toInt() ?? 0;
+                    final pts = (chal['reward_points'] as num?)?.toInt() ?? (chal['points'] as num?)?.toInt();
+                    final title = '${chal['title'] ?? T('study_challenge_title')}';
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 11),
+                      Row(children: [
+                        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
+                          value: (mine / target).clamp(0.0, 1.0), minHeight: 8,
+                          backgroundColor: t.dividerColor.withValues(alpha: .5),
+                          valueColor: AlwaysStoppedAnimation(accentOn(context))))),
+                        if (pts != null && pts > 0) ...[
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(color: kPink.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
+                            child: Text(TP('plus_pts', {'n': arNum(pts)}), style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w800, color: kPink)),
+                          ),
+                        ],
+                      ]),
+                      const SizedBox(height: 7),
+                      Text(TP('x_of_y_hours', {'a': arNum(mine ~/ 60), 'b': arNum(target ~/ 60)}),
+                          style: TextStyle(fontSize: 11, color: t.hintColor, fontWeight: FontWeight.w500)),
+                    ]);
+                  }),
+          ),
+        ),
+
         // يومك النهاردة
         GlassCard(
           padding: const EdgeInsets.fromLTRB(14, 13, 14, 4),
@@ -224,47 +284,6 @@ class _HomeTabState extends State<HomeTab> {
           ]),
         ),
 
-        // تحدي الأسبوع (بيظهر بس لو فيه تحدي حقيقي شغال)
-        if (chal != null) ...[
-          const SizedBox(height: 12),
-          Builder(builder: (c) {
-            final target = (chal['target_minutes'] as num).toInt();
-            final mine = (chal['my_minutes'] as num?)?.toInt() ?? 0;
-            final pts = (chal['reward_points'] as num?)?.toInt() ?? (chal['points'] as num?)?.toInt();
-            final title = '${chal['title'] ?? T('study_challenge_title')}';
-            return InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: () => _go(const ChallengesScreen()),
-              child: GlassCard(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // العنوان لوحده في سطره، والشارة ليها مكان محجوز جنب شريط
-                  // التقدم، فمستحيل تغطي على العنوان مهما كان طويل.
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 11),
-                  Row(children: [
-                    Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
-                      value: (mine / target).clamp(0.0, 1.0), minHeight: 8,
-                      backgroundColor: t.dividerColor.withValues(alpha: .5),
-                      valueColor: AlwaysStoppedAnimation(accentOn(context))))),
-                    if (pts != null && pts > 0) ...[
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: kPink.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-                        child: Text(TP('plus_pts', {'n': arNum(pts)}), style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w800, color: kPink)),
-                      ),
-                    ],
-                  ]),
-                  const SizedBox(height: 7),
-                  Text(TP('x_of_y_hours', {'a': arNum(mine ~/ 60), 'b': arNum(target ~/ 60)}),
-                      style: TextStyle(fontSize: 11, color: t.hintColor, fontWeight: FontWeight.w500)),
-                ]),
-              ),
-            );
-          }),
-        ],
       ])))),
     );
   }
