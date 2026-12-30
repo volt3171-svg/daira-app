@@ -14,6 +14,31 @@ const json = (b: unknown, s = 200) =>
 
 const APP_LINK = 'com.daira.app://confirm';
 
+
+/// رسالة تأكيد الإيميل بشكل دايرا: خلفية غامقة، لوجو، كارت، وزرار دهبي.
+/// الستايل inline كله لأن عملاء البريد بيعملوا فلترة لـ<style>.
+const LOGO = 'https://nwcbwtfwxbiyyqmkcwtk.supabase.co/storage/v1/object/public/brand/logo.png';
+function mailHtml(name: string, link: string): string {
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const btn = "display:inline-block;background:#E0A63C;color:#131722;text-decoration:none;" +
+    "font-weight:bold;font-size:16px;padding:14px 38px;border-radius:14px;";
+  const p = "margin:0 0 12px;font-size:15px;line-height:2;color:#cfcabd;";
+  const small = "margin:14px 0 0;font-size:12px;line-height:1.9;color:#7e8290;word-break:break-all;";
+  return `<div dir="rtl" style="margin:0;padding:34px 14px 30px;background:#0d1017;font-family:Tahoma,Arial,sans-serif;text-align:center">
+  <img src="${LOGO}" width="72" height="72" alt="دايرة" style="display:block;margin:0 auto 14px;border-radius:20px;width:72px;height:72px">
+  <div style="font-size:25px;font-weight:bold;color:#F5EFE2;letter-spacing:-0.5px">دايرة</div>
+  <div style="font-size:12px;color:#8c8f98;margin:6px 0 24px">مساحتك للمذاكرة وأصحابك</div>
+  <div style="background:#151a24;border:1px solid #232936;border-radius:22px;padding:26px 20px 22px;text-align:right">
+    <div style="font-size:19px;font-weight:bold;color:#F5EFE2;margin:0 0 14px">تأكيد إيميلك</div>
+    <p style="${p}">أهلًا ${esc(name)}،</p>
+    <p style="${p}">اضغط على الزرار ده عشان تأكّد إيميلك وتفعّل حسابك على دايرة:</p>
+    <div style="text-align:center;margin:6px 0 20px"><a href="${esc(link)}" style="${btn}">تأكيد الإيميل</a></div>
+    <p style="${small}">لو الزرار مش شغال، انسخ اللينك ده في المتصفح:<br>${esc(link)}</p>
+    <p style="${small}">لو مش إنت اللي سجّلت، تجاهل الرسالة.</p>
+  </div>
+</div>`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   let body: Record<string, unknown> = {};
@@ -75,13 +100,7 @@ Deno.serve(async (req) => {
   const tx = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
   // في «ابعت تاني» الاسم مش بييجي في الطلب، فبناخده من بيانات المستخدم.
   const displayName = name || String((existing?.user_metadata as any)?.name ?? '').trim() || 'بيك';
-  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.9">
-  <p>أهلًا ${displayName}،</p>
-  <p>اضغط على الزرار ده عشان تأكّد إيميلك وتفعّل حسابك على دايرة:</p>
-  <p><a href="${deep}" style="display:inline-block;background:#E0A63C;color:#14171F;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:bold">تأكيد الإيميل</a></p>
-  <p style="color:#666;font-size:13px">لو الزرار مش شغال، انسخ اللينك ده في المتصفح:<br>${deep}</p>
-  <p style="color:#666;font-size:13px">لو مش إنت اللي سجلت، تجاهل الرسالة.</p>
-  </div>`;
+  const html = mailHtml(displayName, deep);
   try {
     await tx.sendMail({
       from: `دايرة <${from}>`,
