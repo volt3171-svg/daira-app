@@ -11,11 +11,6 @@ import 'daira_now.dart';
 import 'ai.dart';
 import 'challenges.dart';
 import 'events.dart';
-import 'need.dart';
-import 'groups.dart';
-import 'store.dart';
-import 'people.dart';
-import 'profile.dart';
 import 'study_tab.dart';
 import 'news.dart';
 import '../strings.dart';
@@ -214,12 +209,6 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 12),
 
-        // كارت «ناقصنا لعب» (صفحة الأماكن والملاعب اتشالت). جوه Row لأن الكارت نفسه Expanded.
-        Row(children: [
-          _HomeWideCard(Icons.person_add_alt_1_rounded, T('missing_players'), () => _go(const NeedListScreen())),
-        ]),
-        const SizedBox(height: 12),
-
         // يومك النهاردة
         GlassCard(
           padding: const EdgeInsets.fromLTRB(14, 13, 14, 4),
@@ -359,31 +348,3 @@ class HomeSearchBar extends StatelessWidget {
 }
 
 /// دايرا من الخمس اللي تحت البحث: أيقونة في دايرا والاسم تحتها.
-class _HomeWideCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _HomeWideCard(this.icon, this.label, this.onTap);
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: GlassCard(
-          radius: 18,
-          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 12),
-          child: Row(children: [
-            Container(width: 38, height: 38,
-                decoration: BoxDecoration(color: accentOn(context).withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 19, color: accentOn(context))),
-            const SizedBox(width: 10),
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800))),
-          ]),
-        ),
-      ),
-    );
-  }
-}
