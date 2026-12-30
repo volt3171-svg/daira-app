@@ -51,6 +51,27 @@ const _known = {
   'bad_email', 'email_taken', 'weak_password', 'too_many_requests',
 };
 
+/// بيفرّق بين «مفيش نت عندك» و«السيرفر مش بيرد»: لو الاسم مش بيتحلّ يبقى النت،
+/// ولو بيتحلّ والسيرفر ما ردّش يبقى السيرفر.
+Future<ApiError> _wrapAsync(Object e) async {
+  final err = _wrap(e);
+  if (err.code != 'network') return err;
+  try {
+    final list = await InternetAddress.lookup('nwcbwtfwxbiyyqmkcwtk.supabase.co')
+        .timeout(const Duration(seconds: 5));
+    if (list.isEmpty) return ApiError('no_internet');
+  } on SocketException {
+    return ApiError('no_internet');
+  } catch (_) {
+    return ApiError('no_internet');
+  }
+  return ApiError('server_down');
+}
+
+/// للاختبارات: نفس تحويل الأخطاء اللي التطبيق بيستخدمه.
+@visibleForTesting
+ApiError wrapError(Object e) => _wrap(e);
+
 ApiError _wrap(Object e) {
   if (e is ApiError) return e;
   if (e is PostgrestException) {
@@ -76,6 +97,35 @@ ApiError _wrap(Object e) {
     return ApiError('error');
   }
   if (e is StorageException) return ApiError('error');
+  if (e is FunctionException) {
+    // دوال السيرفر بترجّع سبب الخطأ في details (ماب أو نص JSON).
+    // قبل كده كان أي خطأ من دالة بيطلع «مفيش اتصال بالسيرفر» وده كان مضلل.
+    var code = '';
+    final d = e.details;
+    if (d is Map) {
+      code = '${d['error'] ?? d['reason'] ?? d['message'] ?? ''}'.trim();
+    } else if (d is String && d.trim().isNotEmpty) {
+      try {
+        final j = jsonDecode(d);
+        if (j is Map) code = '${j['error'] ?? j['reason'] ?? j['message'] ?? ''}'.trim();
+      } catch (_) {}
+    }
+    if (code.isNotEmpty) {
+      final low = code.toLowerCase();
+      if (low == 'already_confirmed') return ApiError('already_confirmed');
+      if (low.contains('not confirmed') || low.contains('not_confirmed')) return ApiError('email_not_confirmed');
+      if (low.contains('already registered') || low.contains('already been registered')) return ApiError('already_registered');
+      if (low.contains('rate') || low.contains('too many')) return ApiError('too_many_requests');
+      if (low.contains('password')) return ApiError('weak_password');
+      if (RegExp(r'^[a-z][a-z0-9_]{2,40}$').hasMatch(low)) return ApiError(low);
+      return ApiError('error');
+    }
+    if (e.status == 0) return ApiError('network');
+    if (e.status == 429) return ApiError('too_many_requests');
+    if (e.status == 401 || e.status == 403) return ApiError('forbidden');
+    if (e.status >= 500) return ApiError('server_down');
+    return ApiError('server_error');
+  }
   return ApiError('network');
 }
 
@@ -94,7 +144,7 @@ class Api {
   final Map<String, (String, DateTime)> _urls = {};
 
   Future<T> _run<T>(Future<T> Function() f) async {
-    try { return await f(); } catch (e) { throw _wrap(e); }
+    try { return await f(); } catch (e) { throw await _wrapAsync(e); }
   }
 
   Future<dynamic> rpc(String fn, [Map<String, dynamic>? p]) => _run(() => sb.rpc(fn, params: p));
@@ -372,12 +422,18 @@ class Api {
       final d = res.data;
       if (d is Map) return Map<String, dynamic>.from(d);
       return {'ok': false, 'reason': 'error'};
+    } on TimeoutException {
+      return {'ok': false, 'reason': 'server_down'};
     } catch (e) {
       try {
         final d = (e as dynamic).details;
-        if (d is Map) return Map<String, dynamic>.from(d);
+        if (d is Map) {
+          final m = Map<String, dynamic>.from(d);
+          if (m['ok'] != true) return m;
+        }
       } catch (_) {}
-      return {'ok': false, 'reason': 'network'};
+      final err = await _wrapAsync(e);
+      return {'ok': false, 'reason': err.code};
     }
   }
 
@@ -400,16 +456,23 @@ class Api {
   /// exception too.
   Future<Map<String, dynamic>> pwReset(String action, Map<String, dynamic> body) async {
     try {
-      final res = await sb.functions.invoke('password-reset', body: {'action': action, ...body});
+      final res = await sb.functions.invoke('password-reset', body: {'action': action, ...body})
+          .timeout(const Duration(seconds: 25));
       final d = res.data;
       if (d is Map) return Map<String, dynamic>.from(d);
       return {'ok': false, 'reason': 'error'};
+    } on TimeoutException {
+      return {'ok': false, 'reason': 'server_down'};
     } catch (e) {
       try {
         final d = (e as dynamic).details;
-        if (d is Map) return Map<String, dynamic>.from(d);
+        if (d is Map) {
+          final m = Map<String, dynamic>.from(d);
+          if (m['ok'] != true) return m;
+        }
       } catch (_) {}
-      return {'ok': false, 'reason': 'network'};
+      final err = await _wrapAsync(e);
+      return {'ok': false, 'reason': err.code};
     }
   }
 
@@ -1793,7 +1856,7 @@ class AppState extends ChangeNotifier {
         'password': b['password'],
         'name': b['name'],
         'invite': invite,
-      });
+      }).timeout(const Duration(seconds: 25));
       final d = res.data;
       final ok = d is Map && d['ok'] == true;
       if (!ok) {
@@ -1808,7 +1871,9 @@ class AppState extends ChangeNotifier {
         pendingConfirmEmail = _loginEmail(contact);
         return;
       }
-    } catch (e) { throw _wrap(e); }
+    } on TimeoutException {
+      throw ApiError('server_down');
+    } catch (e) { throw await _wrapAsync(e); }
     final uid = api.uid;
     if (uid != null) await prefs.setBool('signup_suggestions_$uid', true);
     await _enter();

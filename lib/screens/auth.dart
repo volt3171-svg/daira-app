@@ -15,15 +15,25 @@ enum GoogleSlot { aboveForm, belowRules }
 
 /// شاشة الدخول: الشعار، الاسم، حقلين، زرار مينت، ولينكات تحت.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, this.googleSlot = GoogleSlot.belowRules});
+  const AuthScreen({
+    super.key,
+    this.googleSlot = GoogleSlot.belowRules,
+    this.debugRegister = false,
+    this.debugError,
+    this.debugErrCode,
+  });
 
   final GoogleSlot googleSlot;
+  /// للاختبارات والرندرات بس: تفتح على فورم التسجيل وانت مسجل خطأ معيّن.
+  final bool debugRegister;
+  final String? debugError;
+  final String? debugErrCode;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
 class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
-  bool register = false, busy = false;
+  late bool register = widget.debugRegister, busy = false;
 
   /// دخول الشاشة: الشعار بيلف ويكبر مع نبضة نعناع وراه، وبعده الفورم كله
   /// بينزل مع بعضه من فوق مع ارتداد بسيط. حركة واحدة على ١٥٠٠ مللي.
@@ -35,7 +45,9 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
   late final Animation<double> _formPop = CurvedAnimation(parent: _c, curve: const Interval(0.30, 1.0, curve: Curves.easeOutBack));
   final id = TextEditingController(), pw = TextEditingController(), name = TextEditingController(),
       invite = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
-  String? error;
+  late String? error = widget.debugError;
+  /// كود الخطأ الأخير (عشان نعرف نعرض «جرّب تاني» في مشاكل النت/السيرفر بس).
+  late String? errCode = widget.debugErrCode;
   bool agreed = false;
   String? sentTo;
 
@@ -51,7 +63,7 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
 
   Future<void> submit() async {
     final s = context.read<AppState>();
-    setState(() { busy = true; error = null; });
+    setState(() { busy = true; error = null; errCode = null; });
     try {
       if (!register) {
         await s.login(id.text.trim(), pw.text);
@@ -87,9 +99,12 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
         }
         return;
       }
-      setState(() => error = code == 'invalid_invite' ? s.t('invite_bad')
-          : code == 'email_required' ? T('email_needed')
-          : s.err(e));
+      setState(() {
+        errCode = code;
+        error = code == 'invalid_invite' ? s.t('invite_bad')
+            : code == 'email_required' ? T('email_needed')
+            : s.err(e);
+      });
     }
     if (mounted) setState(() => busy = false);
   }
@@ -610,7 +625,12 @@ class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateM
           PasswordField(controller: pw, decoration: dec('••••••••')),
 
           if (error != null) Padding(padding: const EdgeInsets.only(top: 14),
-            child: Text(error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5, height: 1.5))),
+            child: Column(children: [
+              Text(error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5, height: 1.5)),
+              if (errCode == 'network' || errCode == 'no_internet' || errCode == 'server_down' || errCode == 'server_error')
+                TextButton(onPressed: busy ? null : submit,
+                    child: Text(T('try_again'), style: TextStyle(fontSize: 12.5, color: accentOn(context), fontWeight: FontWeight.w700))),
+            ])),
 
           if (register) Padding(
             padding: const EdgeInsets.only(top: 16, bottom: 14),
@@ -736,6 +756,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       'bad_token' => s.t('bad_token'),
       'weak_password' => s.t('weak_password'),
       'network' => s.t('network'),
+      'no_internet' => s.t('no_internet'),
+      'server_down' => s.t('server_down'),
+      'server_error' => s.t('server_error'),
       _ => s.t('error'),
     };
   }
