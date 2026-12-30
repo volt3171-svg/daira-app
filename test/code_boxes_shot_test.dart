@@ -74,6 +74,15 @@ void main() {
     await shoot(t, 'code_6_filled');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('كود الاستعادة على شاشة ضيقة ٣٢٠', (t) async {
+    await boot(t);
+    t.view.physicalSize = const Size(960, 1707);
+    await t.pumpWidget(app(const ForgotPasswordScreen(
+        initial: 'abdo@daira.app', initialStep: 1, initialCode: '482913')));
+    await t.pump(const Duration(milliseconds: 400));
+    await shoot(t, 'code_6_narrow320');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('لصق الكود كامل في خانة واحدة بيوزعه على الستة', (t) async {
     final ctrl = TextEditingController();
     var filled = 0;
