@@ -1429,8 +1429,19 @@ class Api {
     return r.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  Future<Map<String, dynamic>> addPostComment(int id, String body) async =>
-      Map<String, dynamic>.from(await rpc('add_post_comment', {'p_post': id, 'p_body': body}) as Map);
+  /// تعليق جديد. لو [parent] متبعت، بيتحفظ كرد على التعليق ده وبيظهر تحته.
+  Future<Map<String, dynamic>> addPostComment(int id, String body,
+          {int? parent}) async =>
+      Map<String, dynamic>.from(await rpc('add_post_comment', {
+        'p_post': id,
+        'p_body': body,
+        if (parent != null) 'p_parent': parent,
+      }) as Map);
+
+  /// لايك التعليق: بيفتح/بيقفل ويرجّع العدد الجديد وحالة اللايك.
+  Future<Map<String, dynamic>> toggleCommentLike(int id) async =>
+      Map<String, dynamic>.from(
+          await rpc('toggle_comment_like', {'p_comment': id}) as Map);
 
   Future<void> sharePost(int id, {int? convId}) async {
     await rpc('share_post', {'p_post': id, 'p_conv': convId});

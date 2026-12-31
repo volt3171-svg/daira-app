@@ -14,6 +14,7 @@ import '../mention.dart';
 import '../widgets.dart';
 import '../share_sheet.dart';
 import 'daira_tab.dart' show postWhen;
+import '../strings.dart' show TP;
 import 'open_profile.dart';
 import 'profile_home.dart' show kProfGold;
 
@@ -376,6 +377,28 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
       MentionController((q) => context.read<AppState>().api.searchPeople(q));
   bool sending = false;
 
+  /// الرد على تعليق: بنمسك التعليق اللي بترد عليه والاسم بتاع صاحبه،
+  /// عشان الرد يروح عليه ويظهر تحته — مش كتعليق جديد في آخر اللستة.
+  int? replyTo;
+  String replyName = '';
+
+  void _startReply(int? id, String name) {
+    if (id == null) return;
+    setState(() {
+      replyTo = id;
+      replyName = name;
+    });
+    _focus.requestFocus();
+  }
+
+  void _cancelReply() {
+    if (replyTo == null) return;
+    setState(() {
+      replyTo = null;
+      replyName = '';
+    });
+  }
+
   /// مربع الكتابة والمفتاح بتاعه: لما الكيبورد يفتح بنزحزح الفيد عشان المربع
   /// يفضل باين فوق الكيبورد، مش يتخبى تحته ولا يطلع فوق الهيدر.
   final FocusNode _focus = FocusNode();
@@ -419,16 +442,57 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
     final s = context.read<AppState>();
     final body = text.text.trim();
     if (body.isEmpty || sending) return;
+    final parent = replyTo;
     setState(() => sending = true);
     try {
-      await s.api.addPostComment(widget.postId, body);
+      await s.api.addPostComment(widget.postId, body, parent: parent);
       text.clear();
+      if (mounted) {
+        setState(() {
+          replyTo = null;
+          replyName = '';
+        });
+      }
       await _load();
       if (mounted) setState(() => sending = false);
     } catch (_) {
       if (!mounted) return;
       setState(() => sending = false);
-      toast(context, s.t('comment_failed'), kind: ToastKind.error);
+      toast(context, s.t(parent == null ? 'comment_failed' : 'reply_failed'),
+          kind: ToastKind.error);
+    }
+  }
+
+  /// لايك التعليق: بيتغيّر على طول في الشكل، ولو السيرفر رفض بنرجّعه.
+  Future<void> _toggleLike(int id) async {
+    final s = context.read<AppState>();
+    final all = list;
+    if (all == null) return;
+    final i = all.indexWhere((c) => _idOf(c) == id);
+    if (i < 0) return;
+    final before = Map<String, dynamic>.from(all[i]);
+    final wasLiked = before['liked'] == true;
+    final n = (before['likes'] as num?)?.toInt() ?? 0;
+    setState(() {
+      all[i] = {
+        ...before,
+        'liked': !wasLiked,
+        'likes': wasLiked ? (n > 0 ? n - 1 : 0) : n + 1,
+      };
+    });
+    try {
+      final r = await s.api.toggleCommentLike(id);
+      if (!mounted) return;
+      setState(() {
+        all[i] = {
+          ...all[i],
+          'liked': r['liked'] == true,
+          'likes': (r['likes'] as num?)?.toInt() ?? all[i]['likes'],
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => all[i] = before);
     }
   }
 
@@ -437,74 +501,215 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
       ? Colors.white.withValues(alpha: .05)
       : const Color(0xFFF2EDE2);
 
-  Widget _item(BuildContext context, Map<String, dynamic> c) {
+  int _idOf(Map<String, dynamic> c) => (c['id'] as num?)?.toInt() ?? 0;
+
+  /// التعليقات الجذرية: اللي مش رد على تعليق تاني موجود في نفس اللستة.
+  List<Map<String, dynamic>> _rootsOf(List<Map<String, dynamic>> all) {
+    final ids = all.map(_idOf).toSet();
+    return all.where((c) {
+      final p = (c['parent_id'] as num?)?.toInt();
+      return p == null || !ids.contains(p);
+    }).toList();
+  }
+
+  List<Map<String, dynamic>> _repliesOf(List<Map<String, dynamic>> all, int id) =>
+      all.where((c) => (c['parent_id'] as num?)?.toInt() == id).toList();
+
+  /// تعليق بشكل فيسبوك: مفيش فقاعة ولا حدود — الأفاتار والاسم والكلام
+  /// على خلفية البوست نفسها، وتحتها سطر «أعجبني · رد · الوقت».
+  Widget _item(BuildContext context, Map<String, dynamic> c,
+      {List<Map<String, dynamic>> replies = const []}) {
     final t = Theme.of(context);
     final a = (c['author'] as Map?) ?? const {};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FramedAvatar(
+              photo: a['photo'],
+              name: '${a['name'] ?? ''}',
+              size: 32,
+              onTap: () => openUserProfile(context, a['id']),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _nameLine(t, a),
+                  const SizedBox(height: 1),
+                  _body(t, c),
+                  _actionsLine(t, c),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (replies.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 40, top: 4),
+            child: Container(
+              // الخط الرأسي اللي بيوصل الردود بالتعليق الأصلي.
+              decoration: BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(
+                    color: t.dividerColor.withValues(alpha: .55),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+              padding: const EdgeInsetsDirectional.only(start: 10, top: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final r in replies)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _replyItem(context, r),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _nameLine(ThemeData t, Map a) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openUserProfile(context, a['id']),
+        child: nameWithBadge(
+          '${a['name'] ?? ''}',
+          kind: '${a['verified_kind'] ?? ''}',
+          style: TextStyle(
+            fontFamily: kAppFont,
+            fontFamilyFallback: kAppFallback,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: t.colorScheme.onSurface,
+          ),
+        ),
+      );
+
+  Widget _body(ThemeData t, Map<String, dynamic> c) => MentionText(
+        '${c['body'] ?? ''}',
+        style: TextStyle(
+          fontFamily: kAppFont,
+          fontFamilyFallback: kAppFallback,
+          fontSize: 13,
+          height: 1.5,
+          color: t.colorScheme.onSurface,
+        ),
+      );
+
+  /// عدّاد اللايكات فوق سطر الأفعال، زي فيسبوك: إيد صغيرة + الرقم.
+  Widget _reactionsCount(ThemeData t, Map<String, dynamic> c) {
+    final likes = (c['likes'] as num?)?.toInt() ?? 0;
+    if (likes <= 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 10),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.thumb_up_alt_rounded, size: 12, color: kProfGold),
+          const SizedBox(width: 4),
+          Text(
+            qty(likes),
+            style: TextStyle(
+              fontFamily: kAppFont,
+              fontFamilyFallback: kAppFallback,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: t.hintColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// سطر الأفعال: «أعجبني · رد · الوقت» — نص رمادي صغير، مش أيقونات.
+  Widget _actionsLine(ThemeData t, Map<String, dynamic> c) {
+    final s = context.watch<AppState>();
+    final id = _idOf(c);
+    final a = (c['author'] as Map?) ?? const {};
+    final liked = c['liked'] == true;
+    final muted = TextStyle(
+      fontFamily: kAppFont,
+      fontFamilyFallback: kAppFallback,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w700,
+      color: t.hintColor,
+    );
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 3),
+      child: Row(
+        children: [
+          const Spacer(),
+          _CommentLikeButton(
+            key: ValueKey('comment_like_$id'),
+            liked: liked,
+            label: s.t('like_word'),
+            onTap: () => _toggleLike(id),
+          ),
+          _dot(t),
+          InkWell(
+            key: ValueKey('comment_reply_$id'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _startReply(id, '${a['name'] ?? ''}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+              child: Text(s.t('reply_word'),
+                  style: muted.copyWith(color: t.hintColor)),
+            ),
+          ),
+          _dot(t),
+          Text(postWhen(c['created_at']), style: muted),
+          // العدد في آخر السطر (الشمال في RTL) زي فيسبوك، مش سطر لوحده.
+          _reactionsCount(t, c),
+        ],
+      ),
+    );
+  }
+
+  Widget _dot(ThemeData t) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(
+          '·',
+          style: TextStyle(
+            fontFamily: kAppFont,
+            fontFamilyFallback: kAppFallback,
+            fontSize: 11.5,
+            color: t.hintColor.withValues(alpha: .7),
+          ),
+        ),
+      );
+
+  /// الرد: أفاتار أصغر، ونفس التخطيط من غير فقاعة، وجوه الخط الرأسي.
+  Widget _replyItem(BuildContext context, Map<String, dynamic> r) {
+    final t = Theme.of(context);
+    final a = (r['author'] as Map?) ?? const {};
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FramedAvatar(
           photo: a['photo'],
           name: '${a['name'] ?? ''}',
-          size: 32,
+          size: 26,
           onTap: () => openUserProfile(context, a['id']),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-            decoration: BoxDecoration(
-              color: _tint(t),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => openUserProfile(context, a['id']),
-                        child: nameWithBadge(
-                          '${a['name'] ?? ''}',
-                          kind: '${a['verified_kind'] ?? ''}',
-                          style: TextStyle(
-                            fontFamily: kAppFont,
-                            fontFamilyFallback: kAppFallback,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: t.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      postWhen(c['created_at']),
-                      style: TextStyle(
-                        fontFamily: kAppFont,
-                        fontFamilyFallback: kAppFallback,
-                        fontSize: 10.5,
-                        color: t.hintColor,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                // نص التعليق: المنشن بيتلوّن والضغط عليه يفتح البروفايل.
-                MentionText(
-                  '${c['body'] ?? ''}',
-                  style: TextStyle(
-                    fontFamily: kAppFont,
-                    fontFamilyFallback: kAppFallback,
-                    fontSize: 13,
-                    height: 1.55,
-                    color: t.colorScheme.onSurface,
-                  ),
-                ),
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _nameLine(t, a),
+              const SizedBox(height: 1),
+              _body(t, r),
+              _actionsLine(t, r),
+            ],
           ),
         ),
       ],
@@ -516,6 +721,8 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
     final s = context.watch<AppState>();
     final t = Theme.of(context);
     final items = list;
+    // الردود بتتبني تحت التعليق الأصلي، فالليستة بتتعرض بالجذور بس.
+    final roots = items == null ? const <Map<String, dynamic>>[] : _rootsOf(items);
 
     final Widget listPart = items == null
         ? const Padding(
@@ -542,16 +749,18 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
                 ? ListView.separated(
                     shrinkWrap: true,
                     padding: EdgeInsets.zero,
-                    itemCount: items.length,
+                    itemCount: roots.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) => _item(context, items[i]),
+                    itemBuilder: (_, i) => _item(context, roots[i],
+                        replies: _repliesOf(items, _idOf(roots[i]))),
                   )
                 : ListView.separated(
                     shrinkWrap: true,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                    itemCount: items.length,
+                    itemCount: roots.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 14),
-                    itemBuilder: (_, i) => _item(context, items[i]),
+                    itemBuilder: (_, i) => _item(context, roots[i],
+                        replies: _repliesOf(items, _idOf(roots[i]))),
                   );
 
     final composer = Padding(
@@ -561,6 +770,57 @@ class _PostCommentsBodyState extends State<PostCommentsBody> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // بترد على مين: شريط صغير فوق المربع، وبينشال بالضغط على ×
+          // أو لما الرد يتبعت.
+          if (replyTo != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 6, 5),
+                      decoration: BoxDecoration(
+                        color: kProfGold.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.reply_rounded,
+                              size: 13, color: kProfGold),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              TP('replying_to', {'name': replyName}),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: kAppFont,
+                                fontFamilyFallback: kAppFallback,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: kProfGold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: _cancelReply,
+                            child: const Padding(
+                              padding: EdgeInsets.all(2),
+                              child: Icon(Icons.close_rounded,
+                                  size: 14, color: kProfGold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           MentionSuggestions(controller: mention, field: text),
           Row(
         children: [
@@ -916,6 +1176,79 @@ class _PostShareBody extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// «أعجبني» تحت التعليق: نص رمادي، وبيبقى ذهبي لما يتفعّل،
+/// وبياخد نفس حركة لايك التطبيق (يكبر وينزل مكانه) لما تدوس عليه.
+class _CommentLikeButton extends StatefulWidget {
+  const _CommentLikeButton({
+    super.key,
+    required this.liked,
+    required this.label,
+    required this.onTap,
+  });
+
+  final bool liked;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_CommentLikeButton> createState() => _CommentLikeButtonState();
+}
+
+class _CommentLikeButtonState extends State<_CommentLikeButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 260));
+  late final Animation<double> _pop = TweenSequence<double>([
+    TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.35)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 45),
+    TweenSequenceItem(
+        tween: Tween(begin: 1.35, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 55),
+  ]).animate(_c);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    final wasLiked = widget.liked;
+    widget.onTap();
+    if (!wasLiked) _c.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: _tap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: ScaleTransition(
+          scale: _pop,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            widget.label,
+            style: TextStyle(
+              fontFamily: kAppFont,
+              fontFamilyFallback: kAppFallback,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: widget.liked ? kProfGold : t.hintColor,
             ),
           ),
         ),
