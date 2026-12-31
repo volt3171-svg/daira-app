@@ -1993,7 +1993,12 @@ Future<void> downloadChatFile(
   if (url == null) throw Exception('no_url');
   final r = await http.get(Uri.parse(url));
   if (r.statusCode != 200) throw Exception('http_${r.statusCode}');
-  final name = '${m['file_name'] ?? path.split('/').last}';
+  // اسم الملف بييجي من المرسل، فبناخد آخر جزء بس ونشيل أي حرف تحكم:
+  // اسم زي ../shared_prefs/... مكانش يكتب فوق ملفات التطبيق.
+  var name = '${m['file_name'] ?? ''}'.split(RegExp(r'[/\\]')).last
+      .replaceAll(RegExp(r'[\x00-\x1f]'), '')
+      .trim();
+  if (name.isEmpty || name == '.' || name == '..') name = path.split('/').last;
   final f = File('${Directory.systemTemp.path}/$name');
   await f.writeAsBytes(r.bodyBytes, flush: true);
   await SharePlus.instance.share(

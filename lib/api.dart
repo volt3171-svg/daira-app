@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'room_session.dart';
 import 'secure_session.dart';
 import 'strings.dart';
 import 'dart:math';
@@ -230,7 +231,10 @@ class Api {
         onProgress?.call(sent / total);
         await Future<void>.delayed(Duration.zero);
       }
-      final res = await req.send();
+      // لازم نقفل الـsink: من غيره الطلب مبيخلصش والرفع بيفضل معلق.
+      final sending = req.send();
+      await req.sink.close();
+      final res = await sending.timeout(const Duration(seconds: 120));
       await res.stream.drain<void>();
       if (res.statusCode >= 300) throw ApiError('upload_${res.statusCode}');
       onProgress?.call(1);
@@ -455,7 +459,11 @@ class Api {
   /// بيرجّع 'ok' أو سبب الفشل عشان الشاشة تقول للمستخدم يعمل إيه بالظبط.
   Future<String> confirmEmailChange(String token) async {
     final r = await emailChange('confirm', {'token': token});
-    if (r['ok'] == true) return 'ok';
+    if (r['ok'] == true) {
+      // التأكيد بقى على خطوتين: لينك الإيميل القديم، وبعدها لينك على الجديد.
+      if ('${r['step'] ?? ''}' == 'verify_new') return 'verify_new';
+      return 'ok';
+    }
     return '${r['reason'] ?? 'error'}';
   }
 
@@ -1600,7 +1608,10 @@ class AppState extends ChangeNotifier {
           _connect();
           refreshConvs();
         } on ApiError catch (e) {
-          if (e.code != 'network') {
+          // بنخرج بس لما السيرفر يرفض الجلسة فعلًا. انقطاع نت أو سيرفر واقع
+          // مش سبب لطرد المستخدم من حسابه.
+          const authFail = {'forbidden', 'banned', 'suspended', 'unauthorized'};
+          if (authFail.contains(e.code)) {
             final u = api.sb.auth.currentUser;
             final prov = u?.appMetadata['provider']?.toString() ?? '';
             if (prov == 'google') {
@@ -1837,6 +1848,9 @@ class AppState extends ChangeNotifier {
     try {
       await prefs.remove('google_invite');
       await prefs.remove('google_name');
+      // ذاكرة المساعد على الجهاز بتتمسح كمان: مفيش حقائق شخصية تفضل بعد الخروج.
+      final uid = api.uid;
+      if (uid != null) await prefs.remove('ai_mem_$uid');
     } catch (_) {}
     await _enter();
   }
@@ -1912,6 +1926,8 @@ class AppState extends ChangeNotifier {
   bool pendingMailFailed = false;
 
   Future<void> logout({bool notify = true}) async {
+    // الخروج لازم يقفل الغرفة الصوتية الأول، وإلا المايك يفضل شغال.
+    try { await RoomSession.leave(); } catch (_) {}
     await _ch?.unsubscribe();
     _ch = null;
     try { await beforeLogout?.call(); } catch (_) {}

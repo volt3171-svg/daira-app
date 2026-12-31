@@ -159,14 +159,23 @@ Deno.serve(async (req) => {
   }
 
   // ---------------------------------------------------------------- شرح درس جديد
-  const bucket = String(body.bucket ?? 'lessons');
-  const path = String(body.path ?? '');
+  // الـbucket ثابت على lessons، والمسار لازم يكون جوه فولدر صاحب الطلب.
+  // الدالة بتشتغل بمفتاح service role (بتتخطى كل السياسات) وبتنزّل وتمسح،
+  // فمينفعش ناخد bucket/path من العميل زي ما هما.
+  const bucket = 'lessons';
+  const path = String(body.path ?? '').trim();
   const title = String(body.title ?? '').trim() || 'درس جديد';
   const persona = String(body.persona ?? '').trim();
   if (!path) return json({ ok: false, error: 'no_file' }, 400);
+  if (!path.startsWith(`${uid}/`) || path.includes('..')) {
+    return json({ ok: false, error: 'forbidden' }, 403);
+  }
 
   const { data: blob, error: dlErr } = await db.storage.from(bucket).download(path);
-  if (dlErr || !blob) return json({ ok: false, error: 'download', detail: String(dlErr?.message ?? '') }, 400);
+  if (dlErr || !blob) {
+    console.error('lesson_download_failed', String(dlErr?.message ?? ''));
+    return json({ ok: false, error: 'download' }, 400);
+  }
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (bytes.length > 12 * 1024 * 1024) return json({ ok: false, error: 'too_large', message_ar: 'الملف كبير، ارفع جزء أصغر.' }, 413);
 

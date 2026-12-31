@@ -172,12 +172,48 @@ Deno.serve(async (req) => {
     const token = (body.token ?? '').trim();
     if (token.length < 20) return json({ ok: false, reason: 'invalid' }, 400);
     const h = await sha(token);
-    const { data } = await admin.from('email_changes').select('*')
-      .eq('token_hash', h).is('used_at', null).gte('expires_at', new Date().toISOString()).limit(1);
-    const row = (data ?? [])[0];
+    const now = new Date().toISOString();
+
+    // الخطوة ١: اللينك اللي راح للإيميل القديم. مش بنغيّر حاجة هنا —
+    // بنبعت لينك تاني للإيميل الجديد، والتغيير بيحصل بس لما التاني يتفتح.
+    const { data: step1 } = await admin.from('email_changes').select('*')
+      .eq('token_hash', h).is('used_at', null).gte('expires_at', now).limit(1);
+    const first = (step1 ?? [])[0];
+    if (first) {
+      if (!mailReady) return json({ ok: false, reason: 'mail_not_configured' }, 500);
+      const t2 = newToken();
+      await admin.from('email_changes')
+        .update({
+          old_ok_at: now,
+          token_hash: null,
+          token2_hash: await sha(t2),
+          expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        })
+        .eq('id', first.id);
+      const link2 = `com.daira.app://confirm?t=${t2}`;
+      try {
+        await transport().sendMail({
+          from: `Daira <${MAIL_FROM}>`, to: first.new_email, subject: 'أكّد إيميلك الجديد في دايرة',
+          text: `انت طلبت تحوّل حسابك في دايرة للإيميل ده.\nافتح الرابط خلال ساعة عشان نكمّل التغيير:\n${link2}\n\nلو مش انت، تجاهل الرسالة وإيميلك القديم هيفضل زي ما هو.\n\nدايرة · Daira`,
+          html: card('أكّد إيميلك الجديد', `افتح الرابط ده عشان نكمّل تحويل حسابك من <span dir="ltr">${esc(first.old_email)}</span> للإيميل الجديد.`, link2),
+          attachments: [{ filename: 'daira.png', content: LOGO_B64, encoding: 'base64', cid: 'dairalogo' }],
+        });
+        await logSend(admin, 'change_verify_new', first.new_email, true, 'sent', { user_id: first.user_id });
+      } catch (e) {
+        console.error('email_change_step2_send_failed', String(e));
+        await logSend(admin, 'change_verify_new', first.new_email, false, String(e), { user_id: first.user_id });
+        return json({ ok: false, reason: 'send_failed' }, 500);
+      }
+      return json({ ok: true, step: 'verify_new' });
+    }
+
+    // الخطوة ٢: لينك الإيميل الجديد — هنا بس بنغيّر.
+    const { data: step2 } = await admin.from('email_changes').select('*')
+      .eq('token2_hash', h).not('old_ok_at', 'is', null).is('used_at', null).gte('expires_at', now).limit(1);
+    const row = (step2 ?? [])[0];
     if (!row) {
-      const { data: old } = await admin.from('email_changes').select('id,expires_at,used_at')
-        .eq('token_hash', h).limit(1);
+      const { data: old } = await admin.from('email_changes').select('id,expires_at,used_at,token_hash,token2_hash')
+        .or(`token_hash.eq.${h},token2_hash.eq.${h}`).limit(1);
       const seen = (old ?? [])[0];
       if (seen?.used_at) return json({ ok: false, reason: 'already_used' });
       if (seen) return json({ ok: false, reason: 'expired' });

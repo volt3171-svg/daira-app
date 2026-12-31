@@ -67,8 +67,10 @@ Deno.serve(async (req) => {
   });
 
   // 1) المستخدم: يتعمل مرة واحدة، ولو موجود ومتأكد نرفض.
-  const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-  const existing = list?.users?.find((u) => (u.email ?? '').toLowerCase() === email);
+  // البحث بالإيميل مباشرة في auth.users بدل listUsers (اللي بيرجّع أول ٢٠٠ بس).
+  const { data: found } = await admin.rpc('user_by_email', { p: email });
+  const hit = Array.isArray(found) ? found[0] : found;
+  const existing = hit ? { id: hit.id, email_confirmed_at: hit.confirmed } : null;
   if (existing?.email_confirmed_at) return json({ ok: false, error: 'already_confirmed' }, 409);
   if (!existing) {
     if (!invite) return json({ ok: false, error: 'invite_required' }, 400);
@@ -106,7 +108,12 @@ Deno.serve(async (req) => {
   const from = Deno.env.get('MAIL_FROM') ?? user;
   const tx = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } });
   // في «ابعت تاني» الاسم مش بييجي في الطلب، فبناخده من بيانات المستخدم.
-  const displayName = name || String((existing?.user_metadata as any)?.name ?? '').trim() || 'بيك';
+  let storedName = '';
+  if (existing) {
+    const { data: pr } = await admin.from('profiles').select('name').eq('id', existing.id).maybeSingle();
+    storedName = String(pr?.name ?? '');
+  }
+  const displayName = name || storedName.trim() || 'بيك';
   const html = mailHtml(displayName, deep);
   try {
     const info = await tx.sendMail({
