@@ -17,6 +17,7 @@ String roomErr(AppState s, Object e) {
   if (m.contains('bad_goal')) return s.t('room_bad_goal');
   if (m.contains('not_found')) return s.t('room_closed');
   if (m.contains('not_member')) return s.t('room_closed');
+  if (m.contains('forbidden')) return s.t('room_delete_owner');
   return s.err(e);
 }
 
@@ -573,7 +574,8 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
     super.initState();
     room = widget.initial;
     _join();
-    ping = Timer.periodic(const Duration(seconds: 60), (_) => _ping());
+    // ٢٠ ثانية: عشان لو صاحب الغرفة مسحها، الأعضاء يطلعوا بسرعة برسالة واضحة.
+    ping = Timer.periodic(const Duration(seconds: 20), (_) => _ping());
     tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && room?['focus_started_at'] != null) setState(() {});
     });
@@ -601,6 +603,13 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
     final s = context.read<AppState>();
     try {
       final r = await s.api.studyRoomPing(widget.roomId);
+      // الغرفة اتقفلت أو اتمسحت من صاحبها: نطلّع العضو برسالة واضحة.
+      if (r['active'] == false) {
+        if (!mounted) return;
+        toast(context, s.t('room_deleted'), kind: ToastKind.error);
+        Navigator.pop(context, true);
+        return;
+      }
       if (mounted) setState(() => room = r);
     } catch (_) {}
   }
@@ -645,6 +654,37 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
       await s.api.studyRoomLeave(widget.roomId);
       if (!mounted) return;
       toast(context, s.t('room_left'), kind: ToastKind.done);
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => busy = false);
+        toast(context, roomErr(s, e), kind: ToastKind.error);
+      }
+    }
+  }
+
+  /// حذف الغرفة: لصاحبها بس، وبعد تأكيد بنفس ستايل ديالوجات التطبيق.
+  Future<void> _delete() async {
+    final s = context.read<AppState>();
+    if (room?['owner'] != true) {
+      toast(context, s.t('room_delete_owner'), kind: ToastKind.error);
+      return;
+    }
+    final ok = await confirmDialog(
+      context,
+      s,
+      s.t('room_delete_q'),
+      body: s.t('room_delete_body'),
+      okLabel: s.t('room_delete'),
+      danger: true,
+    );
+    if (ok != true) return;
+    if (!mounted) return;
+    setState(() => busy = true);
+    try {
+      await s.api.studyRoomDelete(widget.roomId);
+      if (!mounted) return;
+      toast(context, s.t('room_deleted'), kind: ToastKind.done);
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -704,6 +744,12 @@ class _StudyRoomScreenState extends State<StudyRoomScreen> {
               ),
             ),
           ),
+          if (isOwner)
+            IconButton(
+              tooltip: s.t('room_delete'),
+              icon: Icon(Icons.delete_outline_rounded, color: t.colorScheme.error),
+              onPressed: busy ? null : _delete,
+            ),
           IconButton(
             tooltip: s.t('room_leave'),
             icon: const Icon(Icons.logout_rounded),

@@ -135,8 +135,8 @@ class ToastDesign extends StatelessWidget {
               ),
           ]),
         ),
-        // مؤشر الوقت: بيقصر على مدى kToastHold
-        SizedBox(height: 2.5, child: _Countdown(accent: a)),
+        // مؤشر الوقت: بيقصر على مدة الرسالة نفسها (٢ عادي / ٣ للخطأ)
+        SizedBox(height: 2.5, child: _Countdown(accent: a, duration: toastHoldFor(kind))),
       ]),
     );
   }
@@ -181,13 +181,14 @@ class ToastDesign extends StatelessWidget {
 /// شريط بيروح من الآخر للأول على مدى مدة الرسالة.
 class _Countdown extends StatefulWidget {
   final Color accent;
-  const _Countdown({required this.accent});
+  final Duration duration;
+  const _Countdown({required this.accent, required this.duration});
   @override
   State<_Countdown> createState() => _CountdownState();
 }
 
 class _CountdownState extends State<_Countdown> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: kToastHold)..forward();
+  late final AnimationController _c = AnimationController(vsync: this, duration: widget.duration)..forward();
   @override
   void dispose() { _c.dispose(); super.dispose(); }
   @override

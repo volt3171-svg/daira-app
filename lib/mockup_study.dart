@@ -99,7 +99,7 @@ class _TimerCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text('الوقت بيتحسب على السيرفر', style: TextStyle(fontSize: 11.5, color: Colors.white38)),
+          Text('الوقت بيتحسب على حسابك', style: TextStyle(fontSize: 11.5, color: Colors.white38)),
         ]),
       ),
     );

@@ -580,6 +580,9 @@ class Api {
 
   Future<void> studyRoomLeave(int room) async => rpc('study_room_leave', {'p_room': room});
 
+  /// حذف الغرفة — لصاحبها بس، والسيرفر بيرفض أي حد تاني.
+  Future<void> studyRoomDelete(int room) async => rpc('study_room_delete', {'p_room': room});
+
 
 
   Future<List<Map<String, dynamic>>> pitches({String q = '', String? city, String? type, int? maxPrice, String? date}) async {

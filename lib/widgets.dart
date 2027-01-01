@@ -3012,8 +3012,13 @@ class InlineBanner extends StatelessWidget {
 
 enum ToastKind { info, done, error }
 
-/// كل رسائل الأسفل (تم الحفظ، اتنسخ، أخطاء) بتفضل ظاهرة المدة دي، من مكان واحد.
+/// مدة رسائل الأسفل من مكان واحد: العادية ثانيتين، ورسالة الخطأ ٣ ثواني
+/// عشان المستخدم يلحق يقراها.
 const Duration kToastHold = Duration(seconds: 2);
+const Duration kToastHoldError = Duration(seconds: 3);
+
+Duration toastHoldFor(ToastKind kind) =>
+    kind == ToastKind.error ? kToastHoldError : kToastHold;
 
 void showToast(
   BuildContext context,
@@ -3070,7 +3075,7 @@ class _ToastHostState extends State<_ToastHost>
   void initState() {
     super.initState();
     _c.forward();
-    _timer = Timer(kToastHold, _close);
+    _timer = Timer(toastHoldFor(widget.kind), _close);
   }
 
   Future<void> _close() async {
